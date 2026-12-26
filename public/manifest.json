@@ -1,0 +1,10 @@
+{
+  "name": "Dell Investment",
+  "short_name": "Dell Invest",
+  "description": "Mobile-first hardware asset plans UI prototype with sequential VIP tiers, BEP20 USDT workflow, and 6:00 PM IST daily cycle.",
+  "start_url": "/#/home",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "orientation": "portrait"
+}

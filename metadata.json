@@ -1,0 +1,6 @@
+{
+  "name": "Dell Investment",
+  "description": "Next-Gen Hardware & Asset Plans — mobile-first dark fintech hardware-leasing UI prototype with localStorage persistence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
