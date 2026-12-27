@@ -39,7 +39,7 @@ service cloud.firestore {
     }
 
     function isOwner(userId) {
-      return isVerified() && request.auth.uid == userId;
+      return isSignedIn() && request.auth.uid == userId;
     }
 
     // -------------------------------------------------------------------------
@@ -54,7 +54,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid', 'email', 'displayName', 'username', 'userIdCode',
           'avatar', 'walletAddress', 'balance', 'claimableProfit',
-          'planCounts', 'lastCycleKey', 'createdAt', 'updatedAt'
+          'withdrawableProfit', 'planCounts', 'lastCycleKey', 'referredBy',
+          'createdAt', 'updatedAt'
         ])
         && data.uid is string && data.uid == userId && isValidId(data.uid)
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
@@ -67,8 +68,10 @@ service cloud.firestore {
         && data.walletAddress is string && data.walletAddress.size() <= 120
         && data.balance is number && data.balance >= 0 && data.balance <= 100000000
         && data.claimableProfit is number && data.claimableProfit >= 0 && data.claimableProfit <= 100000000
+        && (!('withdrawableProfit' in data) || (data.withdrawableProfit is number && data.withdrawableProfit >= 0 && data.withdrawableProfit <= 100000000))
         && data.planCounts is map && data.planCounts.size() <= 10
         && data.lastCycleKey is string && data.lastCycleKey.size() <= 40
+        && (!('referredBy' in data) || (data.referredBy is string && data.referredBy.size() <= 40))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -186,7 +189,7 @@ service cloud.firestore {
         && data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 200
         && data.userName is string && data.userName.size() <= 80
         && data.userIdCode is string && data.userIdCode.size() <= 30
-        && data.amount is number && data.amount >= 15 && data.amount <= 2500
+        && data.amount is number && data.amount >= 15 && data.amount <= 99999
         && data.destinationWallet is string && data.destinationWallet.size() >= 10 && data.destinationWallet.size() <= 120
         && data.note is string && data.note.size() <= 200
         && data.status is string && (
@@ -238,6 +241,41 @@ service cloud.firestore {
     }
 
     // -------------------------------------------------------------------------
+    // Referral Code Registry (Exact get only; no list; create-once per code)
+    // -------------------------------------------------------------------------
+    match /referrals/{code} {
+      allow get: if isValidId(code);
+      allow list: if false;
+      allow create: if isValidId(code)
+        && isSignedIn()
+        && incoming().keys().hasAll(['code', 'ownerUid', 'createdAt'])
+        && incoming().keys().hasOnly(['code', 'ownerUid', 'createdAt'])
+        && incoming().code is string && incoming().code == code
+        && incoming().code.matches('^[a-z0-9_]{3,30}$')
+        && incoming().ownerUid is string && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Username Login Resolver (Exact get only; no list; create-once per username)
+    // -------------------------------------------------------------------------
+    match /loginIndex/{username} {
+      allow get: if isValidId(username);
+      allow list: if false;
+      allow create: if isValidId(username)
+        && isSignedIn()
+        && incoming().keys().hasAll(['username', 'ownerUid', 'email', 'createdAt'])
+        && incoming().keys().hasOnly(['username', 'ownerUid', 'email', 'createdAt'])
+        && incoming().username is string && incoming().username == username
+        && incoming().username.matches('^[a-z0-9_]{3,30}$')
+        && incoming().ownerUid is string && incoming().ownerUid == request.auth.uid
+        && incoming().email is string && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
     // Users (Strict PII Isolation: Owner or Verified Admin only)
     // -------------------------------------------------------------------------
     match /users/{userId} {
@@ -250,6 +288,7 @@ service cloud.firestore {
         && incoming().email == request.auth.token.email
         && incoming().balance == 0
         && incoming().claimableProfit == 0
+        && (!('withdrawableProfit' in incoming()) || incoming().withdrawableProfit == 0)
         && incoming().planCounts.size() == 0
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
@@ -261,19 +300,24 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          // Tier 1: Verified Admin (deposit approval, plan activation, withdrawal refund)
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'claimableProfit', 'planCounts', 'lastCycleKey', 'updatedAt']))
+          // Tier 1: Verified Admin (deposit approval, plan activation, withdrawal refund, owner balance)
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'claimableProfit', 'withdrawableProfit', 'planCounts', 'lastCycleKey', 'updatedAt']))
           ||
-          // Tier 2 Action: Profile & wallet settings update
-          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'avatar', 'walletAddress', 'updatedAt']))
+          // Tier 2 Action: Profile & wallet settings update (walletAddress locked permanently once set)
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'avatar', 'walletAddress', 'updatedAt'])
+            && (existing().walletAddress == '' || incoming().walletAddress == existing().walletAddress))
           ||
-          // Tier 2 Action: Spend balance (plan purchase or withdrawal escrow lock — decrease only)
-          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'planCounts', 'updatedAt'])
-            && incoming().balance <= existing().balance)
+          // Tier 2 Action: Spend balance (plan purchase or withdrawal escrow lock — decrease only; saves walletAddress once if empty)
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'withdrawableProfit', 'planCounts', 'walletAddress', 'updatedAt'])
+            && incoming().balance <= existing().balance
+            && (!('withdrawableProfit' in incoming()) || incoming().withdrawableProfit <= ('withdrawableProfit' in existing() ? existing().withdrawableProfit : 0))
+            && (existing().walletAddress == '' || incoming().walletAddress == existing().walletAddress))
           ||
-          // Tier 2 Action: Claim Profit (strictly conserves balance + claimableProfit)
-          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'claimableProfit', 'updatedAt'])
-            && incoming().balance + incoming().claimableProfit == existing().balance + existing().claimableProfit)
+          // Tier 2 Action: Claim Profit (conserves balance + claimableProfit; credits withdrawableProfit)
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'claimableProfit', 'withdrawableProfit', 'updatedAt'])
+            && incoming().balance + incoming().claimableProfit == existing().balance + existing().claimableProfit
+            && incoming().claimableProfit <= existing().claimableProfit
+            && (!('withdrawableProfit' in incoming()) || (incoming().withdrawableProfit - ('withdrawableProfit' in existing() ? existing().withdrawableProfit : 0)) <= (existing().claimableProfit - incoming().claimableProfit)))
           ||
           // Tier 2 Action: 6 PM IST Daily Cycle settlement (strict YYYY-MM-DD key, once per cycle)
           (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['claimableProfit', 'lastCycleKey', 'updatedAt'])
@@ -354,11 +398,11 @@ service cloud.firestore {
     // Top-Level Deposits (User creates pending; ONLY Admin approves/rejects)
     // -------------------------------------------------------------------------
     match /deposits/{depositId} {
-      allow get: if isValidId(depositId) && (isAdmin() || (isVerified() && existing().userId == request.auth.uid));
-      allow list: if isAdmin() || (isVerified() && resource.data.userId == request.auth.uid);
+      allow get: if isValidId(depositId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
 
       allow create: if isValidId(depositId)
-        && isVerified()
+        && isSignedIn()
         && isValidDeposit(incoming(), depositId)
         && incoming().userId == request.auth.uid
         && incoming().userEmail == request.auth.token.email
@@ -380,14 +424,14 @@ service cloud.firestore {
     }
 
     // -------------------------------------------------------------------------
-    // Top-Level Withdrawals ($15-$2,500; User creates pending; ONLY Admin pays/rejects)
+    // Top-Level Withdrawals ($15-$99,999; User creates pending; ONLY Admin pays/rejects)
     // -------------------------------------------------------------------------
     match /withdrawals/{withdrawalId} {
-      allow get: if isValidId(withdrawalId) && (isAdmin() || (isVerified() && existing().userId == request.auth.uid));
-      allow list: if isAdmin() || (isVerified() && resource.data.userId == request.auth.uid);
+      allow get: if isValidId(withdrawalId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
 
       allow create: if isValidId(withdrawalId)
-        && isVerified()
+        && isSignedIn()
         && isValidWithdrawal(incoming(), withdrawalId)
         && incoming().userId == request.auth.uid
         && incoming().userEmail == request.auth.token.email

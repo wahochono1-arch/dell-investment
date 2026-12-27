@@ -43,17 +43,25 @@
         },
         "balance": {
           "type": "number",
-          "description": "Main withdrawable USDT balance (>= 0)."
+          "description": "Total USDT balance including deposits and claimed profit (>= 0)."
         },
         "claimableProfit": {
           "type": "number",
           "description": "Accrued Day-1 and 6 PM IST profit waiting to be manually claimed."
+        },
+        "withdrawableProfit": {
+          "type": "number",
+          "description": "Earned profit portion of balance eligible for withdrawal (deposits excluded)."
         },
         "planCounts": {
           "type": "object",
           "description": "Map of planId to active slot count."
         },
         "lastCycleKey": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "referredBy": {
           "type": "string",
           "maxLength": 40
         },
@@ -319,7 +327,7 @@
     },
     "WithdrawalRequest": {
       "title": "WithdrawalRequest",
-      "description": "User BEP20 USDT withdrawal request ($15-$2,500) awaiting owner/admin payout approval.",
+      "description": "User BEP20 USDT withdrawal request ($15-$99,999) awaiting owner/admin payout approval.",
       "type": "object",
       "properties": {
         "id": {
@@ -428,6 +436,29 @@
         }
       },
       "required": ["walletAddress", "minWithdraw", "maxWithdraw", "updatedAt"]
+    },
+    "ReferralCode": {
+      "title": "ReferralCode",
+      "description": "Public exact-match referral code lookup (no PII) reserving a member username as an invite code.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "ownerUid", "createdAt"]
+    },
+    "LoginIndex": {
+      "title": "LoginIndex",
+      "description": "Exact-match username lookup enabling username + password login without listing users.",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["username", "ownerUid", "email", "createdAt"]
     }
   },
   "firestore": {
@@ -449,7 +480,7 @@
     },
     "/withdrawals/{withdrawalId}": {
       "schema": { "$ref": "#/entities/WithdrawalRequest" },
-      "description": "Top-level BEP20 withdrawal requests ($15-$2,500) reviewed and paid by Admin."
+      "description": "Top-level BEP20 withdrawal requests ($15-$99,999) reviewed and paid by Admin."
     },
     "/admins/{adminUid}": {
       "schema": { "$ref": "#/entities/AdminRecord" },
@@ -458,6 +489,14 @@
     "/settings/{settingId}": {
       "schema": { "$ref": "#/entities/AppSettings" },
       "description": "Owner-editable platform settings (BEP20 deposit address, withdraw limits)."
+    },
+    "/referrals/{code}": {
+      "schema": { "$ref": "#/entities/ReferralCode" },
+      "description": "Exact-get referral code registry (list disabled)."
+    },
+    "/loginIndex/{username}": {
+      "schema": { "$ref": "#/entities/LoginIndex" },
+      "description": "Exact-get username resolver for username + password login (list disabled)."
     }
   }
 }

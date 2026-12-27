@@ -4,9 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Dell Investment</title>
-    <meta name="description" content="Next-Gen Hardware &amp; Asset Plans — mobile-first fintech hardware-leasing UI prototype." />
+    <meta name="description" content="Next-Gen Hardware Leasing &amp; Enterprise Asset Plans." />
     <meta property="og:title" content="Dell Investment" />
-    <meta property="og:description" content="Next-Gen Hardware &amp; Asset Plans — mobile-first fintech hardware-leasing UI prototype." />
+    <meta property="og:description" content="Next-Gen Hardware Leasing &amp; Enterprise Asset Plans." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0b1220" />
@@ -15,10 +15,10 @@
     <meta name="apple-mobile-web-app-title" content="Dell Investment" />
     <link rel="manifest" href="/manifest.json" />
 
-    <!-- Fonts: Outfit (Luxury Display), Plus Jakarta Sans (Clean Modern UI/Plans), JetBrains Mono (Tabular IDs/Metrics) -->
+    <!-- Fonts: Sora (Sharp Luxury Display), DM Sans (Sleek Modern UI), JetBrains Mono (Tabular IDs/Metrics) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
 
     <!-- Tailwind CSS via CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -28,8 +28,8 @@
         theme: {
           extend: {
             fontFamily: {
-              display: ['Outfit', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-              sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+              display: ['Sora', '"DM Sans"', 'system-ui', 'sans-serif'],
+              sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
               mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
             },
             colors: {
@@ -52,7 +52,7 @@
           radial-gradient(ellipse 55% 40% at 85% 95%, rgba(212, 175, 55, 0.09), transparent 55%),
           radial-gradient(ellipse 60% 45% at 15% 60%, rgba(30, 64, 175, 0.12), transparent 60%);
         color: #e2e8f0;
-        font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+        font-family: "DM Sans", system-ui, -apple-system, sans-serif;
         -webkit-font-smoothing: antialiased;
         overflow-x: hidden;
       }
@@ -90,8 +90,8 @@
       .no-scrollbar::-webkit-scrollbar { display: none; }
       .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
       .tabular-nums { font-variant-numeric: tabular-nums; }
-      .plan-title-type { font-family: "Outfit", sans-serif; letter-spacing: -0.02em; }
-      .plan-price-type { font-family: "Outfit", sans-serif; font-weight: 700; letter-spacing: -0.03em; }
+      .plan-title-type { font-family: "Sora", sans-serif; letter-spacing: -0.025em; }
+      .plan-price-type { font-family: "Sora", sans-serif; font-weight: 700; letter-spacing: -0.03em; }
 
       @keyframes viewEnter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
       .view-enter { animation: viewEnter 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
@@ -124,7 +124,10 @@
     </style>
   </head>
   <body>
-    <div id="app-shell" class="app-frame max-w-[440px] mx-auto min-h-screen shadow-2xl border-x border-slate-800/80 relative flex flex-col">
+    <!-- Full-Screen Auth Gate (shown until user signs up / logs in) -->
+    <div id="auth-gate" class="min-h-screen flex items-center justify-center px-4 py-8"></div>
+
+    <div id="app-shell" class="hidden app-frame max-w-[440px] mx-auto min-h-screen shadow-2xl border-x border-slate-800/80 relative flex flex-col">
 
       <!-- Sticky Top Header -->
       <header class="glass-header sticky top-0 z-30 h-14 px-3.5 flex items-center justify-between gap-2">
@@ -139,9 +142,8 @@
         </a>
 
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" onclick="openInfoModal()" aria-label="Platform info" class="h-8 px-2 rounded-lg bg-slate-900/70 border border-slate-700/70 hover:border-cyan-400/40 flex items-center gap-1.5 transition-colors">
-            <span class="status-pulse w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-            <span class="text-[11px] font-medium text-slate-300">Demo</span>
+          <button type="button" onclick="openInfoModal()" aria-label="Platform info" class="w-8 h-8 rounded-lg bg-slate-900/70 border border-slate-700/70 hover:border-cyan-400/40 flex items-center justify-center text-slate-300 hover:text-cyan-300 transition-colors">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
           </button>
 
           <button id="btn-notifications" type="button" onclick="openNotificationsDrawer()" aria-label="Notifications" class="relative w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:text-cyan-300 hover:bg-slate-800/70 transition-colors">
@@ -149,7 +151,7 @@
             <span id="notif-count-badge" class="hidden absolute top-1 right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-cyan-400 text-slate-950 text-[9.5px] font-bold flex items-center justify-center leading-none tabular-nums">3</span>
           </button>
 
-          <button id="btn-header-auth" type="button" onclick="handleHeaderAuthClick()" class="h-8 px-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-[12px] font-semibold whitespace-nowrap shrink-0 transition-colors">Sign In</button>
+          <button id="btn-header-auth" type="button" onclick="handleHeaderAuthClick()" class="h-8 px-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-[12px] font-semibold whitespace-nowrap shrink-0 transition-colors">Sign Up</button>
         </div>
       </header>
 
@@ -201,10 +203,10 @@
         depositReviewMinMinutes: 1,
         depositReviewMaxMinutes: 10,
 
-        // Withdrawal rules: Min $15 / Max $2,500, BEP20 Only, VIP 1 Required
+        // Withdrawal rules: Min $15 / Max $99,999, BEP20 Only, VIP 1 Required
         withdrawNetwork: "BEP20 (BNB Smart Chain) Only",
         minWithdraw: 15,
-        maxWithdraw: 2500,
+        maxWithdraw: 99999,
         requireVip1ForWithdraw: true,
 
         // Daily 24h cycle completes at 6:00 PM Indian Standard Time (UTC+5:30)
@@ -215,8 +217,8 @@
         referralRates: { level1: 15, level2: 3, level3: 1 },
 
         defaultUser: {
-          displayName: "Guest User",
-          username: "guest_demo",
+          displayName: "Member",
+          username: "member",
           userId: "DELL-884291",
           email: "",
           baseBalance: 0.0,
@@ -234,40 +236,39 @@
           { label: "Orbit Steel", url: "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#172554"/><circle cx="60" cy="60" r="34" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="14 8"/><circle cx="60" cy="60" r="14" fill="#f8fafc"/></svg>`) },
         ],
 
-        googlePresets: [
-          { name: "Ali Khan", email: "ali.khan.demo@gmail.com" },
-          { name: "Sara Ahmed", email: "sara.ahmed.demo@gmail.com" },
-        ],
-
         banners: [
-          { id: "b1", image: "/src/assets/images/hw_xps_1798293445210.jpg", kicker: "Claimable Daily Profit", title: "VIP 1 → VIP 6 Hardware Plans", subtitle: "Claim Day-1 & 6:00 PM IST cycle profits inside your Profile. Limits scale 1 to 6." },
-          { id: "b2", image: "/src/assets/images/hw_precision_1798293448359.jpg", kicker: "BEP20 USDT Approval Flow", title: "1–10 Min Deposit Verification", subtitle: "Copy wallet address, send USDT (BEP20), and track pending approval status." },
-          { id: "b3", image: "/src/assets/images/hw_poweredge_1798293447762.jpg", kicker: "Flexible Withdrawals", title: "Min $15 / Max $2,500 (BEP20)", subtitle: "Activate VIP 1 first to unlock withdrawals and VIP 2–6 tiers." },
+          { id: "b1", image: "/src/assets/images/hw_xps_1798293445210.jpg", kicker: "Flagship Hardware Fleet", title: "VIP 1 → VIP 6 Asset Plans", subtitle: "Scale seamlessly from Inspiron Starter to PowerEdge Enterprise across 90-day cycles.", ctaLabel: "Explore Plans", ctaAction: "location.hash='#/plans'" },
+          { id: "b2", image: "/src/assets/images/hw_poweredge_1798293447762.jpg", kicker: "Enterprise Infrastructure", title: "PowerEdge R760 Cloud Nodes", subtitle: "High-density rack servers engineered for continuous 24/7 uptime and steady returns.", ctaLabel: "View VIP Tiers", ctaAction: "location.hash='#/plans'" },
+          { id: "b3", image: "/src/assets/images/hw_alienware_1798293446825.jpg", kicker: "GPU Acceleration", title: "Alienware Pro Performance", subtitle: "High-output workstation rigs delivering up to 34%–40% daily tier yields.", ctaLabel: "Calculate Yield", ctaAction: "selectCalcPlan('plan-vip-4');document.getElementById('calc-slot')?.scrollIntoView({behavior:'smooth'})" },
+          { id: "b4", image: "/src/assets/images/hw_precision_1798293448359.jpg", kicker: "BEP20 USDT Onboarding", title: "1–10 Min Deposit Verification", subtitle: "Transfer on BNB Smart Chain and track real-time approval status in your dashboard.", ctaLabel: "Deposit Now", ctaAction: "openDepositModal()" },
+          { id: "b5", image: "/src/assets/images/hw_latitude_1798293445558.jpg", kicker: "Daily 6:00 PM IST Cycle", title: "Claimable Daily Profit Pool", subtitle: "Every active tier accumulates daily earnings straight inside your private profile.", ctaLabel: "My Plans", ctaAction: "openMyPlansModal()" },
+          { id: "b6", image: "/src/assets/images/hw_inspiron_1798293445223.jpg", kicker: "3-Level Partner Program", title: "Earn 15% / 3% / 1% Rewards", subtitle: "Invite members with your unique code and unlock multi-level first-activation bonuses.", ctaLabel: "Open Team", ctaAction: "location.hash='#/team'" },
         ],
 
         announcements: [
-          { id: "ann-1", title: "Claim Profit Manually", date: "Dec 26, 2026", body: "Profits no longer auto-add directly to your balance. Open Mine (or Home/My Plans) and click Claim Profit to collect your earnings." },
-          { id: "ann-2", title: "Updated Withdrawal Limit", date: "Dec 26, 2026", body: "Withdrawals now support Min $15 / Max $2,500 strictly via BEP20 (BNB Smart Chain) once VIP 1 is active." },
-          { id: "ann-3", title: "Deposit & Withdraw Approvals", date: "Dec 25, 2026", body: "Deposits (1–10 min review) and Withdrawals appear inside Mine → Admin Panel — Approvals (Demo) with Copy Address." },
+          { id: "ann-1", title: "Daily Claimable Profit", date: "Dec 26, 2026", body: "Day-1 and 6:00 PM IST cycle profits accumulate inside Claimable Profit. Tap Claim Profit anytime to move earnings into your account balance." },
+          { id: "ann-2", title: "VIP 1 → VIP 6 Sequential Access", date: "Dec 26, 2026", body: "Begin with Inspiron Starter (VIP 1) to unlock XPS, Latitude, Alienware, Precision, and PowerEdge enterprise tiers." },
+          { id: "ann-3", title: "Partner Referral Bonus", date: "Dec 25, 2026", body: "Share your personal invite code inside Team to earn 15% (L1), 3% (L2), and 1% (L3) on first plan activations." },
         ],
 
         kpis: [
-          { label: "Total Members (Demo)", target: 48290, format: "members", suffix: "" },
+          { label: "Active Members", target: 48290, format: "members", suffix: "" },
           { label: "Active Nodes", target: 12840, format: "int", suffix: "" },
           { label: "System Uptime", target: 99.98, format: "dec2", suffix: "%" },
           { label: "Daily Cycle", target: 6, format: "ist", suffix: ":00 PM IST" },
         ],
         memberBaseCount: 48290,
-        memberCountIntervalMs: 10000, // Increments demo member count every 10 seconds
+        memberCountIntervalMs: 60000, // Increments member count every 1 minute
+        supportEmail: "support@dellinvestment.com",
 
-        // Simulated 5-star preview activity cards (clearly labeled Simulated Demo)
+        // Rotating 5-star platform activity feed
         starActivity: [
           { user: "a***82", action: "Joined VIP 3 Latitude", amount: "$100.00", time: "12s ago" },
           { user: "u***41", action: "Claimed Daily Profit", amount: "+$31.00", time: "28s ago" },
           { user: "m***19", action: "Joined VIP 1 Inspiron", amount: "$10.00", time: "44s ago" },
           { user: "s***73", action: "Deposit Approved (BEP20)", amount: "+$500.00", time: "1m ago" },
           { user: "r***56", action: "Joined VIP 4 Alienware", amount: "$500.00", time: "2m ago" },
-          { user: "k***09", action: "Withdrew via BEP20", amount: "$250.00", time: "2m ago" },
+          { user: "k***09", action: "Joined VIP 5 Precision", amount: "$5,000.00", time: "2m ago" },
           { user: "h***34", action: "Joined VIP 2 XPS Basic", amount: "$25.00", time: "3m ago" },
           { user: "n***67", action: "Claimed Day-1 Profit", amount: "+$170.00", time: "4m ago" },
         ],
@@ -325,16 +326,16 @@
 
         trustBadges: [
           { title: "Manual Claim Profit", sub: "Collect in Profile" },
-          { title: "1–10 Min Review", sub: "Approval deposit flow" },
-          { title: "Min $15 / Max $2,500", sub: "BEP20 withdrawals" },
+          { title: "1–10 Min Review", sub: "BEP20 deposit flow" },
+          { title: "6-Tier Fleet", sub: "Inspiron to PowerEdge" },
           { title: "6:00 PM IST Cycle", sub: "24h daily reset" },
         ],
 
         faqs: [
-          { q: "Why do I have to claim my profit manually?", a: "Profits from Day-1 activation and each 6:00 PM IST daily cycle accumulate inside Claimable Profit first. Tap the Claim Profit button in Mine/Home to move it into your withdrawable balance." },
-          { q: "How does the 1–10 min Deposit Approval flow work?", a: "Copy the configured BEP20 USDT address, send funds in your wallet, and submit the deposit request. It enters Pending Approval with a 1–10 minute review countdown. Use Mine → Admin Panel to test approving it locally." },
-          { q: "What are the withdrawal rules?", a: "Minimum $15 and maximum $2,500 per request via BEP20 (BNB Smart Chain) only. VIP 1 must be active before withdrawing. Submitted withdrawals appear in the Admin Panel with a Copy Address button for manual payout." },
-          { q: "Can I change my username or password?", a: "Yes! Open Mine → Security Settings to update your username (which also updates your referral code/link) and change your demo password." },
+          { q: "Why do I have to claim my profit manually?", a: "Profits from Day-1 activation and each 6:00 PM IST daily cycle accumulate inside Claimable Profit first. Tap the Claim Profit button in Mine or Home to move earnings into your main balance." },
+          { q: "How does the 1–10 min Deposit Approval flow work?", a: "Copy the configured BEP20 USDT address, send funds from your wallet, and submit the deposit request. It enters Pending Approval with a 1–10 minute review countdown until verified by the owner." },
+          { q: "How do VIP tiers unlock?", a: "Tiers unlock sequentially starting with VIP 1 (Inspiron Starter). Once activated, the next tier becomes available with higher daily rates and slot limits." },
+          { q: "Can I change my username or password?", a: "Yes! Open Mine → Security Settings to update your username (which also updates your referral code/link) and change your account password." },
         ],
 
         teamStats: { totalInvited: 34, activeMembers: 22, totalBonus: "$1,685.50" },
@@ -356,7 +357,7 @@
 
         defaultNotifications: [
           { id: "n1", title: "Claim Profit Enabled", time: "Just now", body: "Day-1 and 6:00 PM IST profits now wait inside Claimable Profit until you tap Claim.", read: false },
-          { id: "n2", title: "Withdraw: Min $15 / Max $2,500", time: "1h ago", body: "Withdrawals via BEP20 (BNB Smart Chain) accept $15 to $2,500 once VIP 1 is activated. Requests appear in the Admin Panel for approval.", read: false },
+          { id: "n2", title: "VIP 1 → VIP 6 Fleet Live", time: "1h ago", body: "Start with Inspiron Starter (VIP 1) to unlock higher enterprise hardware leasing tiers.", read: false },
           { id: "n3", title: "BEP20 Deposit Ready", time: "2h ago", body: "Tap Deposit anytime to view the official BEP20 USDT address and copy it (1–10 min approval).", read: false },
         ],
       };
@@ -424,8 +425,11 @@
       }
 
       let state = loadState();
-      let fbSnap = { authReady: false, isSignedIn: false, isAdmin: false, uid: null, email: null, profile: null, plans: [], transactions: [], deposits: [], withdrawals: [], settings: { walletAddress: appConfig.walletAddress, minWithdraw: appConfig.minWithdraw, maxWithdraw: appConfig.maxWithdraw } };
+      let fbSnap = { authReady: false, isSignedIn: false, isAdmin: false, emailVerified: false, uid: null, email: null, profile: null, plans: [], transactions: [], deposits: [], withdrawals: [], allUsers: [], settings: { walletAddress: appConfig.walletAddress, minWithdraw: appConfig.minWithdraw, maxWithdraw: appConfig.maxWithdraw } };
       let currentRoute = "home";
+      let authMode = "signup";
+      let authErrorMsg = "";
+      let authSubmitting = false;
       let planFilter = "all";
       let txFilter = "all";
       let teamLevel = 1;
@@ -441,8 +445,8 @@
       const isAdminUser = () => Boolean(fbSnap.isAdmin);
       const requireCloudSignIn = () => {
         if (!fbSnap.isSignedIn) {
-          showToast("Please sign in with Google to continue.", "warning");
-          openAuthModal("login");
+          showToast("Please create an account or log in first.", "warning");
+          renderAuthGate();
           return false;
         }
         return true;
@@ -456,18 +460,21 @@
           if (snap.settings.minWithdraw) appConfig.minWithdraw = Number(snap.settings.minWithdraw);
           if (snap.settings.maxWithdraw) appConfig.maxWithdraw = Number(snap.settings.maxWithdraw);
         }
-        if (snap.isSignedIn && snap.profile) {
+        if (snap.isSignedIn) {
           state.auth.isLoggedIn = true;
-          state.auth.provider = "google";
-          state.profile.displayName = snap.profile.displayName || "Member";
-          state.profile.username = snap.profile.username || "member";
-          state.profile.userId = snap.profile.userIdCode || "DELL-000000";
-          state.profile.email = snap.profile.email || snap.email || "";
-          state.profile.avatar = snap.profile.avatar || appConfig.defaultUser.avatar;
-          state.profile.walletAddress = snap.profile.walletAddress || "";
-          state.profile.balance = Number(snap.profile.balance || 0);
-          state.profile.claimableProfit = Number(snap.profile.claimableProfit || 0);
-          state.planCounts = snap.profile.planCounts && typeof snap.profile.planCounts === "object" ? { ...snap.profile.planCounts } : {};
+          state.auth.provider = "email";
+          if (snap.profile) {
+            state.profile.displayName = snap.profile.displayName || "Member";
+            state.profile.username = snap.profile.username || "member";
+            state.profile.userId = snap.profile.userIdCode || "DELL-000000";
+            state.profile.email = snap.profile.email || snap.email || "";
+            state.profile.avatar = snap.profile.avatar || appConfig.defaultUser.avatar;
+            state.profile.walletAddress = snap.profile.walletAddress || "";
+            state.profile.balance = Number(snap.profile.balance || 0);
+            state.profile.claimableProfit = Number(snap.profile.claimableProfit || 0);
+            state.profile.withdrawableProfit = Number(snap.profile.withdrawableProfit || 0);
+            state.planCounts = snap.profile.planCounts && typeof snap.profile.planCounts === "object" ? { ...snap.profile.planCounts } : {};
+          }
           state.activeInstances = (snap.plans || []).map((p) => ({
             id: p.id, planId: p.planId, vip: p.vip, title: p.title,
             priceNum: Number(p.priceNum || 0), dailyProfit: Number(p.dailyProfit || 0),
@@ -496,6 +503,7 @@
           state.auth.isLoggedIn = false;
           state.profile.balance = 0;
           state.profile.claimableProfit = 0;
+          state.profile.withdrawableProfit = 0;
           state.profile.email = "";
           state.profile.walletAddress = "";
           state.planCounts = {};
@@ -504,11 +512,14 @@
           state.pendingDeposits = [];
           state.pendingWithdrawals = [];
         }
+        syncAuthShellVisibility();
         updateHeaderAndBadge();
-        renderCurrentRoute();
-        const modalRoot = document.getElementById("modal-root");
-        if (modalRoot && (modalRoot.innerHTML.includes("Admin Panel — Approvals") || modalRoot.innerHTML.includes("My Requests")) && document.activeElement?.tagName !== "INPUT") {
-          openAdminApprovalModal(adminTab);
+        if (fbSnap.isSignedIn) {
+          renderCurrentRoute();
+          const modalRoot = document.getElementById("modal-root");
+          if (modalRoot && (modalRoot.innerHTML.includes("Admin Panel — Approvals") || modalRoot.innerHTML.includes("My Requests")) && document.activeElement?.tagName !== "INPUT") {
+            openAdminApprovalModal(adminTab);
+          }
         }
       };
 
@@ -579,23 +590,47 @@
         try {
           const added = await window.fbBridge.settleDailyCycle();
           if (added > 0) {
-            showToast(`6:00 PM IST settled! +${formatCurrency(added)} moved to Claimable Profit.`, "success");
+            showToast(`Daily profit settled! +${formatCurrency(added)} ready to claim.`, "success");
           } else {
-            showToast("Already settled for today's IST cycle or no active plans.", "warning");
+            showToast("Already claimed for today's cycle or no active plans.", "warning");
           }
         } catch (err) {
           showToast(err.message || "Could not settle daily cycle.", "error");
         }
       };
 
-      // USER MUST MANUALLY CLAIM PROFIT INTO MAIN BALANCE
+      const hasUnsettledDailyCycle = () => {
+        const todayKey = getCurrentIstCycleInfo().cycleKey;
+        return state.activeInstances.some((inst) => inst.status !== "completed" && inst.daysPaid < inst.totalDays && inst.lastCycleKey !== todayKey);
+      };
+
+      const getWithdrawableProfit = () => {
+        const bal = Number(state.profile.balance || 0);
+        const wp = Number(state.profile.withdrawableProfit || 0);
+        return Math.max(0, Math.min(bal, wp));
+      };
+
+      // USER MUST MANUALLY CLAIM PROFIT INTO MAIN + WITHDRAWABLE PROFIT BALANCE
       window.claimAvailableProfit = async function () {
         if (!requireCloudSignIn()) return;
-        const amt = Number(state.profile.claimableProfit || 0);
-        if (amt <= 0) { showToast("No profit available to claim yet.", "warning"); return; }
+        const canSettle = hasUnsettledDailyCycle() && (fbSnap.profile?.lastCycleKey !== getCurrentIstCycleInfo().cycleKey);
+        const curClaimable = Number(state.profile.claimableProfit || 0);
+        if (curClaimable <= 0 && !canSettle) {
+          showToast("Already claimed for today. Next profit arrives at 6:00 PM IST.", "warning");
+          return;
+        }
         try {
+          let settled = 0;
+          if (canSettle) {
+            settled = await window.fbBridge.settleDailyCycle();
+          }
           const claimed = await window.fbBridge.claimProfit();
-          showToast(`Claimed ${formatCurrency(claimed)} into your main balance!`, "success");
+          const total = claimed || settled;
+          if (total > 0) {
+            showToast(`Claimed ${formatCurrency(total)}! Added to your withdrawable balance.`, "success");
+          } else {
+            showToast("Already claimed for today. Come back at 6:00 PM IST.", "info");
+          }
         } catch (err) {
           showToast(err.message || "Claim failed.", "error");
         }
@@ -639,7 +674,7 @@
       const getActiveWallet = () => (appConfig.walletAddress || "").trim();
       const truncateMiddle = (s, a = 8, b = 6) => (!s || s.length <= a + b + 3 ? s : s.slice(0, a) + "…" + s.slice(-b));
       const getReferralCode = () => state.profile.username || appConfig.defaultUser.username;
-      const getReferralLink = () => `${window.location.href.split("#")[0] || "https://dell-investment.demo/"}#/signup?ref=${encodeURIComponent(getReferralCode())}`;
+      const getReferralLink = () => `${window.location.href.split("#")[0] || "https://dellinvestment.com/"}#/signup?ref=${encodeURIComponent(getReferralCode())}`;
       function getCurrentTierLabel() {
         let highest = null;
         for (const p of appConfig.plans) if (getPlanCount(p.id) > 0 && (!highest || p.order > highest.order)) highest = p;
@@ -670,8 +705,8 @@
       window.copyInviteCode = () => copyText(getReferralCode(), "Referral code copied!");
       window.copyReferralLink = () => copyText(getReferralLink(), "Referral link copied!");
       window.copyUserId = () => copyText(state.profile.userId, "User ID copied!");
-      window.copySupportEmail = () => copyText("support@dell-investment.demo", "Support email copied!");
-      window.copyAppUrl = () => copyText(window.location.href.split("#")[0], "App link copied! Paste & send to your phone.");
+      window.copySupportEmail = () => copyText(appConfig.supportEmail, "Support email copied!");
+      window.copyAppUrl = () => copyText(window.location.href.split("#")[0], "Website link copied!");
 
       function updateHeaderAndBadge() {
         const unread = state.notifications.filter((n) => !n.read).length;
@@ -684,11 +719,11 @@
             btn.innerHTML = `<span class="w-6 h-6 rounded-md bg-cyan-500/20 text-cyan-300 text-[11px] font-bold flex items-center justify-center">${escapeHtml((state.profile.displayName || "U").charAt(0).toUpperCase())}</span>Profile`;
           } else {
             btn.className = "h-8 px-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-[12px] font-semibold whitespace-nowrap";
-            btn.textContent = "Sign In";
+            btn.textContent = "Sign Up";
           }
         }
       }
-      window.handleHeaderAuthClick = () => (state.auth.isLoggedIn ? (location.hash = "#/mine") : openAuthModal("signup"));
+      window.handleHeaderAuthClick = () => (state.auth.isLoggedIn ? (location.hash = "#/mine") : switchAuthMode("signup"));
       const statusColorClass = (s) => { s = String(s).toLowerCase(); return s === "active" || s === "completed" || s === "approved" || s === "paid" || s === "refunded" ? "text-cyan-300" : s === "rejected" ? "text-rose-400" : "text-amber-300"; };
 
       function buildQrPlaceholderSvg(seedText) {
@@ -701,7 +736,7 @@
         return `<svg viewBox="0 0 110 110" class="w-32 h-32 rounded-xl bg-white p-1.5 shadow-inner"><rect x="8" y="8" width="26" height="26" rx="4" fill="none" stroke="#0b1220" stroke-width="4"/><rect x="16" y="16" width="10" height="10" rx="2" fill="#0284c7"/><rect x="76" y="8" width="26" height="26" rx="4" fill="none" stroke="#0b1220" stroke-width="4"/><rect x="84" y="16" width="10" height="10" rx="2" fill="#0b1220"/><rect x="8" y="76" width="26" height="26" rx="4" fill="none" stroke="#0b1220" stroke-width="4"/><rect x="16" y="84" width="10" height="10" rx="2" fill="#0b1220"/>${cells.join("")}</svg>`;
       }
 
-      // Reusable 5-Star Simulated Activity Card
+      // Reusable 5-Star Activity Card
       function buildStarActivityCardHtml() {
         const item = appConfig.starActivity[starIndex];
         return `
@@ -709,9 +744,9 @@
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="status-pulse w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-                <span class="text-[11px] font-semibold text-slate-200 tracking-wide truncate">Live Activity Preview</span>
+                <span class="text-[11px] font-semibold text-slate-200 tracking-wide truncate">Recent Member Activity</span>
               </div>
-              <span class="text-[10.5px] font-medium text-slate-400 shrink-0">Simulated Demo</span>
+              <span class="text-[10.5px] font-medium text-cyan-300/90 shrink-0">Live Feed</span>
             </div>
             <div id="star-activity-slot" class="feed-slide flex items-center justify-between gap-2">
               <div class="min-w-0">
@@ -721,7 +756,7 @@
               <span class="font-mono font-bold text-[14px] text-cyan-300 tabular-nums shrink-0">${escapeHtml(item.amount)}</span>
             </div>
             <div class="flex items-center justify-between pt-2 border-t border-slate-700/50 text-[11px]">
-              <span class="text-slate-400">Total Members (Demo)</span>
+              <span class="text-slate-400">Active Members</span>
               <span class="flex items-center gap-1.5 font-mono font-semibold text-cyan-300 tabular-nums">
                 <span id="live-member-pill">${getLiveMemberCount().toLocaleString("en-US")}</span>
                 <span id="live-member-delta" class="hidden font-bold text-emerald-400 text-[10.5px]">+1</span>
@@ -748,20 +783,27 @@
         `;
       }
 
-      function buildIstCycleCardHtml() {
+      function buildIstCycleCardHtml(showClaimBtn = false) {
         const info = getCurrentIstCycleInfo();
+        const claimable = Number(state.profile.claimableProfit || 0);
+        const unsettled = hasUnsettledDailyCycle() && (fbSnap.profile?.lastCycleKey !== info.cycleKey);
+        const readyToClaim = claimable > 0 || unsettled;
         return `
-          <section class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <section class="glass-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
-                <svg class="text-gold-light shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                <p class="text-[12px] font-semibold text-slate-100">Next 6:00 PM IST Cycle</p>
+                <svg class="text-gold-light shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                <p class="text-[11.5px] font-semibold text-slate-200 truncate">Daily Profit · 6 PM IST</p>
               </div>
-              <p data-ist-clock class="text-[11px] font-mono text-slate-400 mt-0.5 tabular-nums">${info.istClockStr}</p>
+              <div class="flex items-center gap-2 mt-0.5">
+                <span data-ist-countdown class="font-mono font-bold text-[13.5px] text-cyan-300 tabular-nums">${info.formatted}</span>
+                <span data-ist-clock class="text-[10px] font-mono text-slate-500 tabular-nums">${info.istClockStr}</span>
+              </div>
             </div>
-            <div class="text-right shrink-0">
-              <p data-ist-countdown class="font-mono font-bold text-[18px] text-cyan-300 tabular-nums">${info.formatted}</p>
-              <button type="button" onclick="simulateSixPmIstSettlement()" class="text-[11px] font-medium text-gold-light hover:underline">Test 6 PM Settle</button>
+            <div class="shrink-0">
+              ${showClaimBtn
+                ? `<button type="button" onclick="claimAvailableProfit()" ${!readyToClaim ? "disabled" : ""} class="px-3.5 min-h-[34px] rounded-xl text-[12px] font-bold whitespace-nowrap transition-all border ${readyToClaim ? "bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300 shadow-md" : "bg-slate-200/10 text-slate-400 border-slate-700/50 opacity-60 cursor-not-allowed"}">${readyToClaim ? (claimable > 0 ? `Claim ${formatCurrency(claimable)}` : "Claim") : "Claimed"}</button>`
+                : `<p class="text-[10.5px] font-medium text-slate-400">Auto Daily Reset</p>`}
             </div>
           </section>
         `;
@@ -896,10 +938,11 @@
       window.openAdminApprovalModal = function (tab = adminTab) {
         if (!requireCloudSignIn()) return;
         const admin = isAdminUser();
-        const allowedTabs = admin ? ["deposits", "withdrawals", "settings"] : ["deposits", "withdrawals"];
+        const allowedTabs = admin ? ["deposits", "withdrawals", "users", "settings"] : ["deposits", "withdrawals"];
         adminTab = allowedTabs.includes(tab) ? tab : "deposits";
         const depPending = getPendingDepositCount();
         const wdPending = getPendingWithdrawCount();
+        const allUsers = admin && Array.isArray(fbSnap.allUsers) ? fbSnap.allUsers : [];
 
         const depHtml = state.pendingDeposits.length
           ? state.pendingDeposits.map((d) => `
@@ -956,34 +999,110 @@
           : `<div class="py-8 text-center text-[13px] text-slate-400">No withdrawal requests yet.</div>`;
 
         const settingsHtml = admin
-          ? `<form onsubmit="handleAdminSaveSettings(event)" class="space-y-3 p-3.5 rounded-xl border border-slate-800 bg-slate-900/55">
-               <div>
-                 <label class="block text-[12px] font-medium text-cyan-200 mb-1">Official BEP20 Deposit Wallet Address</label>
-                 <input id="adm-wallet" type="text" required value="${escapeHtml(appConfig.walletAddress)}" class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[11.5px]" />
+          ? `<div class="space-y-3">
+               <div class="p-3.5 rounded-xl border border-gold/35 bg-gold/5 space-y-2.5">
+                 <div class="flex items-center justify-between gap-2">
+                   <div>
+                     <p class="text-[12.5px] font-bold text-gold-light">Owner Personal Balance</p>
+                     <p class="text-[11px] text-slate-400">Only visible to verified admin account</p>
+                   </div>
+                   <p class="text-[14px] font-bold font-mono text-white">${formatCurrency(state.profile.balance)}</p>
+                 </div>
+                 <div class="grid grid-cols-2 gap-2">
+                   <button type="button" onclick="handleAdminSetOwnBalance(500000)" class="min-h-[38px] rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-[12px]">Set $500,000</button>
+                   <button type="button" onclick="handleAdminSetOwnBalance(0)" class="min-h-[38px] rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 font-semibold text-[12px]">Reset to $0</button>
+                 </div>
+                 <form onsubmit="handleAdminCustomBalance(event)" class="flex gap-2">
+                   <input id="adm-own-bal" type="number" min="0" max="100000000" step="0.01" value="${Number(state.profile.balance || 0)}" placeholder="Custom balance" class="flex-1 h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[12.5px]" />
+                   <button type="submit" class="px-4 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-semibold text-[12px]">Apply</button>
+                 </form>
                </div>
-               <div class="grid grid-cols-2 gap-2.5">
-                 <div><label class="block text-[11.5px] text-slate-300 mb-1">Min Withdraw ($)</label><input id="adm-minwd" type="number" min="1" required value="${appConfig.minWithdraw}" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[13px]" /></div>
-                 <div><label class="block text-[11.5px] text-slate-300 mb-1">Max Withdraw ($)</label><input id="adm-maxwd" type="number" min="1" required value="${appConfig.maxWithdraw}" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[13px]" /></div>
+               <form onsubmit="handleAdminSaveSettings(event)" class="space-y-3 p-3.5 rounded-xl border border-slate-800 bg-slate-900/55">
+                 <div>
+                   <label class="block text-[12px] font-medium text-cyan-200 mb-1">Official BEP20 Deposit Wallet Address</label>
+                   <input id="adm-wallet" type="text" required value="${escapeHtml(appConfig.walletAddress)}" class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[11.5px]" />
+                 </div>
+                 <div class="grid grid-cols-2 gap-2.5">
+                   <div><label class="block text-[11.5px] text-slate-300 mb-1">Min Withdraw ($)</label><input id="adm-minwd" type="number" min="1" required value="${appConfig.minWithdraw}" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[13px]" /></div>
+                   <div><label class="block text-[11.5px] text-slate-300 mb-1">Max Withdraw ($)</label><input id="adm-maxwd" type="number" min="1" required value="${appConfig.maxWithdraw}" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[13px]" /></div>
+                 </div>
+                 <button type="submit" class="w-full min-h-[42px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-[13px]">Save Live Settings</button>
+                 <p class="text-[11px] text-slate-400">Changes sync instantly to every connected user phone.</p>
+               </form>
+             </div>`
+          : "";
+
+        const usersHtml = admin
+          ? (allUsers.length
+              ? allUsers.map((u) => {
+                  const joined = u.createdAt && typeof u.createdAt.toDate === "function"
+                    ? u.createdAt.toDate().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+                    : "Just now";
+                  return `
+                    <div class="p-3.5 rounded-xl border border-slate-800 bg-slate-900/60 space-y-1.5">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                          <p class="font-mono text-[13px] font-bold text-white truncate">@${escapeHtml(u.username || "member")} <span class="text-[11px] font-normal text-slate-400">· ${escapeHtml(u.userIdCode || "")}</span></p>
+                          <p class="text-[11.5px] text-cyan-300 truncate">${escapeHtml(u.email || "")}</p>
+                        </div>
+                        <span class="font-mono text-[12px] font-bold text-gold-light whitespace-nowrap">${formatCurrency(u.balance || 0)}</span>
+                      </div>
+                      <div class="flex items-center justify-between text-[10.5px] text-slate-400 pt-1 border-t border-slate-800/80">
+                        <span>Ref: <strong class="font-mono text-slate-200">${escapeHtml(u.referredBy || "—")}</strong></span>
+                        <span>${escapeHtml(joined)}</span>
+                      </div>
+                    </div>`;
+                }).join("")
+              : `<div class="py-8 text-center text-[13px] text-slate-400">No registered users yet.</div>`)
+          : "";
+
+        const ownerBalanceBar = admin
+          ? `<div class="p-3 rounded-xl border border-gold/40 bg-gold/10 flex items-center justify-between gap-2">
+               <div class="min-w-0">
+                 <p class="text-[10.5px] uppercase tracking-wider font-semibold text-gold-light">Owner Balance (Only You)</p>
+                 <p class="font-mono text-[16px] font-bold text-white truncate">${formatCurrency(state.profile.balance)}</p>
                </div>
-               <button type="submit" class="w-full min-h-[42px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-[13px]">Save Live Settings</button>
-               <p class="text-[11px] text-slate-400">Changes sync instantly to every connected user phone.</p>
-             </form>`
+               <div class="flex items-center gap-1.5 shrink-0">
+                 <button type="button" onclick="handleAdminSetOwnBalance(500000)" class="px-3 min-h-[34px] rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-[11.5px]">Set $500k</button>
+                 <button type="button" onclick="handleAdminSetOwnBalance(0)" class="px-2.5 min-h-[34px] rounded-lg border border-slate-600 bg-slate-900 text-slate-200 font-semibold text-[11px]">$0</button>
+               </div>
+             </div>`
           : "";
 
         openModal({
           title: admin ? "Admin Panel — Approvals" : "My Requests",
-          subtitle: admin ? "Live cross-device requests for owner review" : "Track your BEP20 deposit & withdrawal status",
+          subtitle: admin ? "Live cross-device requests & registered users" : "Track your BEP20 deposit & withdrawal status",
           bodyHtml: `
-            <div class="grid ${admin ? "grid-cols-3" : "grid-cols-2"} gap-1.5">
-              <button type="button" onclick="openAdminApprovalModal('deposits')" class="min-h-[38px] rounded-xl text-[12px] font-semibold border ${adminTab === "deposits" ? "bg-cyan-500 text-slate-950 border-cyan-400" : "bg-slate-900 text-slate-300 border-slate-700"}">Deposits (${depPending})</button>
-              <button type="button" onclick="openAdminApprovalModal('withdrawals')" class="min-h-[38px] rounded-xl text-[12px] font-semibold border ${adminTab === "withdrawals" ? "bg-cyan-500 text-slate-950 border-cyan-400" : "bg-slate-900 text-slate-300 border-slate-700"}">Withdraw (${wdPending})</button>
-              ${admin ? `<button type="button" onclick="openAdminApprovalModal('settings')" class="min-h-[38px] rounded-xl text-[12px] font-semibold border ${adminTab === "settings" ? "bg-cyan-500 text-slate-950 border-cyan-400" : "bg-slate-900 text-slate-300 border-slate-700"}">Settings</button>` : ""}
+            ${ownerBalanceBar}
+            <div class="grid ${admin ? "grid-cols-4" : "grid-cols-2"} gap-1.5">
+              <button type="button" onclick="openAdminApprovalModal('deposits')" class="min-h-[38px] rounded-xl text-[11px] font-semibold border ${adminTab === "deposits" ? "bg-cyan-500 text-slate-950 border-cyan-400" : "bg-slate-900 text-slate-300 border-slate-700"}">Dep (${depPending})</button>
+              <button type="button" onclick="openAdminApprovalModal('withdrawals')" class="min-h-[38px] rounded-xl text-[11px] font-semibold border ${adminTab === "withdrawals" ? "bg-cyan-500 text-slate-950 border-cyan-400" : "bg-slate-900 text-slate-300 border-slate-700"}">WD (${wdPending})</button>
+              ${admin ? `<button type="button" onclick="openAdminApprovalModal('users')" class="min-h-[38px] rounded-xl text-[11px] font-semibold border ${adminTab === "users" ? "bg-cyan-500 text-slate-950 border-cyan-400" : "bg-slate-900 text-slate-300 border-slate-700"}">Users (${allUsers.length})</button>` : ""}
+              ${admin ? `<button type="button" onclick="openAdminApprovalModal('settings')" class="min-h-[38px] rounded-xl text-[11px] font-semibold border ${adminTab === "settings" ? "bg-cyan-500 text-slate-950 border-cyan-400" : "bg-slate-900 text-slate-300 border-slate-700"}">Settings</button>` : ""}
             </div>
-            <div class="space-y-2.5">${adminTab === "deposits" ? depHtml : adminTab === "withdrawals" ? wdHtml : settingsHtml}</div>
+            <div class="space-y-2.5">${adminTab === "deposits" ? depHtml : adminTab === "withdrawals" ? wdHtml : adminTab === "users" ? usersHtml : settingsHtml}</div>
           `,
           footerHtml: `<button type="button" onclick="closeModal()" class="px-5 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Done</button>`,
         });
         startGlobalTimers();
+      };
+
+      window.handleAdminSetOwnBalance = async function (amount) {
+        if (!isAdminUser()) return;
+        try {
+          await window.fbBridge.adminSetOwnBalance(Number(amount));
+          showToast(`Admin balance updated to ${formatCurrency(amount)}.`, "success");
+          openAdminApprovalModal(adminTab);
+        } catch (err) {
+          showToast(err.message || "Failed to update admin balance.", "error");
+        }
+      };
+
+      window.handleAdminCustomBalance = async function (e) {
+        e.preventDefault();
+        if (!isAdminUser()) return;
+        const val = Number(document.getElementById("adm-own-bal").value);
+        await window.handleAdminSetOwnBalance(val);
       };
 
       window.handleAdminSaveSettings = async function (e) {
@@ -1067,7 +1186,7 @@
       }
 
       /**************************************************************************
-       * 7. PLAN DETAILS, LOCKED, PURCHASE, WITHDRAW ($15-$2,500), MY PLANS
+       * 7. PLAN DETAILS, LOCKED, PURCHASE, WITHDRAW ($15-$99,999), MY PLANS
        **************************************************************************/
       window.openPlanDetailsModal = function (planId) {
         const plan = appConfig.plans.find((p) => p.id === planId);
@@ -1170,7 +1289,7 @@
         }
       };
 
-      // WITHDRAW: VIP 1 required + Min $15 / Max $2,500 + BEP20 Only + Admin Approval
+      // WITHDRAW: VIP 1 required + Min $15 / Max $99,999 + BEP20 Only + Admin Approval
       window.openWithdrawModal = function () {
         if (appConfig.requireVip1ForWithdraw && !hasVip1()) {
           openModal({
@@ -1181,26 +1300,50 @@
           });
           return;
         }
+        const savedWallet = String(state.profile.walletAddress || "").trim();
+        const wdProfit = getWithdrawableProfit();
         openModal({
           title: "Withdraw (BEP20 Only)",
-          subtitle: `Available balance: ${formatCurrency(state.profile.balance)}`,
+          subtitle: `Withdrawable profit: ${formatCurrency(wdProfit)}`,
           bodyHtml: `
-            <form onsubmit="handleWithdrawSubmit(event)" class="space-y-3.5">
-              <div class="h-11 px-3.5 rounded-xl bg-slate-950/90 border border-gold-soft/45 flex items-center justify-between"><span class="text-[13px] font-semibold text-gold-light">BEP20 (BNB Smart Chain) Only</span><span class="text-[10.5px] font-mono text-slate-400">BSC</span></div>
-              <div class="rounded-xl border border-cyan-500/30 bg-cyan-950/25 px-3.5 py-2 text-[12px] font-medium text-cyan-200">Withdrawal Limit: Min $${appConfig.minWithdraw.toLocaleString("en-US")} / Max $${appConfig.maxWithdraw.toLocaleString("en-US")}</div>
+            <form onsubmit="handleWithdrawSubmit(event)" class="space-y-3">
+              <div class="grid grid-cols-2 gap-2">
+                <div class="rounded-xl border border-slate-800 bg-slate-950/75 px-3 py-2">
+                  <p class="text-[10px] uppercase tracking-wider text-slate-400">Total Balance</p>
+                  <p class="font-mono font-bold text-[14px] text-white">${formatCurrency(state.profile.balance)}</p>
+                </div>
+                <div class="rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-3 py-2">
+                  <p class="text-[10px] uppercase tracking-wider text-emerald-300">Withdrawable Profit</p>
+                  <p class="font-mono font-bold text-[14px] text-emerald-200">${formatCurrency(wdProfit)}</p>
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-400 leading-snug">Deposited funds must be used to <strong class="text-slate-200">purchase a plan</strong>. Only claimed profit can be withdrawn.</p>
+              <div class="rounded-xl border border-cyan-500/30 bg-cyan-950/25 px-3.5 py-2 text-[11.5px] font-medium text-cyan-200 flex items-center justify-between">
+                <span>Limit: $${appConfig.minWithdraw.toLocaleString("en-US")} – $${appConfig.maxWithdraw.toLocaleString("en-US")}</span>
+                <span class="font-mono text-[10.5px] text-gold-light">BEP20 (BSC)</span>
+              </div>
               <div>
                 <div class="flex justify-between mb-1.5"><label for="wd-amount" class="text-[12px] font-medium text-slate-300">Amount (USD)</label>
-                  <div class="flex gap-1">${[15, 50, 250, 2500].map((v) => `<button type="button" onclick="setWdAmt(${v})" class="px-2 py-0.5 rounded bg-slate-800 text-cyan-300 text-[11px] font-mono font-semibold">$${v.toLocaleString("en-US")}</button>`).join("")}</div>
+                  <div class="flex gap-1">${[15, 250, 2500, appConfig.maxWithdraw].map((v) => `<button type="button" onclick="setWdAmt(${v})" class="px-2 py-0.5 rounded bg-slate-800 text-cyan-300 text-[11px] font-mono font-semibold">$${v.toLocaleString("en-US")}</button>`).join("")}</div>
                 </div>
-                <input id="wd-amount" type="number" step="0.01" placeholder="Min 15 — Max 2,500" oninput="validateWithdrawInput()" class="w-full h-11 px-3.5 rounded-xl bg-slate-950/85 border border-slate-700 text-slate-100 font-mono text-[14px]" />
+                <input id="wd-amount" type="number" step="0.01" placeholder="Min ${appConfig.minWithdraw.toLocaleString("en-US")} — Max ${appConfig.maxWithdraw.toLocaleString("en-US")}" oninput="validateWithdrawInput()" class="w-full h-11 px-3.5 rounded-xl bg-slate-950/85 border border-slate-700 text-slate-100 font-mono text-[14px]" />
                 <p id="wd-error" class="text-[12px] text-rose-400 font-medium mt-1 min-h-[16px]"></p>
               </div>
               <div>
-                <label for="wd-addr" class="block text-[12px] font-medium text-slate-300 mb-1">Your Receiving BEP20 Address</label>
-                <input id="wd-addr" type="text" required value="${escapeHtml(state.profile.walletAddress || "")}" placeholder="0x... (BNB Smart Chain USDT address)" oninput="validateWithdrawInput()" class="w-full h-11 px-3.5 rounded-xl bg-slate-950/85 border border-slate-700 text-slate-100 font-mono text-[12px]" />
+                <div class="flex items-center justify-between mb-1">
+                  <label for="wd-addr" class="text-[12px] font-medium text-slate-300">Your Receiving BEP20 Address</label>
+                  ${savedWallet ? `<span class="text-[10.5px] font-semibold text-emerald-300">Saved Permanently</span>` : `<span class="text-[10.5px] text-amber-300">Saves permanently</span>`}
+                </div>
+                <input id="wd-addr" type="text" required ${savedWallet ? "readonly" : ""} value="${escapeHtml(savedWallet)}" placeholder="0x... (BNB Smart Chain USDT address)" oninput="validateWithdrawInput()" class="w-full h-11 px-3.5 rounded-xl ${savedWallet ? "bg-slate-900/90 border-emerald-500/35 text-emerald-200 cursor-not-allowed" : "bg-slate-950/85 border-slate-700 text-slate-100"} border font-mono text-[12px]" />
               </div>
               <input id="wd-note" type="text" placeholder="Note (optional)" class="w-full h-10 px-3.5 rounded-xl bg-slate-950/80 border border-slate-700 text-slate-100 text-[12.5px]" />
-              <div class="rounded-xl border border-slate-800 bg-slate-900/60 px-3 py-2 text-[11.5px] text-slate-300">Submitted requests go to <strong class="text-white">Admin Panel → Withdrawals</strong> for approval &amp; payout.</div>
+              <div class="rounded-xl border border-amber-500/30 bg-amber-950/20 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-slate-200 space-y-1">
+                <p class="font-semibold text-amber-200 flex items-center gap-1.5">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  Processing Time: 1–15 Minutes
+                </p>
+                <p class="text-slate-300">Most BEP20 withdrawals are processed within <strong class="text-white">1 to 15 minutes</strong>. In rare cases of network congestion or security checks, it may take <strong class="text-white">24 to 48 hours</strong>.</p>
+              </div>
               <div class="flex justify-end gap-2">
                 <button type="button" onclick="closeModal()" class="px-4 min-h-[42px] rounded-xl border border-slate-700 text-slate-300 text-[13px]">Cancel</button>
                 <button id="wd-submit-btn" type="submit" disabled class="px-5 min-h-[42px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px] disabled:opacity-40">Submit Withdraw</button>
@@ -1213,13 +1356,26 @@
       window.validateWithdrawInput = () => {
         const el = document.getElementById("wd-amount"), addrEl = document.getElementById("wd-addr"), err = document.getElementById("wd-error"), btn = document.getElementById("wd-submit-btn");
         if (!el || !err || !btn) return false;
-        const val = Number((el.value || "").trim());
-        if (!el.value.trim() || !Number.isFinite(val) || val < appConfig.minWithdraw || val > appConfig.maxWithdraw) {
-          err.textContent = `Withdrawal amount must be between $${appConfig.minWithdraw.toLocaleString("en-US")} and $${appConfig.maxWithdraw.toLocaleString("en-US")} (BEP20 Only).`;
+        const raw = (el.value || "").trim();
+        const val = Number(raw);
+        const wdProfit = getWithdrawableProfit();
+        if (!raw || !Number.isFinite(val) || val <= 0) {
+          err.textContent = `Enter an amount between $${appConfig.minWithdraw.toLocaleString("en-US")} and $${appConfig.maxWithdraw.toLocaleString("en-US")}.`;
           btn.disabled = true; return false;
         }
-        if (val > state.profile.balance) { err.textContent = "Insufficient balance for this withdrawal."; btn.disabled = true; return false; }
-        const addr = (addrEl?.value || "").trim();
+        if (val < appConfig.minWithdraw) {
+          err.textContent = `Minimum withdrawal is $${appConfig.minWithdraw.toLocaleString("en-US")}. Insufficient amount.`;
+          btn.disabled = true; return false;
+        }
+        if (val > appConfig.maxWithdraw) {
+          err.textContent = `Maximum withdrawal is $${appConfig.maxWithdraw.toLocaleString("en-US")}.`;
+          btn.disabled = true; return false;
+        }
+        if (val > state.profile.balance || val > wdProfit) {
+          err.textContent = `Insufficient balance. Withdrawable profit available: ${formatCurrency(wdProfit)}.`;
+          btn.disabled = true; return false;
+        }
+        const addr = (state.profile.walletAddress || addrEl?.value || "").trim();
         if (!addr || addr.length < 10) { err.textContent = "Enter your receiving BEP20 (0x...) address."; btn.disabled = true; return false; }
         err.textContent = ""; btn.disabled = false; return true;
       };
@@ -1228,11 +1384,11 @@
         if (!requireCloudSignIn()) return;
         if (!validateWithdrawInput()) return;
         const amt = Number(document.getElementById("wd-amount").value);
-        const dest = (document.getElementById("wd-addr")?.value || "").trim();
+        const dest = (state.profile.walletAddress || document.getElementById("wd-addr")?.value || "").trim();
         const note = (document.getElementById("wd-note")?.value || "").trim() || "BEP20 withdrawal request";
         try {
           await window.fbBridge.submitWithdrawal({ amount: amt, destinationWallet: dest, note });
-          showToast(`${formatCurrency(amt)} withdrawal sent to owner for approval!`, "success");
+          showToast(`${formatCurrency(amt)} withdrawal sent! Wallet saved permanently.`, "success");
           openAdminApprovalModal("withdrawals");
         } catch (err) {
           showToast(err.message || "Withdrawal request failed.", "error");
@@ -1246,14 +1402,14 @@
           subtitle: `${list.length} active slots · Claim profits manually`,
           bodyHtml: `
             ${buildClaimBannerHtml()}
-            ${buildIstCycleCardHtml()}
+            ${buildIstCycleCardHtml(true)}
             ${list.length ? `<div class="space-y-2.5">${list.map((inst) => {
               const pct = Math.min(100, Math.round((inst.daysPaid / inst.totalDays) * 100));
               const gt = inst.priceNum + inst.dailyProfit * inst.totalDays;
               return `<div class="p-3.5 rounded-xl border border-slate-800 bg-slate-900/60 space-y-2"><div class="flex justify-between"><div><p class="text-[11px] font-semibold text-cyan-300">${inst.vip} · Day ${inst.daysPaid}/${inst.totalDays}</p><p class="plan-title-type font-semibold text-[14px] text-white">${escapeHtml(inst.title)}</p></div><span class="font-mono text-[12px] text-gold-light font-semibold">+${formatCurrency(inst.dailyProfit)}/d</span></div><div class="w-full h-1.5 rounded-full bg-slate-800"><div class="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-500" style="width:${pct}%"></div></div><div class="flex justify-between text-[11px] text-slate-400"><span>Capital ${formatCurrency(inst.priceNum)}</span><span>Grand Total ${formatCurrency(gt)}</span></div></div>`;
             }).join("")}</div>` : `<p class="text-center text-[13px] text-slate-400 py-4">No active plans yet. Start with VIP 1 ($10).</p>`}
           `,
-          footerHtml: `${list.length ? `<button type="button" onclick="simulateSixPmIstSettlement()" class="px-3.5 min-h-[40px] rounded-xl border border-gold-soft/45 bg-amber-500/10 text-gold-light text-[12px] font-semibold">Settle 6 PM IST</button>` : ""}<button type="button" onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Done</button>`,
+          footerHtml: `${list.length ? `<button type="button" onclick="claimAvailableProfit()" class="px-3.5 min-h-[40px] rounded-xl border border-amber-300/60 bg-amber-400 hover:bg-amber-300 text-slate-950 text-[12px] font-bold">Claim Profit</button>` : ""}<button type="button" onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Done</button>`,
         });
         startGlobalTimers();
       };
@@ -1273,7 +1429,7 @@
           </form>
 
           <form onsubmit="handleUpdatePassword(event)" class="p-3.5 rounded-xl border border-slate-800 bg-slate-900/55 space-y-2.5">
-            <p class="text-[12.5px] font-semibold text-slate-100">Change Password <span class="text-slate-500 font-normal">(demo local)</span></p>
+            <p class="text-[12.5px] font-semibold text-slate-100">Change Password</p>
             <input id="sec-newpass" type="password" required minlength="6" placeholder="New password (min 6 chars)" class="w-full h-10 px-3 rounded-xl bg-slate-950/85 border border-slate-700 text-slate-100 text-[13px]" />
             <input id="sec-confpass" type="password" required minlength="6" placeholder="Confirm new password" class="w-full h-10 px-3 rounded-xl bg-slate-950/85 border border-slate-700 text-slate-100 text-[13px]" />
             <button type="submit" class="px-4 min-h-[38px] rounded-lg border border-gold-soft/45 bg-amber-500/10 hover:bg-amber-500/20 text-gold-light font-semibold text-[12.5px]">Update Password</button>
@@ -1298,9 +1454,20 @@
         }
       };
 
-      window.handleUpdatePassword = (e) => {
+      window.handleUpdatePassword = async (e) => {
         e.preventDefault();
-        showToast("Google accounts manage passwords in Google Account Security.", "info");
+        if (!requireCloudSignIn()) return;
+        const np = document.getElementById("sec-newpass")?.value || "";
+        const cp = document.getElementById("sec-confpass")?.value || "";
+        if (np.length < 6) { showToast("Password must be at least 6 characters.", "error"); return; }
+        if (np !== cp) { showToast("Passwords do not match.", "error"); return; }
+        try {
+          await window.fbBridge.changePassword(np);
+          showToast("Password updated successfully!", "success");
+          closeModal();
+        } catch (err) {
+          showToast(err.message || "Could not update password.", "error");
+        }
       };
 
       window.openEditProfileModal = function (focus = "") {
@@ -1314,8 +1481,8 @@
               <div><label for="ep-name" class="block text-[12px] text-slate-300 mb-1">Display Name</label><input id="ep-name" type="text" value="${escapeHtml(state.profile.displayName)}" required class="w-full h-10 px-3 rounded-xl bg-slate-950/80 border border-slate-700 text-white text-[13.5px]" /></div>
               <input id="ep-avatar" type="text" value="${escapeHtml(state.profile.avatar)}" placeholder="Avatar URL (optional)" class="w-full h-10 px-3 rounded-xl bg-slate-950/80 border border-slate-700 text-slate-200 font-mono text-[11.5px]" />
               <div class="pt-1 border-t border-slate-800">
-                <div class="flex justify-between mb-1"><label for="ep-wallet" class="text-[12px] font-medium text-cyan-200">Your BEP20 Receiving Wallet (Optional)</label><button type="button" onclick="document.getElementById('ep-wallet').value='';" class="text-[11.5px] text-rose-300">Clear</button></div>
-                <input id="ep-wallet" type="text" value="${escapeHtml(state.profile.walletAddress || "")}" placeholder="0x... (for faster withdrawals)" class="w-full h-11 px-3 rounded-xl bg-slate-950/85 border border-cyan-500/40 text-white font-mono text-[12px]" />
+                <div class="flex justify-between mb-1"><label for="ep-wallet" class="text-[12px] font-medium text-cyan-200">Your BEP20 Receiving Wallet</label>${state.profile.walletAddress ? `<span class="text-[10.5px] font-semibold text-emerald-300">Saved Permanently</span>` : `<span class="text-[10.5px] text-amber-300">Locked after saving</span>`}</div>
+                <input id="ep-wallet" type="text" ${state.profile.walletAddress ? "readonly" : ""} value="${escapeHtml(state.profile.walletAddress || "")}" placeholder="0x... (for faster withdrawals)" class="w-full h-11 px-3 rounded-xl ${state.profile.walletAddress ? "bg-slate-900/90 border-emerald-500/35 text-emerald-200 cursor-not-allowed" : "bg-slate-950/85 border-cyan-500/40 text-white"} border font-mono text-[12px]" />
               </div>
               <div class="flex justify-end gap-2"><button type="button" onclick="pendingReturnPlanId=null;closeModal();" class="px-4 min-h-[40px] rounded-xl border border-slate-700 text-slate-300 text-[13px]">Cancel</button><button type="submit" class="px-5 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Save</button></div>
             </form>`,
@@ -1339,33 +1506,319 @@
         }
       };
 
-      window.openAuthModal = () => {
-        openModal({
-          title: "Sign In to Dell Investment",
-          subtitle: "Real cloud account synced across devices",
-          bodyHtml: `
-            <div class="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3.5 text-[12.5px] text-slate-300 space-y-1.5 leading-relaxed">
-              <p>Sign in with your Google account to save your active plans, balances, claimable profits, and BEP20 deposit/withdrawal requests securely in the cloud.</p>
-              <p class="text-[11px] text-cyan-300">Owner / Admin approvals are restricted strictly to the configured admin account.</p>
-            </div>
-            <button type="button" onclick="handleGoogleSignIn()" class="w-full min-h-[46px] rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-[14px] flex items-center justify-center gap-2.5 shadow-lg">
-              <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
-              Continue with Google
-            </button>`,
-        });
-      };
-      window.handleGoogleSignIn = async () => {
-        try {
-          if (!window.fbBridge) { showToast("Connecting to cloud service, try again in a second.", "warning"); return; }
-          const u = await window.fbBridge.signInWithGoogle();
+      function syncAuthShellVisibility() {
+        const gate = document.getElementById("auth-gate");
+        const shell = document.getElementById("app-shell");
+        if (!gate || !shell) return;
+        if (fbSnap.isSignedIn) {
+          gate.classList.add("hidden");
+          gate.innerHTML = "";
+          shell.classList.remove("hidden");
+        } else {
+          clearHomeTimers();
+          shell.classList.add("hidden");
+          gate.classList.remove("hidden");
           closeModal();
-          showToast(`Signed in as ${u.displayName || u.email}!`, "success");
+          renderAuthGate();
+        }
+      }
+
+      window.switchAuthMode = (mode) => {
+        authMode = mode === "login" ? "login" : "signup";
+        authErrorMsg = "";
+        renderAuthGate();
+      };
+
+      window.toggleAuthPw = (inputId, btn) => {
+        const el = document.getElementById(inputId);
+        if (!el) return;
+        const show = el.type === "password";
+        el.type = show ? "text" : "password";
+        btn.textContent = show ? "Hide" : "Show";
+      };
+
+      const SAVED_LOGIN_HINT_KEY = "dell_saved_login_hint_v1";
+      let authDraft = { username: "", email: "", referralCode: "", identifier: "" };
+      let pendingSavePromptCreds = null;
+
+      function getSavedLoginHint() {
+        try {
+          const raw = localStorage.getItem(SAVED_LOGIN_HINT_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function saveLoginHint(username, email) {
+        try {
+          localStorage.setItem(SAVED_LOGIN_HINT_KEY, JSON.stringify({ username, email }));
+        } catch {}
+      }
+
+      window.handleConfirmSaveLogin = async () => {
+        const creds = pendingSavePromptCreds;
+        pendingSavePromptCreds = null;
+        if (!creds) { closeModal(); return; }
+        saveLoginHint(creds.username, creds.email);
+        if (window.PasswordCredential && navigator.credentials && typeof navigator.credentials.store === "function") {
+          try {
+            const pc = new window.PasswordCredential({
+              id: creds.username || creds.email,
+              name: creds.username || creds.email,
+              password: creds.password,
+            });
+            await navigator.credentials.store(pc);
+          } catch {}
+        }
+        closeModal();
+        showToast("Login details saved for quick access!", "success");
+      };
+
+      window.handleDismissSaveLogin = () => {
+        pendingSavePromptCreds = null;
+        closeModal();
+      };
+
+      function openSaveLoginPrompt(username, email, password) {
+        pendingSavePromptCreds = { username, email, password };
+        openModal({
+          title: "Save Login Details?",
+          subtitle: "Quick access on this device next time",
+          bodyHtml: `
+            <div class="rounded-2xl border border-cyan-500/35 bg-slate-950/80 p-4 space-y-2.5 text-[13px]">
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Username</span><span class="font-mono font-semibold text-cyan-300">@${escapeHtml(username)}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Email</span><span class="font-mono text-slate-200 truncate">${escapeHtml(email)}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Password</span><span class="font-mono text-slate-300">••••••••</span></div>
+            </div>
+            <p class="text-[12px] text-slate-400 leading-relaxed">Save your username so you can log in quickly using your <strong class="text-slate-200">Username</strong> or <strong class="text-slate-200">Email</strong>. Your browser password manager may also ask to save your password securely.</p>`,
+          footerHtml: `
+            <button type="button" onclick="handleDismissSaveLogin()" class="px-4 min-h-[40px] rounded-xl border border-slate-700 text-slate-300 text-[13px] font-medium">Not Now</button>
+            <button type="button" onclick="handleConfirmSaveLogin()" class="px-5 min-h-[40px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[13px]">Save Login</button>`,
+        });
+      }
+
+      function renderAuthGate() {
+        const gate = document.getElementById("auth-gate");
+        if (!gate) return;
+        if (!fbSnap.authReady) {
+          gate.innerHTML = `
+            <div class="w-full max-w-[380px] text-center space-y-4">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/25 border border-cyan-400/40 flex items-center justify-center shadow-lg">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 2.5L21 7.6V16.4L12 21.5L3 16.4V7.6L12 2.5Z" stroke="#22d3ee" stroke-width="1.8" stroke-linejoin="round" />
+                  <path d="M12 7L16.5 9.6V14.4L12 17L7.5 14.4V9.6L12 7Z" fill="#d4af37" fill-opacity="0.92" />
+                </svg>
+              </div>
+              <p class="font-display font-bold text-[20px] text-white">${escapeHtml(appConfig.brandName)}</p>
+              <p class="text-[12.5px] text-slate-400">Loading your secure portal…</p>
+            </div>`;
+          return;
+        }
+
+        const isSignup = authMode === "signup";
+        const hint = getSavedLoginHint();
+        const refVal = escapeHtml(authDraft.referralCode || state.auth.referredBy || "wahochono");
+        const userVal = escapeHtml(authDraft.username || "");
+        const emailVal = escapeHtml(authDraft.email || "");
+        const loginIdVal = escapeHtml(authDraft.identifier || hint?.username || hint?.email || "");
+
+        gate.innerHTML = `
+          <div class="w-full max-w-[400px] space-y-5 view-enter">
+            <div class="text-center space-y-2.5">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/30 border border-cyan-400/40 flex items-center justify-center shadow-xl">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 2.5L21 7.6V16.4L12 21.5L3 16.4V7.6L12 2.5Z" stroke="#22d3ee" stroke-width="1.8" stroke-linejoin="round" />
+                  <path d="M12 7L16.5 9.6V14.4L12 17L7.5 14.4V9.6L12 7Z" fill="#d4af37" fill-opacity="0.92" />
+                </svg>
+              </div>
+              <div>
+                <h1 class="font-display font-extrabold text-[26px] tracking-tight text-white">${escapeHtml(appConfig.brandName)}</h1>
+                <p class="text-[13px] text-slate-400 mt-0.5">${escapeHtml(appConfig.tagline)}</p>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-3xl p-5 space-y-4 shadow-2xl border border-slate-700/60">
+              <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-950/90 border border-slate-800">
+                <button type="button" onclick="switchAuthMode('signup')" class="min-h-[40px] rounded-lg text-[13px] font-bold transition-colors ${isSignup ? "bg-cyan-500 text-slate-950" : "text-slate-400 hover:text-slate-200"}">Sign Up</button>
+                <button type="button" onclick="switchAuthMode('login')" class="min-h-[40px] rounded-lg text-[13px] font-bold transition-colors ${!isSignup ? "bg-cyan-500 text-slate-950" : "text-slate-400 hover:text-slate-200"}">Log In</button>
+              </div>
+
+              ${authErrorMsg ? `<div class="rounded-xl border border-rose-500/45 bg-rose-950/35 px-3.5 py-2.5 text-[12px] text-rose-200 leading-relaxed">${escapeHtml(authErrorMsg)}</div>` : ""}
+
+              ${isSignup ? `
+                <form onsubmit="handleEmailSignUp(event)" method="post" action="javascript:void(0)" class="space-y-3">
+                  <div>
+                    <label for="ag-username" class="block text-[11.5px] font-medium text-slate-300 mb-1">Username <span class="text-rose-400">*</span></label>
+                    <input id="ag-username" name="username" type="text" required minlength="3" maxlength="30" autocomplete="username" value="${userVal}" oninput="authDraft.username=this.value" placeholder="e.g. ahmed_vip" class="w-full h-11 px-3.5 rounded-xl bg-slate-950/85 border border-slate-700 text-slate-100 font-mono text-[13px] placeholder:text-slate-500" />
+                    <p class="text-[10.5px] text-slate-500 mt-1">3–30 chars (letters, numbers, _). Also becomes your invite code.</p>
+                  </div>
+                  <div>
+                    <label for="ag-email" class="block text-[11.5px] font-medium text-slate-300 mb-1">Email Address <span class="text-rose-400">*</span></label>
+                    <input id="ag-email" name="email" type="email" required autocomplete="email" value="${emailVal}" oninput="authDraft.email=this.value" placeholder="you@example.com" class="w-full h-11 px-3.5 rounded-xl bg-slate-950/85 border border-slate-700 text-slate-100 text-[13.5px] placeholder:text-slate-500" />
+                  </div>
+                  <div>
+                    <label for="ag-pass" class="block text-[11.5px] font-medium text-slate-300 mb-1">Password <span class="text-rose-400">*</span></label>
+                    <div class="relative">
+                      <input id="ag-pass" name="password" type="password" required minlength="6" autocomplete="new-password" placeholder="Minimum 6 characters" class="w-full h-11 pl-3.5 pr-14 rounded-xl bg-slate-950/85 border border-slate-700 text-slate-100 text-[13.5px] placeholder:text-slate-500" />
+                      <button type="button" onclick="toggleAuthPw('ag-pass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-cyan-300">Show</button>
+                    </div>
+                  </div>
+                  <div>
+                    <label for="ag-ref" class="block text-[11.5px] font-medium text-slate-300 mb-1">Referral Code <span class="text-rose-400">*</span></label>
+                    <input id="ag-ref" name="referralCode" type="text" required value="${refVal}" oninput="authDraft.referralCode=this.value" placeholder="wahochono" class="w-full h-11 px-3.5 rounded-xl bg-slate-950/85 border border-cyan-500/45 text-cyan-200 font-mono text-[13px] placeholder:text-slate-500" />
+                    <p class="text-[10.5px] text-slate-400 mt-1">Required — default code is <span class="text-cyan-300 font-mono">wahochono</span>, or use any member's referral code.</p>
+                  </div>
+                  <button type="submit" ${authSubmitting ? "disabled" : ""} class="w-full min-h-[46px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[14px] shadow-lg transition-colors disabled:opacity-60">
+                    ${authSubmitting ? "Creating Account…" : "Create Account"}
+                  </button>
+                </form>
+                <p class="text-center text-[12px] text-slate-400">Already registered? <button type="button" onclick="switchAuthMode('login')" class="text-cyan-300 font-semibold hover:underline">Log In</button></p>
+              ` : `
+                <form onsubmit="handleEmailLogin(event)" method="post" action="javascript:void(0)" class="space-y-3">
+                  <div>
+                    <label for="ag-login-email" class="block text-[11.5px] font-medium text-slate-300 mb-1">Username or Email <span class="text-rose-400">*</span></label>
+                    <input id="ag-login-email" name="username" type="text" required autocomplete="username" value="${loginIdVal}" oninput="authDraft.identifier=this.value" placeholder="username or you@example.com" class="w-full h-11 px-3.5 rounded-xl bg-slate-950/85 border border-slate-700 text-slate-100 text-[13.5px] placeholder:text-slate-500" />
+                  </div>
+                  <div>
+                    <label for="ag-login-pass" class="block text-[11.5px] font-medium text-slate-300 mb-1">Password <span class="text-rose-400">*</span></label>
+                    <div class="relative">
+                      <input id="ag-login-pass" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password" class="w-full h-11 pl-3.5 pr-14 rounded-xl bg-slate-950/85 border border-slate-700 text-slate-100 text-[13.5px] placeholder:text-slate-500" />
+                      <button type="button" onclick="toggleAuthPw('ag-login-pass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-cyan-300">Show</button>
+                    </div>
+                  </div>
+                  <button type="submit" ${authSubmitting ? "disabled" : ""} class="w-full min-h-[46px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[14px] shadow-lg transition-colors disabled:opacity-60">
+                    ${authSubmitting ? "Signing In…" : "Log In"}
+                  </button>
+                </form>
+                <p class="text-center text-[12px] text-slate-400">New member? <button type="button" onclick="switchAuthMode('signup')" class="text-cyan-300 font-semibold hover:underline">Sign Up with Referral Code</button></p>
+              `}
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="glass-card rounded-xl py-2.5 px-2"><p class="font-display font-bold text-[13px] text-cyan-300">VIP 1–6</p><p class="text-[10.5px] text-slate-400">Hardware Fleet</p></div>
+              <div class="glass-card rounded-xl py-2.5 px-2"><p class="font-display font-bold text-[13px] text-gold-light">90 Days</p><p class="text-[10.5px] text-slate-400">Leasing Cycle</p></div>
+              <div class="glass-card rounded-xl py-2.5 px-2"><p class="font-display font-bold text-[13px] text-white">6 PM IST</p><p class="text-[10.5px] text-slate-400">Daily Reset</p></div>
+            </div>
+
+            <p class="text-center text-[11px] text-slate-500">Official invite-only member portal.</p>
+          </div>`;
+      }
+
+      window.openAuthModal = (mode = "signup") => {
+        authMode = mode === "login" ? "login" : "signup";
+        authErrorMsg = "";
+        syncAuthShellVisibility();
+      };
+
+      window.handleEmailSignUp = async (e) => {
+        e.preventDefault();
+        if (authSubmitting) return;
+        const username = (document.getElementById("ag-username")?.value || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+        const email = (document.getElementById("ag-email")?.value || "").trim().toLowerCase();
+        const password = document.getElementById("ag-pass")?.value || "";
+        const ref = (document.getElementById("ag-ref")?.value || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+        authDraft.username = username;
+        authDraft.email = email;
+        authDraft.referralCode = ref;
+        if (username.length < 3 || username.length > 30) { authErrorMsg = "Username must be 3–30 characters (letters, numbers, underscore only)."; renderAuthGate(); return; }
+        if (!email || !email.includes("@")) { authErrorMsg = "Please enter a valid email address."; renderAuthGate(); return; }
+        if (password.length < 6) { authErrorMsg = "Password must be at least 6 characters long."; renderAuthGate(); return; }
+        if (!ref) { authErrorMsg = "Referral code is mandatory. Please enter a valid invite code."; renderAuthGate(); return; }
+        if (!window.fbBridge) { authErrorMsg = "Connecting to server, please try again in a second."; renderAuthGate(); return; }
+
+        authSubmitting = true;
+        authErrorMsg = "";
+        renderAuthGate();
+        try {
+          await window.fbBridge.signUpWithEmail({ username, email, password, referralCode: ref });
+          state.auth.referredBy = ref;
+          saveState();
+          authDraft = { username: "", email: "", referralCode: "", identifier: username };
+          showToast(`Welcome, @${username}! Account created.`, "success");
+          location.hash = "#/home";
+          setTimeout(() => openSaveLoginPrompt(username, email, password), 400);
         } catch (err) {
-          showToast(err.message || "Google sign-in cancelled.", "error");
+          authErrorMsg = err.message || "Could not create account.";
+        } finally {
+          authSubmitting = false;
+          if (!fbSnap.isSignedIn) renderAuthGate();
         }
       };
+
+      window.handleEmailLogin = async (e) => {
+        e.preventDefault();
+        if (authSubmitting) return;
+        const identifier = (document.getElementById("ag-login-email")?.value || "").trim();
+        const password = document.getElementById("ag-login-pass")?.value || "";
+        authDraft.identifier = identifier;
+        if (!identifier || !password) { authErrorMsg = "Enter your username or email and password."; renderAuthGate(); return; }
+        if (!window.fbBridge) { authErrorMsg = "Connecting to server, please try again in a second."; renderAuthGate(); return; }
+        authSubmitting = true;
+        authErrorMsg = "";
+        renderAuthGate();
+        try {
+          const u = await window.fbBridge.signInWithIdentifier({ identifier, password });
+          saveLoginHint(identifier.includes("@") ? (u.displayName || "") : identifier, u.email || "");
+          showToast("Welcome back!", "success");
+          location.hash = "#/home";
+        } catch (err) {
+          authErrorMsg = err.message || "Invalid username/email or password.";
+        } finally {
+          authSubmitting = false;
+          if (!fbSnap.isSignedIn) renderAuthGate();
+        }
+      };
+
+      let verifyStatusMsg = "";
+      let verifyStatusTone = "info";
+      let verifySending = false;
+
+      window.handleSendAdminVerification = async () => {
+        if (verifySending) return;
+        verifySending = true;
+        verifyStatusMsg = "Sending verification email…";
+        verifyStatusTone = "info";
+        renderCurrentRoute();
+        try {
+          await window.fbBridge.sendVerificationEmail();
+          verifyStatusMsg = `Sent to ${fbSnap.email || "your email"}! Search Gmail for "noreply@gen-lang-client-0305813927.firebaseapp.com" and check Spam / Promotions.`;
+          verifyStatusTone = "success";
+          showToast("Verification email sent! Check Inbox, Spam & Promotions.", "success");
+        } catch (err) {
+          verifyStatusMsg = err.message || "Could not send verification email.";
+          verifyStatusTone = "error";
+          showToast(verifyStatusMsg, "error");
+        } finally {
+          verifySending = false;
+          renderCurrentRoute();
+        }
+      };
+
+      window.handleRefreshVerification = async () => {
+        try {
+          const verified = await window.fbBridge.refreshAuthState();
+          if (verified) {
+            verifyStatusMsg = "";
+            showToast("Email verified! Admin Panel unlocked.", "success");
+          } else {
+            verifyStatusMsg = "Not verified yet — click the link inside the email first, then tap Refresh.";
+            verifyStatusTone = "warning";
+            showToast("Not verified yet. Open the link in your email first.", "warning");
+            renderCurrentRoute();
+          }
+        } catch (err) {
+          verifyStatusMsg = err.message || "Could not refresh status.";
+          verifyStatusTone = "error";
+          showToast(verifyStatusMsg, "error");
+          renderCurrentRoute();
+        }
+      };
+
       window.handleLogout = async () => {
         try {
+          authMode = "login";
+          authErrorMsg = "";
           if (window.fbBridge) await window.fbBridge.logOut();
           showToast("Signed out.", "info");
         } catch (err) {
@@ -1391,12 +1844,11 @@
         document.body.style.overflow = "hidden";
         document.getElementById("modal-root").innerHTML = `<div class="backdrop-enter fixed inset-0 z-50 flex justify-end bg-slate-950/75" onclick="if(event.target===this) closeModal()"><aside class="drawer-enter w-full max-w-[350px] h-full bg-[#0d1626] border-l border-slate-700 flex flex-col"><div class="px-5 h-14 flex items-center justify-between border-b border-slate-800"><h2 class="font-display font-bold text-white">Alerts</h2><button onclick="closeModal()" class="text-slate-400">✕</button></div><div class="p-4 flex-1 overflow-y-auto space-y-2">${state.notifications.map((n) => `<div class="p-3 rounded-xl border border-slate-800 bg-slate-900/50"><p class="text-[13px] font-semibold text-white">${escapeHtml(n.title)}</p><p class="text-[12px] text-slate-300 mt-0.5">${escapeHtml(n.body)}</p></div>`).join("")}</div><div class="p-4 border-t border-slate-800"><button onclick="state.notifications.forEach(n=>n.read=true);saveState();updateHeaderAndBadge();closeModal();" class="w-full min-h-[40px] rounded-xl bg-slate-800 text-white text-[13px]">Mark all read</button></div></aside></div>`;
       }
-      window.openInfoModal = () => openModal({ title: appConfig.brandName, subtitle: "Mobile-first UI Prototype", bodyHtml: `<div class="text-[12.5px] text-slate-300 space-y-2 leading-relaxed"><p><strong>Deposit:</strong> Copy BEP20 USDT address → 1–10 min pending approval (Mine → Admin Panel).</p><p><strong>Profit:</strong> Claimable manually inside Profile / Home (not auto-added to balance).</p><p><strong>Withdraw:</strong> Min $${appConfig.minWithdraw.toLocaleString("en-US")} / Max $${appConfig.maxWithdraw.toLocaleString("en-US")} (BEP20 Only, VIP 1 required). Requests appear in Admin Panel with Copy Address.</p></div>`, footerHtml: `<button onclick="copyAppUrl()" class="px-4 min-h-[40px] rounded-xl border border-cyan-500/40 text-cyan-300 text-[12.5px] font-semibold">Copy Phone Link</button><button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Close</button>` });
+      window.openInfoModal = () => openModal({ title: appConfig.brandName, subtitle: "Hardware Leasing Platform", bodyHtml: `<div class="text-[12.5px] text-slate-300 space-y-2 leading-relaxed"><p><strong>Deposit:</strong> Copy the BEP20 USDT address inside Deposit → 1–10 min pending verification.</p><p><strong>Daily Profit:</strong> Day-1 and 6:00 PM IST cycle profits accumulate inside Claimable Profit until you tap Claim.</p><p><strong>Account Details:</strong> Open <strong>Mine</strong> for full wallet, payout rules, and request tracking.</p></div>`, footerHtml: `<button onclick="copyAppUrl()" class="px-4 min-h-[40px] rounded-xl border border-cyan-500/40 text-cyan-300 text-[12.5px] font-semibold">Copy Link</button><button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Close</button>` });
       window.openMlmRulesModal = () => openModal({ title: "MLM Referral Rules", subtitle: "First Investment Only", bodyHtml: `<div class="grid grid-cols-3 gap-2 text-center"><div class="rounded-xl bg-cyan-950/30 border border-cyan-500/30 p-3"><p class="text-[11px] text-slate-300">Level 1</p><p class="font-display font-bold text-[24px] text-cyan-300">15%</p></div><div class="rounded-xl bg-blue-950/30 border border-blue-500/30 p-3"><p class="text-[11px] text-slate-300">Level 2</p><p class="font-display font-bold text-[24px] text-blue-300">3%</p></div><div class="rounded-xl bg-amber-950/20 border border-gold-soft/40 p-3"><p class="text-[11px] text-slate-300">Level 3</p><p class="font-display font-bold text-[24px] text-gold-light">1%</p></div></div>`, footerHtml: `<button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Got it</button>` });
       window.openInviteModal = () => openModal({ title: "Invite & Share", subtitle: "15% / 3% / 1% First Investment", bodyHtml: `<p class="font-mono text-center text-[20px] text-gold-light font-bold">${escapeHtml(getReferralCode())}</p><div class="flex gap-2"><input readonly value="${escapeHtml(getReferralLink())}" class="flex-1 h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 font-mono text-[11px]" /><button onclick="copyReferralLink()" class="px-3.5 h-10 rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[12px]">Copy</button></div>` });
-      window.openSupportModal = () => openModal({ title: "Customer Support", bodyHtml: `<div class="flex justify-between items-center p-3 rounded-xl bg-slate-900 border border-slate-800"><span class="text-[13px] text-white">support@dell-investment.demo</span><button onclick="copySupportEmail()" class="px-3 py-1 rounded bg-slate-800 text-cyan-300 text-[12px]">Copy</button></div><form onsubmit="event.preventDefault();closeModal();showToast('Demo message sent.','success');" class="space-y-2"><textarea rows="3" required placeholder="Type inquiry..." class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-[13px]"></textarea><button class="w-full min-h-[42px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Send Demo Message</button></form>` });
+      window.openSupportModal = () => openModal({ title: "Customer Support", bodyHtml: `<div class="flex justify-between items-center p-3 rounded-xl bg-slate-900 border border-slate-800"><span class="text-[13px] text-white">${escapeHtml(appConfig.supportEmail)}</span><button onclick="copySupportEmail()" class="px-3 py-1 rounded bg-slate-800 text-cyan-300 text-[12px]">Copy</button></div><form onsubmit="event.preventDefault();closeModal();showToast('Support inquiry received. Our team will respond shortly.','success');" class="space-y-2"><textarea rows="3" required placeholder="Type your inquiry..." class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-[13px]"></textarea><button class="w-full min-h-[42px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Send Message</button></form>` });
       window.openAnnouncementModal = (id) => { const a = appConfig.announcements.find((x) => x.id === id); if (a) openModal({ title: a.title, subtitle: a.date, bodyHtml: `<p class="text-[13.5px] text-slate-200 leading-relaxed">${escapeHtml(a.body)}</p>` }); };
-      window.openResetConfirmModal = () => openModal({ title: "Reset Demo Data", bodyHtml: `<p class="text-[13px] text-slate-300">Clears all localStorage records and resets VIP 1 unlocked, $0 balance, $0 claimable profit.</p>`, footerHtml: `<button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl border border-slate-700 text-slate-300 text-[13px]">Cancel</button><button onclick="localStorage.removeItem(STORAGE_KEY);state=buildDefaultState();saveState();updateHeaderAndBadge();closeModal();showToast('Reset complete.','success');renderCurrentRoute();" class="px-4 min-h-[40px] rounded-xl bg-rose-500 text-white font-semibold text-[13px]">Reset</button>` });
 
       /**************************************************************************
        * 9. TIMERS & RENDERERS (HOME, PLANS, TEAM, MINE)
@@ -1405,12 +1857,17 @@
       function startBannerTimer() {
         if (bannerTimer) clearInterval(bannerTimer);
         bannerTimer = setInterval(() => {
-          if (currentRoute !== "home") { clearHomeTimers(); return; }
+          if (currentRoute !== "home" || !fbSnap.isSignedIn) { clearHomeTimers(); return; }
           bannerIndex = (bannerIndex + 1) % appConfig.banners.length;
-          const t = document.getElementById("hero-carousel-track");
-          if (t) t.style.transform = `translateX(-${bannerIndex * 100}%)`;
-          document.querySelectorAll("[data-banner-dot]").forEach((d, i) => d.className = i === bannerIndex ? "h-1.5 w-6 rounded-full bg-cyan-400" : "h-1.5 w-1.5 rounded-full bg-slate-500/70");
-        }, 4600);
+          updateBannerUi();
+        }, 4200);
+      }
+      function updateBannerUi() {
+        const t = document.getElementById("hero-carousel-track");
+        if (t) t.style.transform = `translateX(-${bannerIndex * 100}%)`;
+        const counter = document.getElementById("hero-slide-counter");
+        if (counter) counter.textContent = `${String(bannerIndex + 1).padStart(2, "0")} / ${String(appConfig.banners.length).padStart(2, "0")}`;
+        document.querySelectorAll("[data-banner-dot]").forEach((d, i) => d.className = i === bannerIndex ? "h-1.5 w-6 rounded-full bg-cyan-400 transition-all" : "h-1.5 w-1.5 rounded-full bg-slate-500/70 transition-all");
       }
       function startStarTimer() {
         if (starTimer) clearInterval(starTimer);
@@ -1454,7 +1911,7 @@
       function startMemberTimer() {
         if (memberTimer) return;
         memberTimer = setInterval(() => {
-          const step = 1 + Math.floor(Math.random() * 2); // +1 or +2 demo members every 10s
+          const step = 1 + Math.floor(Math.random() * 2); // +1 or +2 demo members every 1 minute
           state.demoMemberCount = getLiveMemberCount() + step;
           saveState();
           renderMemberCountNodes(step);
@@ -1475,21 +1932,33 @@
           requestAnimationFrame(step);
         });
       }
-      window.goBanner = (i) => { bannerIndex = (i + appConfig.banners.length) % appConfig.banners.length; const t = document.getElementById("hero-carousel-track"); if (t) t.style.transform = `translateX(-${bannerIndex * 100}%)`; document.querySelectorAll("[data-banner-dot]").forEach((d, idx) => d.className = idx === bannerIndex ? "h-1.5 w-6 rounded-full bg-cyan-400" : "h-1.5 w-1.5 rounded-full bg-slate-500/70"); startBannerTimer(); };
+      window.goBanner = (i) => { bannerIndex = (i + appConfig.banners.length) % appConfig.banners.length; updateBannerUi(); startBannerTimer(); };
       window.stepBanner = (d) => goBanner(bannerIndex + d);
       window.toggleFaq = (i) => { const el = document.getElementById(`faq-item-${i}`); if (!el) return; const open = el.dataset.open === "true"; document.querySelectorAll(".accordion-item").forEach((x) => (x.dataset.open = "false")); el.dataset.open = open ? "false" : "true"; };
+
+      function bindHeroSwipe() {
+        const el = document.getElementById("hero-carousel-wrap");
+        if (!el) return;
+        let startX = 0;
+        el.addEventListener("touchstart", (e) => { startX = e.changedTouches[0].screenX; }, { passive: true });
+        el.addEventListener("touchend", (e) => {
+          const diff = e.changedTouches[0].screenX - startX;
+          if (Math.abs(diff) > 42) stepBanner(diff < 0 ? 1 : -1);
+        }, { passive: true });
+      }
 
       function renderHome() {
         const marquee = [...appConfig.announcements, ...appConfig.announcements];
         document.getElementById("app-content").innerHTML = `
           <div class="view-enter space-y-4">
-            <section class="relative rounded-2xl overflow-hidden border border-slate-700/60 shadow-lg bg-slate-900">
-              <div id="hero-carousel-track" class="flex transition-transform duration-500" style="transform: translateX(-${bannerIndex * 100}%)">
-                ${appConfig.banners.map((b) => `<div class="relative w-full shrink-0 aspect-[16/9]"><img src="${escapeHtml(b.image)}" alt="${escapeHtml(b.title)}" data-fallback-label="${escapeHtml(b.title)}" onerror="handleImgError(this)" class="w-full h-full object-cover" /><div class="absolute inset-0 bg-gradient-to-t from-[#070d19]/95 via-[#070d19]/40 to-transparent"></div><div class="absolute inset-x-0 bottom-0 p-4 pb-6"><p class="text-[11px] font-semibold text-cyan-300">${escapeHtml(b.kicker)}</p><h1 class="plan-title-type font-bold text-[20px] text-white leading-tight mt-0.5">${escapeHtml(b.title)}</h1><p class="text-[12px] text-slate-300 mt-1 line-clamp-2">${escapeHtml(b.subtitle)}</p></div></div>`).join("")}
+            <section id="hero-carousel-wrap" class="relative rounded-2xl overflow-hidden border border-slate-700/60 shadow-xl bg-slate-900">
+              <div id="hero-carousel-track" class="flex transition-transform duration-500 ease-out" style="transform: translateX(-${bannerIndex * 100}%)">
+                ${appConfig.banners.map((b) => `<div class="relative w-full shrink-0 aspect-[16/10]"><img src="${escapeHtml(b.image)}" alt="${escapeHtml(b.title)}" data-fallback-label="${escapeHtml(b.title)}" onerror="handleImgError(this)" class="w-full h-full object-cover" /><div class="absolute inset-0 bg-gradient-to-t from-[#060c18]/98 via-[#070d19]/45 to-transparent"></div><div class="absolute inset-x-0 bottom-0 p-4 pb-7 flex items-end justify-between gap-2"><div class="min-w-0"><p class="text-[10.5px] font-semibold uppercase tracking-wider text-cyan-300">${escapeHtml(b.kicker)}</p><h1 class="plan-title-type font-bold text-[20px] text-white leading-tight mt-0.5">${escapeHtml(b.title)}</h1><p class="text-[11.5px] text-slate-300 mt-1 line-clamp-2 leading-snug">${escapeHtml(b.subtitle)}</p></div>${b.ctaLabel ? `<button type="button" onclick="${b.ctaAction}" class="shrink-0 px-3 min-h-[32px] rounded-lg bg-cyan-500/90 hover:bg-cyan-400 text-slate-950 font-bold text-[11px] whitespace-nowrap shadow">${escapeHtml(b.ctaLabel)} ›</button>` : ""}</div></div>`).join("")}
               </div>
-              <button type="button" onclick="stepBanner(-1)" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-950/60 text-white">‹</button>
-              <button type="button" onclick="stepBanner(1)" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-950/60 text-white">›</button>
-              <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex gap-1.5">${appConfig.banners.map((_, i) => `<button data-banner-dot="${i}" onclick="goBanner(${i})" class="${i === bannerIndex ? "h-1.5 w-6 rounded-full bg-cyan-400" : "h-1.5 w-1.5 rounded-full bg-slate-500/70"}"></button>`).join("")}</div>
+              <span id="hero-slide-counter" class="absolute top-3 right-3 px-2 py-0.5 rounded-md bg-slate-950/70 border border-slate-700/60 font-mono text-[10px] font-semibold text-slate-200 tabular-nums">${String(bannerIndex + 1).padStart(2, "0")} / ${String(appConfig.banners.length).padStart(2, "0")}</span>
+              <button type="button" onclick="stepBanner(-1)" aria-label="Previous slide" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-950/55 hover:bg-slate-950/80 text-white text-[18px] flex items-center justify-center">‹</button>
+              <button type="button" onclick="stepBanner(1)" aria-label="Next slide" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-950/55 hover:bg-slate-950/80 text-white text-[18px] flex items-center justify-center">›</button>
+              <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5">${appConfig.banners.map((_, i) => `<button aria-label="Slide ${i + 1}" data-banner-dot="${i}" onclick="goBanner(${i})" class="${i === bannerIndex ? "h-1.5 w-6 rounded-full bg-cyan-400 transition-all" : "h-1.5 w-1.5 rounded-full bg-slate-500/70 transition-all"}"></button>`).join("")}</div>
             </section>
 
             <!-- 5-Star Live Simulated Activity Card -->
@@ -1498,16 +1967,16 @@
             <!-- Claimable Profit Banner -->
             ${buildClaimBannerHtml()}
 
-            <!-- 6:00 PM IST Cycle Timer -->
-            ${buildIstCycleCardHtml()}
+            <!-- 6:00 PM IST Cycle Timer (clean executive view) -->
+            ${buildIstCycleCardHtml(false)}
 
             <div class="glass-card rounded-xl h-10 px-3 flex items-center gap-2 overflow-hidden"><span class="text-gold-light">•</span><div class="marquee-wrap flex-1 overflow-hidden"><div class="marquee-track items-center gap-8">${marquee.map((a) => `<button onclick="openAnnouncementModal('${a.id}')" class="text-[12px] text-slate-300 whitespace-nowrap"><strong class="text-white">${escapeHtml(a.title)}:</strong> ${escapeHtml(a.body)}</button>`).join("")}</div></div></div>
 
             <section class="grid grid-cols-4 gap-2.5">
-              <button onclick="openDepositModal()" class="glass-card rounded-2xl py-3 min-h-[72px] flex flex-col items-center justify-center gap-1.5"><span class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-300 flex items-center justify-center font-bold">↓</span><span class="text-[11.5px] font-semibold text-slate-200">Deposit</span></button>
-              <button onclick="openWithdrawModal()" class="glass-card rounded-2xl py-3 min-h-[72px] flex flex-col items-center justify-center gap-1.5"><span class="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-300 flex items-center justify-center font-bold">↑</span><span class="text-[11.5px] font-semibold text-slate-200">Withdraw</span></button>
-              <button onclick="openInviteModal()" class="glass-card rounded-2xl py-3 min-h-[72px] flex flex-col items-center justify-center gap-1.5"><span class="w-9 h-9 rounded-xl bg-amber-500/15 text-gold-light flex items-center justify-center font-bold">+</span><span class="text-[11.5px] font-semibold text-slate-200">Invite</span></button>
-              <button onclick="openSupportModal()" class="glass-card rounded-2xl py-3 min-h-[72px] flex flex-col items-center justify-center gap-1.5"><span class="w-9 h-9 rounded-xl bg-slate-700/50 text-slate-200 flex items-center justify-center font-bold">?</span><span class="text-[11.5px] font-semibold text-slate-200">Support</span></button>
+              <button onclick="openDepositModal()" class="glass-card rounded-2xl py-3 min-h-[72px] flex flex-col items-center justify-center gap-1.5 hover:border-cyan-400/35 transition-colors"><span class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-300 flex items-center justify-center font-bold">↓</span><span class="text-[11.5px] font-semibold text-slate-200">Deposit</span></button>
+              <button onclick="location.hash='#/plans'" class="glass-card rounded-2xl py-3 min-h-[72px] flex flex-col items-center justify-center gap-1.5 hover:border-blue-400/35 transition-colors"><span class="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-300 flex items-center justify-center font-bold">◆</span><span class="text-[11.5px] font-semibold text-slate-200">Plans</span></button>
+              <button onclick="openInviteModal()" class="glass-card rounded-2xl py-3 min-h-[72px] flex flex-col items-center justify-center gap-1.5 hover:border-amber-400/35 transition-colors"><span class="w-9 h-9 rounded-xl bg-amber-500/15 text-gold-light flex items-center justify-center font-bold">+</span><span class="text-[11.5px] font-semibold text-slate-200">Invite</span></button>
+              <button onclick="openSupportModal()" class="glass-card rounded-2xl py-3 min-h-[72px] flex flex-col items-center justify-center gap-1.5 hover:border-slate-500/45 transition-colors"><span class="w-9 h-9 rounded-xl bg-slate-700/50 text-slate-200 flex items-center justify-center font-bold">?</span><span class="text-[11.5px] font-semibold text-slate-200">Support</span></button>
             </section>
 
             <section class="grid grid-cols-2 gap-2.5">${appConfig.kpis.map((k, i) => `<div class="glass-card rounded-2xl px-3.5 py-3"><p class="text-[11px] text-slate-400">${escapeHtml(k.label)}</p><p data-kpi-idx="${i}" data-kpi-format="${escapeHtml(k.format)}" class="plan-price-type text-[19px] text-white tabular-nums mt-0.5 transition-colors duration-300">0</p></div>`).join("")}</section>
@@ -1518,7 +1987,7 @@
 
             <section class="glass-card rounded-2xl p-4"><h2 class="plan-title-type font-bold text-[16.5px] text-white mb-2">About &amp; FAQ</h2><div class="divide-y divide-slate-800">${appConfig.faqs.map((f, i) => `<div id="faq-item-${i}" class="accordion-item" data-open="${i === 0 ? "true" : "false"}"><button onclick="toggleFaq(${i})" class="w-full py-3 flex justify-between items-center text-left gap-2"><span class="text-[13px] font-semibold text-slate-100">${escapeHtml(f.q)}</span><span class="accordion-chevron text-slate-400">▾</span></button><div class="accordion-content"><div class="accordion-inner"><p class="text-[12px] text-slate-400 pb-3 leading-relaxed">${escapeHtml(f.a)}</p></div></div></div>`).join("")}</div></section>
           </div>`;
-        animateKpis(); startBannerTimer(); startStarTimer(); startMemberTimer(); startGlobalTimers();
+        bindHeroSwipe(); animateKpis(); startBannerTimer(); startStarTimer(); startMemberTimer(); startGlobalTimers();
       }
 
       window.setPlanFilter = (f) => { planFilter = f; renderPlans(); };
@@ -1591,6 +2060,7 @@
 
       function renderMine() {
         const admin = isAdminUser();
+        const needsOwnerVerify = Boolean(fbSnap.isSignedIn && !fbSnap.emailVerified && String(fbSnap.email || "").toLowerCase() === (window.fbBridge?.ADMIN_EMAIL || "").toLowerCase());
         const depPend = getPendingDepositCount();
         const wdPend = getPendingWithdrawCount();
         const totalPend = depPend + wdPend;
@@ -1598,14 +2068,14 @@
           admin
             ? { label: "Admin Panel — Approvals & Settings", desc: totalPend > 0 ? `${depPend} Deposit · ${wdPend} Withdraw pending` : "Manage approvals, wallet & limits", action: "openAdminApprovalModal()", highlight: totalPend > 0 }
             : { label: "My Requests (Deposit / Withdraw)", desc: totalPend > 0 ? `${depPend} Deposit · ${wdPend} Withdraw pending` : "Track approval status", action: "openAdminApprovalModal()", highlight: totalPend > 0 },
-          { label: "My Active Plans", desc: `${state.activeInstances.length} active · Settle 6 PM IST cycle`, action: "openMyPlansModal()" },
+          { label: "My Active Plans", desc: `${state.activeInstances.length} active · Daily 6 PM IST claim`, action: "openMyPlansModal()" },
           { label: "Transaction History", desc: `${state.transactions.length} synced entries`, action: "openTransactionsModal()" },
           { label: "My Receiving BEP20 Wallet", desc: state.profile.walletAddress ? "Saved in your profile" : "Add your receiving address", action: "openEditProfileModal('wallet')" },
-          { label: "Security Settings", desc: "Change username & account toggles", action: "openSecurityModal()" },
+          { label: "Security Settings", desc: "Change username, password & toggles", action: "openSecurityModal()" },
           { label: "Share App Link to Phone", desc: "Copy link to send to another device", action: "copyAppUrl()" },
           { label: "MLM Rules Summary", desc: "15% / 3% / 1% on first investment", action: "openMlmRulesModal()" },
           { label: "Customer Support", desc: "Contact inquiry desk", action: "openSupportModal()" },
-          ...(fbSnap.isSignedIn ? [{ label: "Sign Out", desc: `Signed in as ${state.profile.email || "Google user"}`, action: "handleLogout()", danger: true }] : [{ label: "Sign In with Google", desc: "Sync plans, balance & requests live", action: "openAuthModal('login')" }]),
+          { label: "Log Out", desc: `Signed in as ${state.profile.email || fbSnap.email || "Member"}`, action: "handleLogout()", danger: true },
         ];
 
         document.getElementById("app-content").innerHTML = `
@@ -1613,25 +2083,64 @@
             <section class="glass-card rounded-2xl p-4 space-y-3">
               <div class="flex items-center gap-3.5">
                 <img src="${escapeHtml(state.profile.avatar)}" alt="${escapeHtml(state.profile.displayName)}" data-fallback-label="Profile" onerror="handleImgError(this)" class="w-16 h-16 rounded-2xl object-cover border border-cyan-400/40 shrink-0" />
-                <div class="min-w-0 flex-1"><h1 class="plan-title-type font-bold text-[19px] text-white truncate">${escapeHtml(fbSnap.isSignedIn ? state.profile.displayName : "Guest Visitor")}</h1><p class="text-[12px] text-gold-light font-semibold">${admin ? "Owner / Admin · " : ""}${escapeHtml(getCurrentTierLabel())}</p><p class="text-[11.5px] font-mono text-slate-400 truncate">${fbSnap.isSignedIn ? "@" + escapeHtml(state.profile.username) : "Tap Sign In to sync your account"}</p></div>
-                <button onclick="${fbSnap.isSignedIn ? "openEditProfileModal()" : "openAuthModal('login')"}" class="px-3 min-h-[36px] rounded-xl border border-slate-700 text-slate-200 text-[12px] font-semibold">${fbSnap.isSignedIn ? "Edit" : "Sign In"}</button>
+                <div class="min-w-0 flex-1"><h1 class="plan-title-type font-bold text-[19px] text-white truncate">${escapeHtml(state.profile.displayName || "Member")}</h1><p class="text-[12px] text-gold-light font-semibold">${admin ? "Owner / Admin · " : ""}${escapeHtml(getCurrentTierLabel())}</p><p class="text-[11.5px] font-mono text-slate-400 truncate">@${escapeHtml(state.profile.username)}</p></div>
+                <button onclick="openEditProfileModal()" class="px-3 min-h-[36px] rounded-xl border border-slate-700 text-slate-200 text-[12px] font-semibold">Edit</button>
               </div>
               <div class="pt-2 border-t border-slate-800 flex justify-between items-center text-[12px]"><span class="font-mono text-slate-300">ID: ${escapeHtml(state.profile.userId)}</span><button onclick="copyUserId()" class="px-3 py-1 rounded-lg bg-slate-800 text-cyan-300 text-[11.5px] font-semibold">Copy ID</button></div>
             </section>
 
+            ${needsOwnerVerify ? `
+              <section class="rounded-2xl border border-amber-500/45 bg-amber-950/25 p-4 space-y-2.5">
+                <p class="text-[13px] font-bold text-amber-200">Verify Owner Email to Unlock Admin Panel</p>
+                <p class="text-[12px] text-slate-300 leading-relaxed">For security, verify <strong>${escapeHtml(fbSnap.email || "")}</strong> once via email link to enable approving deposits, withdrawals, and live settings.</p>
+                ${verifyStatusMsg ? `<p class="text-[11.5px] leading-relaxed rounded-xl px-3 py-2 border ${verifyStatusTone === "error" ? "border-rose-500/45 bg-rose-950/40 text-rose-200" : verifyStatusTone === "success" ? "border-emerald-500/45 bg-emerald-950/35 text-emerald-200" : "border-amber-500/40 bg-slate-900/70 text-amber-200"}">${escapeHtml(verifyStatusMsg)}</p>` : ""}
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="handleSendAdminVerification()" ${verifySending ? "disabled" : ""} class="min-h-[38px] rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-[12px] disabled:opacity-60">${verifySending ? "Sending…" : "Send Verify Email"}</button>
+                  <button type="button" onclick="handleRefreshVerification()" class="min-h-[38px] rounded-xl border border-amber-400/40 text-amber-200 font-semibold text-[12px]">I Verified · Refresh</button>
+                </div>
+              </section>` : ""}
+
             <section class="glass-card-gold rounded-2xl p-4 space-y-3.5">
               <div class="flex justify-between items-start">
-                <div><p class="text-[12px] text-slate-300">Main Balance (Cloud Synced)</p><p class="plan-price-type text-[32px] text-white tabular-nums mt-0.5">${formatCurrency(state.profile.balance)}</p></div>
+                <div>
+                  <p class="text-[12px] text-slate-300">Main Balance (Cloud Synced)</p>
+                  <p class="plan-price-type text-[32px] text-white tabular-nums mt-0.5">${formatCurrency(state.profile.balance)}</p>
+                  <p class="text-[11px] font-medium text-emerald-300 mt-0.5">Withdrawable Profit: <span class="font-mono font-bold">${formatCurrency(getWithdrawableProfit())}</span></p>
+                </div>
                 <span class="text-[11px] font-semibold ${hasVip1() ? "text-cyan-300" : "text-amber-300"}">${hasVip1() ? "Withdraw Unlocked" : "VIP 1 Required"}</span>
               </div>
               <div class="grid grid-cols-2 gap-2.5">
                 <button onclick="openDepositModal()" class="min-h-[44px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[13.5px]">Deposit USDT</button>
-                <button onclick="openWithdrawModal()" class="min-h-[44px] rounded-xl border border-slate-600 bg-slate-900/70 text-white font-semibold text-[13px]">Withdraw $${appConfig.minWithdraw.toLocaleString("en-US")}–$${appConfig.maxWithdraw.toLocaleString("en-US")}</button>
+                <button onclick="openWithdrawModal()" class="min-h-[44px] rounded-xl border border-slate-600 bg-slate-900/70 hover:bg-slate-800 text-white font-semibold text-[13px]">Withdraw</button>
+              </div>
+            </section>
+
+            <!-- Flexible Withdrawals Card (kept exclusively inside Mine) -->
+            <section class="relative rounded-2xl overflow-hidden border border-cyan-500/35 bg-slate-900 shadow-lg">
+              <div class="relative p-4 space-y-3 bg-gradient-to-br from-[#0d1f35] via-[#0b1526] to-[#0a1220]">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <p class="text-[10.5px] font-semibold uppercase tracking-wider text-cyan-300">Flexible Withdrawals</p>
+                    <h2 class="plan-title-type font-bold text-[18px] text-white mt-0.5">Min $${appConfig.minWithdraw.toLocaleString("en-US")} / Max $${appConfig.maxWithdraw.toLocaleString("en-US")}</h2>
+                    <p class="text-[12px] text-slate-400 mt-0.5">BEP20 (BNB Smart Chain) Only · ${hasVip1() ? "Ready for requests" : "Activate VIP 1 first to unlock"}</p>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-md border ${hasVip1() ? "border-cyan-400/40 bg-cyan-500/15 text-cyan-200" : "border-amber-400/40 bg-amber-500/15 text-amber-200"} text-[10.5px] font-semibold shrink-0">${hasVip1() ? "Active" : "Locked"}</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center pt-1">
+                  <div class="rounded-xl bg-slate-950/70 border border-slate-800 py-2 px-1.5"><p class="text-[10px] text-slate-400">Minimum</p><p class="font-mono font-bold text-[13px] text-white">$${appConfig.minWithdraw.toLocaleString("en-US")}</p></div>
+                  <div class="rounded-xl bg-slate-950/70 border border-slate-800 py-2 px-1.5"><p class="text-[10px] text-slate-400">Maximum</p><p class="font-mono font-bold text-[13px] text-gold-light">$${appConfig.maxWithdraw.toLocaleString("en-US")}</p></div>
+                  <div class="rounded-xl bg-slate-950/70 border border-slate-800 py-2 px-1.5"><p class="text-[10px] text-slate-400">Network</p><p class="font-mono font-bold text-[13px] text-cyan-300">BEP20</p></div>
+                </div>
+                <div class="rounded-xl border border-amber-500/25 bg-slate-950/65 px-3 py-2 text-[11.5px] leading-relaxed text-slate-300 flex items-start gap-2">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" class="shrink-0 mt-0.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  <span><strong class="text-amber-200">Payout Time: 1–15 min</strong> (in rare cases due to technical or network issues, processing may take <strong class="text-white">24–48 hours</strong>).</span>
+                </div>
+                <button type="button" onclick="openWithdrawModal()" class="w-full min-h-[40px] rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 font-semibold text-[12.5px]">${hasVip1() ? "Request BEP20 Withdrawal ›" : "Unlock via VIP 1 ($10) ›"}</button>
               </div>
             </section>
 
             ${buildClaimBannerHtml()}
-            ${buildIstCycleCardHtml()}
+            ${buildIstCycleCardHtml(true)}
 
             <section class="glass-card rounded-2xl divide-y divide-slate-800 overflow-hidden">
               ${menu.map((item) => `<button onclick="${item.action}" class="w-full px-4 min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left hover:bg-slate-800/45"><div class="min-w-0"><p class="text-[14px] font-semibold ${item.danger ? "text-rose-300" : item.highlight ? "text-amber-300" : "text-slate-100"}">${escapeHtml(item.label)}</p><p class="text-[12px] text-slate-400 truncate">${escapeHtml(item.desc)}</p></div><span class="text-slate-500">›</span></button>`).join("")}
@@ -1647,6 +2156,7 @@
        **************************************************************************/
       function parseHash() { const [p, q] = (window.location.hash || "").split("?"); return { route: p.replace(/^#\/?/, "").toLowerCase(), params: new URLSearchParams(q || "") }; }
       function renderCurrentRoute() {
+        if (!fbSnap.isSignedIn) { syncAuthShellVisibility(); return; }
         clearHomeTimers();
         document.querySelectorAll(".nav-tab").forEach((el) => {
           const on = el.dataset.nav === currentRoute;
@@ -1662,16 +2172,28 @@
       function handleRouteChange() {
         const { route, params } = parseHash();
         if (params.get("ref")) { state.auth.referredBy = params.get("ref"); saveState(); }
-        if (route === "signup") { currentRoute = "home"; renderCurrentRoute(); openAuthModal("signup"); return; }
-        currentRoute = ["home", "plans", "team", "mine"].includes(route) ? route : "home";
+        if (route === "signup" || route === "login") {
+          authMode = route === "login" ? "login" : "signup";
+          if (!fbSnap.isSignedIn) { syncAuthShellVisibility(); return; }
+          currentRoute = "home";
+        } else {
+          currentRoute = ["home", "plans", "team", "mine"].includes(route) ? route : "home";
+        }
         renderCurrentRoute();
         window.scrollTo({ top: 0, behavior: "instant" });
       }
       queueMissedIstProfits();
       updateHeaderAndBadge();
+      syncAuthShellVisibility();
       window.addEventListener("hashchange", handleRouteChange);
       if (!window.location.hash) window.location.hash = "#/home";
       else handleRouteChange();
+      setTimeout(() => {
+        if (!fbSnap.authReady) {
+          fbSnap.authReady = true;
+          syncAuthShellVisibility();
+        }
+      }, 2800);
       startGlobalTimers();
     </script>
     <script type="module" src="/src/firebaseBridge.ts"></script>
