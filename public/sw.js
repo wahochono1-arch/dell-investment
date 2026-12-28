@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dell-invest-shell-v1';
+const CACHE_NAME = 'dell-invest-shell-v2';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -39,9 +39,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Always bypass HTTP cache for HTML navigations so fresh deploys show immediately
+  const fetchReq =
+    req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html')
+      ? new Request(req, { cache: 'no-store' })
+      : req;
+
   // Network-first with cached shell fallback for offline resilience
   event.respondWith(
-    fetch(req)
+    fetch(fetchReq)
       .then((res) => {
         if (res && res.status === 200 && (req.mode === 'navigate' || url.pathname.endsWith('.png') || url.pathname.endsWith('.jpg') || url.pathname.endsWith('.json'))) {
           const clone = res.clone();
