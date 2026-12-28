@@ -42,6 +42,12 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function notSuspended(userId) {
+      return !exists(/databases/$(database)/documents/users/$(userId))
+        || !('isSuspended' in get(/databases/$(database)/documents/users/$(userId)).data)
+        || get(/databases/$(database)/documents/users/$(userId)).data.isSuspended == false;
+    }
+
     // -------------------------------------------------------------------------
     // Validation Blueprints
     // -------------------------------------------------------------------------
@@ -53,9 +59,10 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'uid', 'email', 'displayName', 'username', 'userIdCode',
-          'avatar', 'walletAddress', 'balance', 'claimableProfit',
+          'avatar', 'walletAddress', 'walletTrc20', 'walletErc20',
+          'balance', 'claimableProfit',
           'withdrawableProfit', 'planCounts', 'lastCycleKey', 'referredBy',
-          'createdAt', 'updatedAt'
+          'isSuspended', 'suspendedReason', 'createdAt', 'updatedAt'
         ])
         && data.uid is string && data.uid == userId && isValidId(data.uid)
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
@@ -64,14 +71,18 @@ service cloud.firestore {
         && data.username.matches('^[a-zA-Z0-9_]+$')
         && data.userIdCode is string && data.userIdCode.size() >= 4 && data.userIdCode.size() <= 30
         && data.userIdCode.matches('^[a-zA-Z0-9_\\-]+$')
-        && data.avatar is string && data.avatar.size() <= 400
+        && data.avatar is string && data.avatar.size() <= 1200
         && data.walletAddress is string && data.walletAddress.size() <= 120
+        && (!('walletTrc20' in data) || (data.walletTrc20 is string && data.walletTrc20.size() <= 120))
+        && (!('walletErc20' in data) || (data.walletErc20 is string && data.walletErc20.size() <= 120))
         && data.balance is number && data.balance >= 0 && data.balance <= 100000000
         && data.claimableProfit is number && data.claimableProfit >= 0 && data.claimableProfit <= 100000000
         && (!('withdrawableProfit' in data) || (data.withdrawableProfit is number && data.withdrawableProfit >= 0 && data.withdrawableProfit <= 100000000))
         && data.planCounts is map && data.planCounts.size() <= 10
         && data.lastCycleKey is string && data.lastCycleKey.size() <= 40
         && (!('referredBy' in data) || (data.referredBy is string && data.referredBy.size() <= 40))
+        && (!('isSuspended' in data) || data.isSuspended is bool)
+        && (!('suspendedReason' in data) || (data.suspendedReason is string && data.suspendedReason.size() <= 200))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -151,7 +162,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'userId', 'userEmail', 'userName', 'userIdCode',
           'amount', 'planId', 'purpose', 'walletUsed', 'reviewEndsAt',
-          'status', 'createdAtLabel', 'createdAt', 'updatedAt'
+          'senderName', 'txHash', 'hasProof', 'rejectReason', 'status',
+          'createdAtLabel', 'createdAt', 'updatedAt'
         ])
         && data.id is string && data.id == depositId && isValidId(data.id)
         && data.userId is string && isValidId(data.userId)
@@ -163,6 +175,10 @@ service cloud.firestore {
         && data.purpose is string && data.purpose.size() <= 120
         && data.walletUsed is string && data.walletUsed.size() <= 120
         && data.reviewEndsAt is number && data.reviewEndsAt > 0
+        && (!('senderName' in data) || (data.senderName is string && data.senderName.size() <= 80))
+        && (!('txHash' in data) || (data.txHash is string && data.txHash.size() <= 120))
+        && (!('hasProof' in data) || data.hasProof is bool)
+        && (!('rejectReason' in data) || (data.rejectReason is string && data.rejectReason.size() <= 200))
         && data.status is string && (
           data.status == 'pending' ||
           data.status == 'approved' ||
@@ -181,7 +197,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'userId', 'userEmail', 'userName', 'userIdCode',
-          'amount', 'destinationWallet', 'note', 'status',
+          'amount', 'destinationWallet', 'network', 'note', 'feeAmount', 'netAmount',
+          'payoutTxHash', 'rejectReason', 'status',
           'createdAtLabel', 'createdAt', 'updatedAt'
         ])
         && data.id is string && data.id == withdrawalId && isValidId(data.id)
@@ -191,7 +208,12 @@ service cloud.firestore {
         && data.userIdCode is string && data.userIdCode.size() <= 30
         && data.amount is number && data.amount >= 15 && data.amount <= 99999
         && data.destinationWallet is string && data.destinationWallet.size() >= 10 && data.destinationWallet.size() <= 120
+        && (!('network' in data) || (data.network is string && (data.network == 'BEP20' || data.network == 'TRC20' || data.network == 'ERC20')))
         && data.note is string && data.note.size() <= 200
+        && (!('feeAmount' in data) || (data.feeAmount is number && data.feeAmount >= 0 && data.feeAmount <= data.amount))
+        && (!('netAmount' in data) || (data.netAmount is number && data.netAmount >= 0 && data.netAmount <= data.amount))
+        && (!('payoutTxHash' in data) || (data.payoutTxHash is string && data.payoutTxHash.size() <= 120))
+        && (!('rejectReason' in data) || (data.rejectReason is string && data.rejectReason.size() <= 200))
         && data.status is string && (
           data.status == 'pending' ||
           data.status == 'paid' ||
@@ -204,10 +226,23 @@ service cloud.firestore {
 
     function isValidSettings(data) {
       return data.keys().hasAll(['walletAddress', 'minWithdraw', 'maxWithdraw', 'updatedAt'])
-        && data.keys().hasOnly(['walletAddress', 'minWithdraw', 'maxWithdraw', 'updatedAt'])
+        && data.keys().hasOnly([
+          'walletAddress', 'minWithdraw', 'maxWithdraw', 'siteDomain',
+          'withdrawFeePct', 'withdrawEnabled', 'telegramUrl', 'whatsappUrl',
+          'announcementEnabled', 'announcementTitle', 'announcementBody',
+          'updatedAt'
+        ])
         && data.walletAddress is string && data.walletAddress.size() <= 120
         && data.minWithdraw is number && data.minWithdraw >= 1 && data.minWithdraw <= 100000
         && data.maxWithdraw is number && data.maxWithdraw >= data.minWithdraw && data.maxWithdraw <= 1000000
+        && (!('siteDomain' in data) || (data.siteDomain is string && data.siteDomain.size() <= 160 && (data.siteDomain == '' || data.siteDomain.matches('^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/.*)?$'))))
+        && (!('withdrawFeePct' in data) || (data.withdrawFeePct is number && data.withdrawFeePct >= 0 && data.withdrawFeePct <= 50))
+        && (!('withdrawEnabled' in data) || data.withdrawEnabled is bool)
+        && (!('telegramUrl' in data) || (data.telegramUrl is string && data.telegramUrl.size() <= 200 && (data.telegramUrl == '' || data.telegramUrl.matches('^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/.*)?$'))))
+        && (!('whatsappUrl' in data) || (data.whatsappUrl is string && data.whatsappUrl.size() <= 200 && (data.whatsappUrl == '' || data.whatsappUrl.matches('^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/.*)?$'))))
+        && (!('announcementEnabled' in data) || data.announcementEnabled is bool)
+        && (!('announcementTitle' in data) || (data.announcementTitle is string && data.announcementTitle.size() <= 100))
+        && (!('announcementBody' in data) || (data.announcementBody is string && data.announcementBody.size() <= 400))
         && data.updatedAt is timestamp;
     }
 
@@ -251,7 +286,7 @@ service cloud.firestore {
         && incoming().keys().hasAll(['code', 'ownerUid', 'createdAt'])
         && incoming().keys().hasOnly(['code', 'ownerUid', 'createdAt'])
         && incoming().code is string && incoming().code == code
-        && incoming().code.matches('^[a-z0-9_]{3,30}$')
+        && incoming().code.matches('^[a-z0-9_\\-]{3,30}$')
         && incoming().ownerUid is string && incoming().ownerUid == request.auth.uid
         && incoming().createdAt == request.time;
       allow update, delete: if false;
@@ -273,6 +308,35 @@ service cloud.firestore {
         && incoming().email is string && incoming().email == request.auth.token.email
         && incoming().createdAt == request.time;
       allow update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Non-PII Team Referral Nodes (L1/L2/L3 calculation without exposing emails/balances)
+    // -------------------------------------------------------------------------
+    match /teamNodes/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin() || isSignedIn());
+      allow list: if isAdmin() || (isSignedIn() && request.query.limit != null && request.query.limit <= 100);
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && incoming().keys().hasAll(['uid', 'username', 'userIdCode', 'referredBy', 'hasActivePlan', 'joinedLabel', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'username', 'userIdCode', 'referredBy', 'hasActivePlan', 'joinedLabel', 'createdAt', 'updatedAt'])
+        && incoming().uid is string && incoming().uid == uid
+        && incoming().username is string && incoming().username.size() >= 3 && incoming().username.size() <= 30
+        && incoming().userIdCode is string && incoming().userIdCode.size() >= 4 && incoming().userIdCode.size() <= 30
+        && incoming().referredBy is string && incoming().referredBy.size() <= 40
+        && incoming().hasActivePlan is bool
+        && incoming().joinedLabel is string && incoming().joinedLabel.size() <= 40
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(uid)
+        && (isOwner(uid) || isAdmin())
+        && incoming().keys().hasAll(['uid', 'username', 'userIdCode', 'referredBy', 'hasActivePlan', 'joinedLabel', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'username', 'userIdCode', 'referredBy', 'hasActivePlan', 'joinedLabel', 'createdAt', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().referredBy == existing().referredBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
     }
 
     // -------------------------------------------------------------------------
@@ -300,18 +364,23 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          // Tier 1: Verified Admin (deposit approval, plan activation, withdrawal refund, owner balance)
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'claimableProfit', 'withdrawableProfit', 'planCounts', 'lastCycleKey', 'updatedAt']))
+          // Tier 1: Verified Admin (deposit approval, plan activation, withdrawal refund, balance adjust, suspend/unblock)
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'claimableProfit', 'withdrawableProfit', 'planCounts', 'lastCycleKey', 'isSuspended', 'suspendedReason', 'updatedAt']))
           ||
-          // Tier 2 Action: Profile & wallet settings update (walletAddress locked permanently once set)
-          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'avatar', 'walletAddress', 'updatedAt'])
-            && (existing().walletAddress == '' || incoming().walletAddress == existing().walletAddress))
+          // Tier 2 Action: Profile & wallet settings update (username & each saved wallet locked permanently)
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'avatar', 'walletAddress', 'walletTrc20', 'walletErc20', 'updatedAt'])
+            && (existing().walletAddress == '' || incoming().walletAddress == existing().walletAddress)
+            && (!('walletTrc20' in existing()) || existing().walletTrc20 == '' || ('walletTrc20' in incoming() && incoming().walletTrc20 == existing().walletTrc20))
+            && (!('walletErc20' in existing()) || existing().walletErc20 == '' || ('walletErc20' in incoming() && incoming().walletErc20 == existing().walletErc20)))
           ||
-          // Tier 2 Action: Spend balance (plan purchase or withdrawal escrow lock — decrease only; saves walletAddress once if empty)
-          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'withdrawableProfit', 'planCounts', 'walletAddress', 'updatedAt'])
+          // Tier 2 Action: Spend balance (plan purchase or withdrawal escrow lock — decrease only; blocked when suspended)
+          (isOwner(userId) && (!('isSuspended' in existing()) || existing().isSuspended == false)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'withdrawableProfit', 'planCounts', 'walletAddress', 'walletTrc20', 'walletErc20', 'updatedAt'])
             && incoming().balance <= existing().balance
             && (!('withdrawableProfit' in incoming()) || incoming().withdrawableProfit <= ('withdrawableProfit' in existing() ? existing().withdrawableProfit : 0))
-            && (existing().walletAddress == '' || incoming().walletAddress == existing().walletAddress))
+            && (existing().walletAddress == '' || incoming().walletAddress == existing().walletAddress)
+            && (!('walletTrc20' in existing()) || existing().walletTrc20 == '' || ('walletTrc20' in incoming() && incoming().walletTrc20 == existing().walletTrc20))
+            && (!('walletErc20' in existing()) || existing().walletErc20 == '' || ('walletErc20' in incoming() && incoming().walletErc20 == existing().walletErc20)))
           ||
           // Tier 2 Action: Claim Profit (conserves balance + claimableProfit; credits withdrawableProfit)
           (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'claimableProfit', 'withdrawableProfit', 'updatedAt'])
@@ -403,6 +472,7 @@ service cloud.firestore {
 
       allow create: if isValidId(depositId)
         && isSignedIn()
+        && notSuspended(request.auth.uid)
         && isValidDeposit(incoming(), depositId)
         && incoming().userId == request.auth.uid
         && incoming().userEmail == request.auth.token.email
@@ -418,9 +488,30 @@ service cloud.firestore {
         && incoming().amount == existing().amount
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'rejectReason', 'updatedAt']);
 
       allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Deposit Payment Proof Thumbnails (Owner & Admin get only; list disabled)
+    // -------------------------------------------------------------------------
+    match /depositProofs/{depositId} {
+      allow get: if isValidId(depositId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if false;
+
+      allow create: if isValidId(depositId)
+        && isSignedIn()
+        && notSuspended(request.auth.uid)
+        && incoming().keys().hasAll(['id', 'userId', 'imageData', 'createdAt'])
+        && incoming().keys().hasOnly(['id', 'userId', 'imageData', 'createdAt'])
+        && incoming().id is string && incoming().id == depositId
+        && incoming().userId is string && incoming().userId == request.auth.uid
+        && incoming().imageData is string && incoming().imageData.size() >= 20 && incoming().imageData.size() <= 120000
+        && incoming().imageData.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        && incoming().createdAt == request.time;
+
+      allow update, delete: if false;
     }
 
     // -------------------------------------------------------------------------
@@ -432,6 +523,7 @@ service cloud.firestore {
 
       allow create: if isValidId(withdrawalId)
         && isSignedIn()
+        && notSuspended(request.auth.uid)
         && isValidWithdrawal(incoming(), withdrawalId)
         && incoming().userId == request.auth.uid
         && incoming().userEmail == request.auth.token.email
@@ -448,7 +540,7 @@ service cloud.firestore {
         && incoming().destinationWallet == existing().destinationWallet
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'payoutTxHash', 'rejectReason', 'updatedAt']);
 
       allow delete: if false;
     }

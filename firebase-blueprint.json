@@ -35,9 +35,17 @@
         },
         "avatar": {
           "type": "string",
-          "maxLength": 400
+          "maxLength": 1200
         },
         "walletAddress": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "walletTrc20": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "walletErc20": {
           "type": "string",
           "maxLength": 120
         },
@@ -64,6 +72,13 @@
         "referredBy": {
           "type": "string",
           "maxLength": 40
+        },
+        "isSuspended": {
+          "type": "boolean"
+        },
+        "suspendedReason": {
+          "type": "string",
+          "maxLength": 200
         },
         "createdAt": {
           "type": "string",
@@ -291,6 +306,21 @@
         "reviewEndsAt": {
           "type": "number"
         },
+        "senderName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "txHash": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "hasProof": {
+          "type": "boolean"
+        },
+        "rejectReason": {
+          "type": "string",
+          "maxLength": 200
+        },
         "status": {
           "type": "string",
           "enum": ["pending", "approved", "rejected"]
@@ -363,7 +393,25 @@
           "minLength": 10,
           "maxLength": 120
         },
+        "network": {
+          "type": "string",
+          "enum": ["BEP20", "TRC20", "ERC20"]
+        },
         "note": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "feeAmount": {
+          "type": "number"
+        },
+        "netAmount": {
+          "type": "number"
+        },
+        "payoutTxHash": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "rejectReason": {
           "type": "string",
           "maxLength": 200
         },
@@ -430,12 +478,73 @@
         "maxWithdraw": {
           "type": "number"
         },
+        "siteDomain": {
+          "type": "string",
+          "maxLength": 160,
+          "pattern": "^$|^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/.*)?$"
+        },
+        "withdrawFeePct": {
+          "type": "number"
+        },
+        "withdrawEnabled": {
+          "type": "boolean"
+        },
+        "telegramUrl": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^$|^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/.*)?$"
+        },
+        "whatsappUrl": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^$|^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/.*)?$"
+        },
+        "announcementEnabled": {
+          "type": "boolean"
+        },
+        "announcementTitle": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "announcementBody": {
+          "type": "string",
+          "maxLength": 400
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time"
         }
       },
       "required": ["walletAddress", "minWithdraw", "maxWithdraw", "updatedAt"]
+    },
+    "DepositProof": {
+      "title": "DepositProof",
+      "description": "Private compressed payment receipt thumbnail attached to a deposit request (get by owner or admin only; never listed).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "imageData": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 120000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "imageData", "createdAt"]
     },
     "ReferralCode": {
       "title": "ReferralCode",
@@ -459,6 +568,22 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["username", "ownerUid", "email", "createdAt"]
+    },
+    "TeamNode": {
+      "title": "TeamNode",
+      "description": "Non-PII referral tree node (username, ID code, referredBy, active status) for real L1/L2/L3 team display.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "username": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "userIdCode": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "referredBy": { "type": "string", "maxLength": 40 },
+        "hasActivePlan": { "type": "boolean" },
+        "joinedLabel": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "userIdCode", "referredBy", "hasActivePlan", "joinedLabel", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -477,6 +602,10 @@
     "/deposits/{depositId}": {
       "schema": { "$ref": "#/entities/DepositRequest" },
       "description": "Top-level BEP20 deposit requests reviewed by Admin."
+    },
+    "/depositProofs/{depositId}": {
+      "schema": { "$ref": "#/entities/DepositProof" },
+      "description": "Private compressed payment receipt image fetched on demand by owner or Admin."
     },
     "/withdrawals/{withdrawalId}": {
       "schema": { "$ref": "#/entities/WithdrawalRequest" },
@@ -497,6 +626,10 @@
     "/loginIndex/{username}": {
       "schema": { "$ref": "#/entities/LoginIndex" },
       "description": "Exact-get username resolver for username + password login (list disabled)."
+    },
+    "/teamNodes/{uid}": {
+      "schema": { "$ref": "#/entities/TeamNode" },
+      "description": "Non-PII referral tree edges for real Level 1/2/3 team calculation."
     }
   }
 }

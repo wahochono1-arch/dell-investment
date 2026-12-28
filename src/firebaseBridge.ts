@@ -5,7 +5,10 @@ import {
   signInWithEmailAndPassword,
   updateProfile,
   updatePassword,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
   sendEmailVerification,
+  sendPasswordResetEmail,
   onAuthStateChanged,
   signOut,
   type User,
@@ -14,6 +17,7 @@ import {
   getFirestore,
   doc,
   getDoc,
+  getDocs,
   getDocFromServer,
   setDoc,
   updateDoc,
@@ -117,10 +121,19 @@ export interface BridgeSnapshot {
   deposits: Record<string, unknown>[];
   withdrawals: Record<string, unknown>[];
   allUsers: Record<string, unknown>[];
+  teamNodes: Record<string, unknown>[];
   settings: {
     walletAddress: string;
     minWithdraw: number;
     maxWithdraw: number;
+    siteDomain: string;
+    withdrawFeePct: number;
+    withdrawEnabled: boolean;
+    telegramUrl: string;
+    whatsappUrl: string;
+    announcementEnabled: boolean;
+    announcementTitle: string;
+    announcementBody: string;
   };
 }
 
@@ -146,7 +159,15 @@ const sanitizeUsername = (name: string) => {
 };
 
 const formatDateLabel = () =>
-  new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  new Date()
+    .toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    })
+    .slice(0, 40);
 
 const getTodayIstKey = () => {
   const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
@@ -169,6 +190,10 @@ const sortByCreatedDesc = (items: Record<string, unknown>[]) =>
 let currentUser: User | null = null;
 let unsubs: Unsubscribe[] = [];
 
+const DEFAULT_ANNOUNCEMENT_TITLE = 'Happy New Year 2027!';
+const DEFAULT_ANNOUNCEMENT_BODY =
+  'Wishing our entire Dell Investment community a prosperous New Year 2027! Keep your VIP hardware tiers active and claim daily 6:00 PM IST rewards for strong growth all year long.';
+
 const snapState: BridgeSnapshot = {
   authReady: false,
   isSignedIn: false,
@@ -182,10 +207,19 @@ const snapState: BridgeSnapshot = {
   deposits: [],
   withdrawals: [],
   allUsers: [],
+  teamNodes: [],
   settings: {
     walletAddress: DEFAULT_WALLET,
     minWithdraw: 15,
     maxWithdraw: 99999,
+    siteDomain: '',
+    withdrawFeePct: 1,
+    withdrawEnabled: true,
+    telegramUrl: '',
+    whatsappUrl: '',
+    announcementEnabled: true,
+    announcementTitle: DEFAULT_ANNOUNCEMENT_TITLE,
+    announcementBody: DEFAULT_ANNOUNCEMENT_BODY,
   },
 };
 
@@ -198,6 +232,7 @@ function emitSync() {
       deposits: [...snapState.deposits],
       withdrawals: [...snapState.withdrawals],
       allUsers: [...snapState.allUsers],
+      teamNodes: [...snapState.teamNodes],
       settings: { ...snapState.settings },
     });
   }
@@ -208,7 +243,7 @@ function clearListeners() {
   unsubs = [];
 }
 
-let pendingSignupMeta: { displayName?: string; username?: string; referredBy?: string } | null = null;
+let pendingSignupMeta: { displayName?: string; username?: string; referredBy?: string; phoneKey?: string } | null = null;
 
 function formatAuthError(err: unknown): string {
   const code = (err as { code?: string } | null)?.code || '';
@@ -242,8 +277,69 @@ const normalizeSlug = (val: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9_]/g, '');
 
+const normalizeRefCode = (val: string) =>
+  String(val || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_\-]/g, '');
+
+const PLAN_SLOT_COOLDOWN_MS = 10 * 24 * 60 * 60 * 1000;
+const PLAN_BASE_LIMITS: Record<string, number> = {
+  'plan-vip-1': 1,
+  'plan-vip-2': 2,
+  'plan-vip-3': 3,
+  'plan-vip-4': 4,
+  'plan-vip-5': 5,
+  'plan-vip-6': 6,
+};
+
+function toTimestampMs(val: unknown): number {
+  if (!val) return 0;
+  if (typeof val === 'number') return val;
+  if (typeof (val as { toMillis?: () => number }).toMillis === 'function') {
+    return (val as { toMillis: () => number }).toMillis();
+  }
+  const sec = (val as { seconds?: number }).seconds;
+  return typeof sec === 'number' ? sec * 1000 : 0;
+}
+
+function formatRemainingDuration(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(totalSec / 86400);
+  const h = Math.floor((totalSec % 86400) / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return d > 0 ? `${d}d ${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(h)}:${pad(m)}:${pad(s)}`;
+}
+
+function checkPlanSlotCooldown(planId: string) {
+  const baseLimit = PLAN_BASE_LIMITS[planId] || 1;
+  const prof = snapState.profile || {};
+  const counts = (prof.planCounts as Record<string, number>) || {};
+  const matching = snapState.plans.filter((p) => String(p.planId) === planId);
+  const count = Math.max(Number(counts[planId] || 0), matching.length);
+  if (count < baseLimit) {
+    return { allowed: true, count, currentLimit: baseLimit, unlockAtMs: 0, remainingMs: 0 };
+  }
+  let latestMs = 0;
+  matching.forEach((p) => {
+    const ms = toTimestampMs(p.createdAt) || toTimestampMs(p.updatedAt);
+    if (ms > latestMs) latestMs = ms;
+  });
+  if (latestMs <= 0) {
+    return { allowed: true, count, currentLimit: count + 1, unlockAtMs: 0, remainingMs: 0 };
+  }
+  const unlockAtMs = latestMs + PLAN_SLOT_COOLDOWN_MS;
+  const remainingMs = Math.max(0, unlockAtMs - Date.now());
+  if (remainingMs > 0) {
+    return { allowed: false, count, currentLimit: count, unlockAtMs, remainingMs };
+  }
+  return { allowed: true, count, currentLimit: count + 1, unlockAtMs: 0, remainingMs: 0 };
+}
+
 async function isReferralCodeValid(rawCode: string): Promise<boolean> {
-  const norm = normalizeSlug(rawCode);
+  const norm = normalizeRefCode(rawCode);
   if (norm.length < 3 || norm.length > 30) return false;
   if (OWNER_REFERRAL_CODES.includes(norm)) return true;
   try {
@@ -269,7 +365,7 @@ const ensureDocInFlight = new Map<string, Promise<void>>();
 
 async function ensureUserDoc(
   user: User,
-  extraMeta?: { username?: string; displayName?: string; referredBy?: string },
+  extraMeta?: { username?: string; displayName?: string; referredBy?: string; phoneKey?: string },
 ) {
   const existingPromise = ensureDocInFlight.get(user.uid);
   if (existingPromise) return existingPromise;
@@ -287,7 +383,10 @@ async function ensureUserDoc(
             ? rawCustomUser.slice(0, 30)
             : sanitizeUsername(extraMeta?.displayName || user.displayName || userEmail.split('@')[0] || 'member');
         const displayName = (extraMeta?.displayName || username).trim().slice(0, 80);
-        const referredBy = normalizeSlug(extraMeta?.referredBy || '').slice(0, 40);
+        const referredBy = normalizeRefCode(extraMeta?.referredBy || '').slice(0, 40);
+        const userIdCode = `DELL-${Math.floor(100000 + Math.random() * 899999)}`;
+        const userIdRefSlug = normalizeRefCode(userIdCode);
+        const joinedLabel = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
         const batch = writeBatch(db);
         batch.set(ref, {
@@ -295,9 +394,11 @@ async function ensureUserDoc(
           email: userEmail,
           displayName,
           username,
-          userIdCode: `DELL-${Math.floor(100000 + Math.random() * 899999)}`,
+          userIdCode,
           avatar: (user.photoURL || DEFAULT_AVATAR).slice(0, 400),
           walletAddress: '',
+          walletTrc20: '',
+          walletErc20: '',
           balance: 0,
           claimableProfit: 0,
           withdrawableProfit: 0,
@@ -315,6 +416,14 @@ async function ensureUserDoc(
             createdAt: serverTimestamp(),
           });
         }
+        const idRefDoc = await getDoc(doc(db, 'referrals', userIdRefSlug)).catch(() => null);
+        if (!idRefDoc || !idRefDoc.exists()) {
+          batch.set(doc(db, 'referrals', userIdRefSlug), {
+            code: userIdRefSlug,
+            ownerUid: user.uid,
+            createdAt: serverTimestamp(),
+          });
+        }
         const loginDoc = await getDoc(doc(db, 'loginIndex', username)).catch(() => null);
         if (!loginDoc || !loginDoc.exists()) {
           batch.set(doc(db, 'loginIndex', username), {
@@ -324,23 +433,65 @@ async function ensureUserDoc(
             createdAt: serverTimestamp(),
           });
         }
+        const rawPhoneKey = normalizeSlug(extraMeta?.phoneKey || '');
+        if (rawPhoneKey.startsWith('ph_') && rawPhoneKey.length >= 9 && rawPhoneKey.length <= 30) {
+          const phoneDoc = await getDoc(doc(db, 'loginIndex', rawPhoneKey)).catch(() => null);
+          if (!phoneDoc || !phoneDoc.exists()) {
+            batch.set(doc(db, 'loginIndex', rawPhoneKey), {
+              username: rawPhoneKey,
+              ownerUid: user.uid,
+              email: userEmail,
+              createdAt: serverTimestamp(),
+            });
+          }
+        }
+        batch.set(doc(db, 'teamNodes', user.uid), {
+          uid: user.uid,
+          username,
+          userIdCode,
+          referredBy,
+          hasActivePlan: false,
+          joinedLabel,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
         await batch.commit();
       } else {
-        // Backfill referral & loginIndex records for accounts created prior to index rules
+        // Backfill referral (username + ID code), loginIndex, and teamNode records
         const data = existing.data();
         const curSlug = normalizeSlug(String(data.username || ''));
+        const curIdCode = String(data.userIdCode || 'DELL-000000').slice(0, 30);
+        const curIdSlug = normalizeRefCode(curIdCode);
+        const curRefBy = normalizeRefCode(String(data.referredBy || '')).slice(0, 40);
+        const curPlanCounts = (data.planCounts as Record<string, number>) || {};
+        const hasPlan = Object.values(curPlanCounts).some((n) => Number(n) > 0);
+        const joinedLabel =
+          data.createdAt && typeof data.createdAt.toDate === 'function'
+            ? data.createdAt.toDate().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+            : new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
         if (curSlug.length >= 3 && curSlug.length <= 30) {
-          const [refSnap, loginSnap] = await Promise.all([
+          const [refSnap, idRefSnap, loginSnap, nodeSnap] = await Promise.all([
             getDoc(doc(db, 'referrals', curSlug)).catch(() => null),
+            curIdSlug.length >= 3 ? getDoc(doc(db, 'referrals', curIdSlug)).catch(() => null) : Promise.resolve(null),
             getDoc(doc(db, 'loginIndex', curSlug)).catch(() => null),
+            getDoc(doc(db, 'teamNodes', user.uid)).catch(() => null),
           ]);
           const needsRef = refSnap && !refSnap.exists();
+          const needsIdRef = idRefSnap && !idRefSnap.exists();
           const needsLogin = loginSnap && !loginSnap.exists() && Boolean(userEmail);
-          if (needsRef || needsLogin) {
+          const needsNode = nodeSnap && !nodeSnap.exists();
+          if (needsRef || needsIdRef || needsLogin || needsNode) {
             const backfill = writeBatch(db);
             if (needsRef) {
               backfill.set(doc(db, 'referrals', curSlug), {
                 code: curSlug,
+                ownerUid: user.uid,
+                createdAt: serverTimestamp(),
+              });
+            }
+            if (needsIdRef) {
+              backfill.set(doc(db, 'referrals', curIdSlug), {
+                code: curIdSlug,
                 ownerUid: user.uid,
                 createdAt: serverTimestamp(),
               });
@@ -351,6 +502,18 @@ async function ensureUserDoc(
                 ownerUid: user.uid,
                 email: userEmail,
                 createdAt: serverTimestamp(),
+              });
+            }
+            if (needsNode) {
+              backfill.set(doc(db, 'teamNodes', user.uid), {
+                uid: user.uid,
+                username: curSlug,
+                userIdCode: curIdCode,
+                referredBy: curRefBy,
+                hasActivePlan: hasPlan,
+                joinedLabel,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
               });
             }
             await backfill.commit().catch(() => undefined);
@@ -398,6 +561,17 @@ function attachUserListeners(user: User) {
             walletAddress: typeof d.walletAddress === 'string' && d.walletAddress.trim() ? d.walletAddress.trim() : DEFAULT_WALLET,
             minWithdraw: Number(d.minWithdraw) >= 1 ? Number(d.minWithdraw) : 15,
             maxWithdraw: Number(d.maxWithdraw) >= 1 ? Number(d.maxWithdraw) : 99999,
+            siteDomain: typeof d.siteDomain === 'string' ? d.siteDomain.trim() : '',
+            withdrawFeePct:
+              d.withdrawFeePct !== undefined && Number.isFinite(Number(d.withdrawFeePct))
+                ? Math.min(50, Math.max(0, Number(d.withdrawFeePct)))
+                : 1,
+            withdrawEnabled: typeof d.withdrawEnabled === 'boolean' ? d.withdrawEnabled : true,
+            telegramUrl: typeof d.telegramUrl === 'string' ? d.telegramUrl.trim() : '',
+            whatsappUrl: typeof d.whatsappUrl === 'string' ? d.whatsappUrl.trim() : '',
+            announcementEnabled: typeof d.announcementEnabled === 'boolean' ? d.announcementEnabled : true,
+            announcementTitle: typeof d.announcementTitle === 'string' && d.announcementTitle.trim() ? d.announcementTitle.trim() : DEFAULT_ANNOUNCEMENT_TITLE,
+            announcementBody: typeof d.announcementBody === 'string' && d.announcementBody.trim() ? d.announcementBody.trim() : DEFAULT_ANNOUNCEMENT_BODY,
           };
           emitSync();
         }
@@ -475,6 +649,18 @@ function attachUserListeners(user: User) {
   } else {
     snapState.allUsers = [];
   }
+
+  // 8. Non-PII team referral nodes (for real L1/L2/L3 tree)
+  unsubs.push(
+    onSnapshot(
+      query(collection(db, 'teamNodes'), limit(100)),
+      (qs) => {
+        snapState.teamNodes = sortByCreatedDesc(qs.docs.map((d) => ({ ...d.data(), id: d.id })));
+        emitSync();
+      },
+      (err) => console.warn('Team nodes listener skipped:', err.message),
+    ),
+  );
 }
 
 onAuthStateChanged(auth, async (user) => {
@@ -493,6 +679,7 @@ onAuthStateChanged(auth, async (user) => {
     snapState.deposits = [];
     snapState.withdrawals = [];
     snapState.allUsers = [];
+    snapState.teamNodes = [];
     emitSync();
     return;
   }
@@ -535,7 +722,7 @@ const bridge = {
     const cleanUser = normalizeSlug(payload.username);
     const cleanEmail = String(payload.email || '').trim().toLowerCase();
     const cleanPass = String(payload.password || '');
-    const cleanRef = normalizeSlug(payload.referralCode);
+    const cleanRef = normalizeRefCode(payload.referralCode);
 
     if (cleanUser.length < 3 || cleanUser.length > 30) {
       throw new Error('Username must be 3–30 characters (letters, numbers, underscore only).');
@@ -573,24 +760,88 @@ const bridge = {
     }
   },
 
+  async signUpWithPhone(payload: {
+    username: string;
+    phoneKey: string;
+    phoneDisplay: string;
+    password: string;
+    referralCode: string;
+  }) {
+    const cleanUser = normalizeSlug(payload.username);
+    const cleanPhoneKey = normalizeSlug(payload.phoneKey);
+    const cleanPass = String(payload.password || '');
+    const cleanRef = normalizeRefCode(payload.referralCode);
+
+    if (cleanUser.length < 3 || cleanUser.length > 30) {
+      throw new Error('Username must be 3–30 characters (letters, numbers, underscore only).');
+    }
+    if (!cleanPhoneKey.startsWith('ph_') || cleanPhoneKey.length < 9 || cleanPhoneKey.length > 30) {
+      throw new Error('Please enter a valid phone number for your selected country.');
+    }
+    if (cleanPass.length < 6) {
+      throw new Error('Password must be at least 6 characters.');
+    }
+    if (!cleanRef) {
+      throw new Error('A valid referral code is required to sign up.');
+    }
+
+    const refOk = await isReferralCodeValid(cleanRef);
+    if (!refOk) {
+      throw new Error('Invalid referral code. Please enter a valid invite code from an active member.');
+    }
+
+    const userFree = await isUsernameAvailable(cleanUser);
+    if (!userFree) {
+      throw new Error('This username is already taken. Please choose another username.');
+    }
+
+    const phoneFree = await isUsernameAvailable(cleanPhoneKey);
+    if (!phoneFree) {
+      throw new Error('This phone number is already registered. Please log in instead.');
+    }
+
+    const synthEmail = `${cleanPhoneKey}@phone.dellinvestment.app`;
+    pendingSignupMeta = {
+      username: cleanUser,
+      displayName: cleanUser,
+      referredBy: cleanRef,
+      phoneKey: cleanPhoneKey,
+    };
+    try {
+      const res = await createUserWithEmailAndPassword(auth, synthEmail, cleanPass);
+      await updateProfile(res.user, { displayName: cleanUser }).catch(() => undefined);
+      await ensureUserDoc(res.user, {
+        username: cleanUser,
+        displayName: cleanUser,
+        referredBy: cleanRef,
+        phoneKey: cleanPhoneKey,
+      });
+      attachUserListeners(res.user);
+      return res.user;
+    } catch (err) {
+      pendingSignupMeta = null;
+      throw new Error(formatAuthError(err));
+    }
+  },
+
   async signInWithIdentifier(payload: { identifier: string; password: string }) {
     const rawId = String(payload.identifier || '').trim();
     const cleanPass = String(payload.password || '');
-    if (!rawId || !cleanPass) throw new Error('Enter your username or email and password.');
+    if (!rawId || !cleanPass) throw new Error('Enter your username, email, or phone number and password.');
 
     let resolvedEmail = rawId.toLowerCase();
     if (!rawId.includes('@')) {
       const normUser = normalizeSlug(rawId);
-      if (normUser.length < 3) throw new Error('Invalid username or password.');
+      if (normUser.length < 3) throw new Error('Invalid login details or password.');
       try {
         const idxSnap = await getDoc(doc(db, 'loginIndex', normUser));
         if (!idxSnap.exists() || !idxSnap.data()?.email) {
-          throw new Error('Invalid username or password.');
+          throw new Error('Invalid login details or password.');
         }
         resolvedEmail = String(idxSnap.data().email).trim().toLowerCase();
       } catch (err) {
-        if (err instanceof Error && err.message === 'Invalid username or password.') throw err;
-        throw new Error('Invalid username or password.');
+        if (err instanceof Error && err.message === 'Invalid login details or password.') throw err;
+        throw new Error('Invalid login details or password.');
       }
     }
 
@@ -606,13 +857,64 @@ const bridge = {
     return bridge.signInWithIdentifier({ identifier: payload.email, password: payload.password });
   },
 
-  async changePassword(newPassword: string) {
+  async verifyCurrentPassword(oldPassword: string) {
+    const user = requireUser();
+    if (!user.email) {
+      throw new Error('Account email not available for password verification.');
+    }
+    if (!oldPassword) {
+      throw new Error('Please enter your old password.');
+    }
+    const credential = EmailAuthProvider.credential(user.email, oldPassword);
+    try {
+      await reauthenticateWithCredential(user, credential);
+      return true;
+    } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+        throw new Error('Incorrect old password. Please try again.');
+      }
+      if (code === 'auth/too-many-requests') {
+        throw new Error('Too many wrong attempts. Please wait a few minutes and try again.');
+      }
+      throw new Error(formatAuthError(err));
+    }
+  },
+
+  async changePassword(newPassword: string, oldPassword?: string) {
     const user = requireUser();
     if (!newPassword || newPassword.length < 6) {
       throw new Error('New password must be at least 6 characters.');
     }
+    if (oldPassword) {
+      await bridge.verifyCurrentPassword(oldPassword);
+    }
     try {
       await updatePassword(user, newPassword);
+    } catch (err) {
+      throw new Error(formatAuthError(err));
+    }
+  },
+
+  async sendPasswordReset(identifier: string) {
+    const rawId = String(identifier || '').trim();
+    if (!rawId) throw new Error('Please enter your registered email or username.');
+    let targetEmail = rawId.toLowerCase();
+    if (!rawId.includes('@')) {
+      const normUser = normalizeSlug(rawId);
+      if (normUser.length < 3) throw new Error('Please enter a valid email address or username.');
+      const idxSnap = await getDoc(doc(db, 'loginIndex', normUser));
+      if (!idxSnap.exists() || !idxSnap.data()?.email) {
+        throw new Error('No account found with that username.');
+      }
+      targetEmail = String(idxSnap.data().email).trim().toLowerCase();
+    }
+    if (targetEmail.endsWith('@phone.dellinvestment.app')) {
+      throw new Error('Phone-only accounts do not have a linked email for automatic reset. Please contact Customer Support.');
+    }
+    try {
+      await sendPasswordResetEmail(auth, targetEmail);
+      return targetEmail;
     } catch (err) {
       throw new Error(formatAuthError(err));
     }
@@ -647,61 +949,43 @@ const bridge = {
 
   async saveProfile(payload: {
     displayName?: string;
-    username?: string;
     avatar?: string;
     walletAddress?: string;
+    walletTrc20?: string;
+    walletErc20?: string;
   }) {
     const user = requireUser();
     const cur = snapState.profile || {};
-    const prevUserSlug = normalizeSlug(String(cur.username || ''));
-    const rawUser = normalizeSlug(String(payload.username ?? cur.username ?? 'member'));
-    const cleanUser = rawUser.length >= 3 ? rawUser.slice(0, 30) : prevUserSlug || 'member';
-    const cleanName = String(payload.displayName ?? cur.displayName ?? cleanUser).trim().slice(0, 80) || cleanUser;
-    const cleanAvatar = String(payload.avatar ?? cur.avatar ?? DEFAULT_AVATAR).trim().slice(0, 400) || DEFAULT_AVATAR;
-    const savedWallet = String(cur.walletAddress || '').trim();
-    const cleanWallet = (savedWallet || String(payload.walletAddress ?? '')).trim().slice(0, 120);
+    const curUser = String(cur.username || 'member');
+    const cleanName = String(payload.displayName ?? cur.displayName ?? curUser).trim().slice(0, 80) || curUser;
+    const cleanAvatar = String(payload.avatar ?? cur.avatar ?? DEFAULT_AVATAR).trim().slice(0, 1200) || DEFAULT_AVATAR;
+    const savedBep = String(cur.walletAddress || '').trim();
+    const savedTrc = String(cur.walletTrc20 || '').trim();
+    const savedErc = String(cur.walletErc20 || '').trim();
+    const rawBep = savedBep || String(payload.walletAddress ?? '').trim().slice(0, 120);
+    const rawTrc = savedTrc || String(payload.walletTrc20 ?? '').trim().slice(0, 120);
+    const rawErc = savedErc || String(payload.walletErc20 ?? '').trim().slice(0, 120);
+    if (!savedBep && rawBep && !/^0x[a-fA-F0-9]{16,118}$/.test(rawBep)) {
+      throw new Error('BEP20 address must start with 0x (valid BNB Smart Chain address).');
+    }
+    if (!savedTrc && rawTrc && !/^T[1-9A-HJ-NP-Za-km-z]{24,58}$/.test(rawTrc)) {
+      throw new Error('TRC20 address must start with T (valid TRON address).');
+    }
+    if (!savedErc && rawErc && !/^0x[a-fA-F0-9]{16,118}$/.test(rawErc)) {
+      throw new Error('ERC20 address must start with 0x (valid Ethereum address).');
+    }
     const path = `users/${user.uid}`;
 
     try {
-      if (cleanUser !== prevUserSlug) {
-        const free = await isUsernameAvailable(cleanUser);
-        if (!free) {
-          throw new Error('That username is already taken. Choose a different one.');
-        }
-        const batch = writeBatch(db);
-        batch.update(doc(db, 'users', user.uid), {
-          displayName: cleanName,
-          username: cleanUser,
-          avatar: cleanAvatar,
-          walletAddress: cleanWallet,
-          updatedAt: serverTimestamp(),
-        });
-        const refDoc = await getDoc(doc(db, 'referrals', cleanUser)).catch(() => null);
-        if (!refDoc || !refDoc.exists()) {
-          batch.set(doc(db, 'referrals', cleanUser), {
-            code: cleanUser,
-            ownerUid: user.uid,
-            createdAt: serverTimestamp(),
-          });
-        }
-        batch.set(doc(db, 'loginIndex', cleanUser), {
-          username: cleanUser,
-          ownerUid: user.uid,
-          email: (user.email || '').trim().toLowerCase().slice(0, 200),
-          createdAt: serverTimestamp(),
-        });
-        await batch.commit();
-      } else {
-        await updateDoc(doc(db, 'users', user.uid), {
-          displayName: cleanName,
-          username: cleanUser,
-          avatar: cleanAvatar,
-          walletAddress: cleanWallet,
-          updatedAt: serverTimestamp(),
-        });
-      }
+      await updateDoc(doc(db, 'users', user.uid), {
+        displayName: cleanName,
+        avatar: cleanAvatar,
+        walletAddress: rawBep,
+        walletTrc20: rawTrc,
+        walletErc20: rawErc,
+        updatedAt: serverTimestamp(),
+      });
     } catch (err) {
-      if (err instanceof Error && err.message.includes('already taken')) throw err;
       handleFirestoreError(err, OperationType.UPDATE, path);
     }
   },
@@ -712,9 +996,45 @@ const bridge = {
     purpose: string;
     walletUsed: string;
     reviewEndsAt: number;
+    senderName: string;
+    txHash: string;
+    proofImage?: string;
   }) {
     const user = requireUser();
     const prof = snapState.profile || {};
+    if (prof.isSuspended) {
+      throw new Error(`Your account is suspended. ${prof.suspendedReason || 'Please contact support.'}`);
+    }
+    const hasPending = snapState.deposits.some(
+      (d) => String(d.userId) === user.uid && String(d.status) === 'pending',
+    );
+    if (hasPending) {
+      throw new Error('Your previous deposit is still pending review. Please wait for approval before submitting another deposit.');
+    }
+    const targetPlanId = String(payload.planId || '').trim();
+    if (targetPlanId) {
+      const slot = checkPlanSlotCooldown(targetPlanId);
+      if (!slot.allowed) {
+        throw new Error(`Next slot (#${slot.count + 1}) opens in ${formatRemainingDuration(slot.remainingMs)}.`);
+      }
+    }
+    const senderName = String(payload.senderName || '').trim().slice(0, 80);
+    const txHash = String(payload.txHash || '').trim().slice(0, 120);
+    if (senderName.length < 2) {
+      throw new Error('Please enter your Binance / sender account name so the owner can verify your payment.');
+    }
+    if (txHash.length < 12) {
+      throw new Error('Please enter a valid BEP20 Transaction Hash / TXID (at least 12 characters).');
+    }
+    const rawProof = typeof payload.proofImage === 'string' ? payload.proofImage.trim() : '';
+    const hasProof = Boolean(
+      rawProof &&
+        rawProof.length <= 120000 &&
+        /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(rawProof),
+    );
+    if (rawProof && !hasProof) {
+      throw new Error('Screenshot image is too large or invalid format. Please choose a smaller photo.');
+    }
     const depId = safeId('DEP');
     const dateLabel = formatDateLabel();
     const batch = writeBatch(db);
@@ -730,11 +1050,22 @@ const bridge = {
         purpose: String(payload.purpose || 'Wallet Balance Recharge').slice(0, 120),
         walletUsed: String(payload.walletUsed || snapState.settings.walletAddress).slice(0, 120),
         reviewEndsAt: Number(payload.reviewEndsAt),
+        senderName,
+        txHash,
+        hasProof,
         status: 'pending',
         createdAtLabel: dateLabel,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
+      if (hasProof) {
+        batch.set(doc(db, 'depositProofs', depId), {
+          id: depId,
+          userId: user.uid,
+          imageData: rawProof,
+          createdAt: serverTimestamp(),
+        });
+      }
       batch.set(doc(db, 'users', user.uid, 'transactions', depId), {
         id: depId,
         userId: user.uid,
@@ -744,7 +1075,7 @@ const bridge = {
         date: dateLabel,
         status: 'Pending',
         network: 'BEP20',
-        note: `${String(payload.purpose || 'Wallet Recharge').slice(0, 100)} · Awaiting admin approval`,
+        note: `${senderName} · TXID ${txHash.slice(0, 10)}…${hasProof ? ' · Screenshot attached' : ''} · Awaiting review`.slice(0, 240),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -755,13 +1086,34 @@ const bridge = {
     }
   },
 
+  async getDepositProof(depId: string): Promise<string | null> {
+    requireUser();
+    const cleanId = String(depId || '').trim();
+    if (!cleanId) return null;
+    try {
+      const snap = await getDoc(doc(db, 'depositProofs', cleanId));
+      if (!snap.exists()) return null;
+      const data = snap.data();
+      return typeof data.imageData === 'string' ? data.imageData : null;
+    } catch {
+      return null;
+    }
+  },
+
   async submitWithdrawal(payload: {
     amount: number;
     destinationWallet: string;
+    network?: 'BEP20' | 'TRC20' | 'ERC20';
     note: string;
   }) {
     const user = requireUser();
     const prof = snapState.profile || {};
+    if (prof.isSuspended) {
+      throw new Error(`Your account is suspended. ${prof.suspendedReason || 'Please contact support.'}`);
+    }
+    if (!snapState.settings.withdrawEnabled) {
+      throw new Error('Withdrawals are temporarily paused for maintenance. Please try again later.');
+    }
     const wdId = safeId('WD');
     const dateLabel = formatDateLabel();
     const curBal = Number(prof.balance || 0);
@@ -779,12 +1131,29 @@ const bridge = {
         `Insufficient withdrawable profit ($${curWithdrawable.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}). Deposited funds must be used to purchase a plan — only earned profit can be withdrawn.`,
       );
     }
+    const rawFee = snapState.settings.withdrawFeePct;
+    const feePct = Number.isFinite(Number(rawFee)) ? Math.min(50, Math.max(0, Number(rawFee))) : 1;
+    const feeAmount = Number(((amt * feePct) / 100).toFixed(2));
+    const netAmount = Math.max(0, Number((amt - feeAmount).toFixed(2)));
     const nextBal = Math.max(0, Number((curBal - amt).toFixed(2)));
     const nextWithdrawable = Math.max(0, Number((curWithdrawable - amt).toFixed(2)));
-    const savedWallet = String(prof.walletAddress || '').trim();
+    const netRaw = String(payload.network || 'BEP20').toUpperCase();
+    const network: 'BEP20' | 'TRC20' | 'ERC20' =
+      netRaw === 'TRC20' ? 'TRC20' : netRaw === 'ERC20' ? 'ERC20' : 'BEP20';
+    const walletField =
+      network === 'TRC20' ? 'walletTrc20' : network === 'ERC20' ? 'walletErc20' : 'walletAddress';
+    const savedWallet = String(prof[walletField] || '').trim();
     const dest = (savedWallet || String(payload.destinationWallet || '')).trim().slice(0, 120);
-    if (dest.length < 10) throw new Error('Enter a valid BEP20 (0x...) receiving address.');
-    const note = String(payload.note || 'BEP20 withdrawal request').trim().slice(0, 200);
+    if (network === 'TRC20') {
+      if (!/^T[1-9A-HJ-NP-Za-km-z]{24,58}$/.test(dest)) {
+        throw new Error('Enter a valid TRC20 (T...) TRON receiving address.');
+      }
+    } else {
+      if (!/^0x[a-fA-F0-9]{16,118}$/.test(dest)) {
+        throw new Error(`Enter a valid ${network} (0x...) receiving address.`);
+      }
+    }
+    const note = String(payload.note || `${network} withdrawal request`).trim().slice(0, 200);
     const batch = writeBatch(db);
     try {
       const userUpdate: Record<string, unknown> = {
@@ -793,7 +1162,7 @@ const bridge = {
         updatedAt: serverTimestamp(),
       };
       if (!savedWallet && dest) {
-        userUpdate.walletAddress = dest;
+        userUpdate[walletField] = dest;
       }
       batch.update(doc(db, 'users', user.uid), userUpdate);
       batch.set(doc(db, 'withdrawals', wdId), {
@@ -803,7 +1172,10 @@ const bridge = {
         userName: String(prof.displayName || user.displayName || 'Member').slice(0, 80),
         userIdCode: String(prof.userIdCode || 'DELL-000000').slice(0, 30),
         amount: amt,
+        feeAmount,
+        netAmount,
         destinationWallet: dest,
+        network,
         note,
         status: 'pending',
         createdAtLabel: dateLabel,
@@ -813,13 +1185,13 @@ const bridge = {
       batch.set(doc(db, 'users', user.uid, 'transactions', wdId), {
         id: wdId,
         userId: user.uid,
-        type: 'Withdraw (BEP20)',
+        type: `Withdraw (${network})`,
         category: 'withdraw',
         amount: `-$${amt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
         date: dateLabel,
         status: 'Pending',
-        network: 'BEP20',
-        note: `To ${dest.slice(0, 10)}...${dest.slice(-6)} · ${note}`.slice(0, 240),
+        network,
+        note: `To ${dest.slice(0, 10)}...${dest.slice(-6)}${feeAmount > 0 ? ` · Mgmt Fee (${feePct}%) -$${feeAmount.toFixed(2)} · Net Payout $${netAmount.toFixed(2)}` : ''} · ${note}`.slice(0, 240),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -841,6 +1213,13 @@ const bridge = {
   }) {
     const user = requireUser();
     const prof = snapState.profile || {};
+    if (prof.isSuspended) {
+      throw new Error(`Your account is suspended. ${prof.suspendedReason || 'Please contact support.'}`);
+    }
+    const slot = checkPlanSlotCooldown(payload.planId);
+    if (!slot.allowed) {
+      throw new Error(`${payload.vip} slot #${slot.count + 1} opens in ${formatRemainingDuration(slot.remainingMs)}.`);
+    }
     const curBal = Number(prof.balance || 0);
     const curWithdrawable = Number(prof.withdrawableProfit || 0);
     if (curBal < payload.priceNum) throw new Error('Insufficient balance.');
@@ -889,6 +1268,25 @@ const bridge = {
         updatedAt: serverTimestamp(),
       });
       await batch.commit();
+      try {
+        const nodeRef = doc(db, 'teamNodes', user.uid);
+        const nodeSnap = await getDoc(nodeRef);
+        if (nodeSnap.exists()) {
+          const nd = nodeSnap.data();
+          await setDoc(nodeRef, {
+            uid: nd.uid,
+            username: nd.username,
+            userIdCode: nd.userIdCode,
+            referredBy: nd.referredBy,
+            hasActivePlan: true,
+            joinedLabel: nd.joinedLabel,
+            createdAt: nd.createdAt,
+            updatedAt: serverTimestamp(),
+          });
+        }
+      } catch {
+        // Non-blocking team status sync
+      }
       return instId;
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}/plans/${instId}`);
@@ -1005,7 +1403,11 @@ const bridge = {
     const targetUid = String(dep.userId);
     const amount = Number(dep.amount || 0);
     const batch = writeBatch(db);
+    const commissionsPaid: Array<{ level: number; uid: string; username: string; amount: number }> = [];
     try {
+      const targetUserSnap = await getDoc(doc(db, 'users', targetUid));
+      const targetData = targetUserSnap.exists() ? targetUserSnap.data() : {};
+
       batch.update(doc(db, 'deposits', depId), {
         status: 'approved',
         updatedAt: serverTimestamp(),
@@ -1017,9 +1419,7 @@ const bridge = {
       });
 
       if (linkedPlan) {
-        const userDocSnap = await getDoc(doc(db, 'users', targetUid));
-        const curData = userDocSnap.exists() ? userDocSnap.data() : {};
-        const curCounts = { ...((curData.planCounts as Record<string, number>) || {}) };
+        const curCounts = { ...((targetData.planCounts as Record<string, number>) || {}) };
         curCounts[linkedPlan.id] = Number(curCounts[linkedPlan.id] || 0) + 1;
         const instId = safeId('PLN');
         const cycleKey = getTodayIstKey();
@@ -1044,31 +1444,168 @@ const bridge = {
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
+        const profTxId = safeId('D1P');
+        batch.set(doc(db, 'users', targetUid, 'transactions', profTxId), {
+          id: profTxId,
+          userId: targetUid,
+          type: `${linkedPlan.vip} Day-1 Profit`,
+          category: 'profit',
+          amount: `+$${linkedPlan.dailyProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          date: formatDateLabel(),
+          status: 'Claimable',
+          network: 'Internal',
+          note: `Day-1 profit ready to claim for ${cycleKey}`.slice(0, 240),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
       } else {
         batch.update(doc(db, 'users', targetUid), {
           balance: increment(amount),
           updatedAt: serverTimestamp(),
         });
       }
+
+      // First approved deposit only: auto-credit L1 (15%), L2 (3%), L3 (1%) Team Commissions
+      if (amount > 0) {
+        const priorDepsSnap = await getDocs(query(collection(db, 'deposits'), where('userId', '==', targetUid), limit(50)));
+        const hasPriorApproved = priorDepsSnap.docs.some(
+          (d) => d.id !== depId && String(d.data()?.status || '').toLowerCase() === 'approved',
+        );
+        if (!hasPriorApproved) {
+          const normCode = (v: unknown) => String(v || '').trim().toLowerCase().replace(/^@+/, '');
+          const codeToUser = new Map<string, { uid: string; username: string; referredBy: string }>();
+          const registerCandidate = (u: Record<string, unknown>) => {
+            const uid = String(u.uid || u.id || '').trim();
+            if (!uid) return;
+            const entry = {
+              uid,
+              username: String(u.username || 'member'),
+              referredBy: normCode(u.referredBy),
+            };
+            const un = normCode(u.username);
+            const idc = normCode(u.userIdCode);
+            if (un && !codeToUser.has(un)) codeToUser.set(un, entry);
+            if (idc && !codeToUser.has(idc)) codeToUser.set(idc, entry);
+            if (String(u.email || '').trim().toLowerCase() === ADMIN_EMAIL) {
+              OWNER_REFERRAL_CODES.forEach((c) => {
+                const nc = normCode(c);
+                if (nc) codeToUser.set(nc, entry);
+              });
+            }
+          };
+          snapState.allUsers.forEach(registerCandidate);
+          snapState.teamNodes.forEach(registerCandidate);
+
+          const rates: Array<{ level: number; pct: number }> = [
+            { level: 1, pct: 15 },
+            { level: 2, pct: 3 },
+            { level: 3, pct: 1 },
+          ];
+          const targetUsername = String(targetData.username || dep.userName || 'member').slice(0, 30);
+          const visited = new Set<string>([targetUid]);
+          let cursorRef = normCode(targetData.referredBy);
+          const dateLabel = formatDateLabel();
+
+          for (const { level, pct } of rates) {
+            if (!cursorRef) break;
+            let uplineUid = codeToUser.get(cursorRef)?.uid || '';
+            let uplineUsername = codeToUser.get(cursorRef)?.username || 'member';
+            let uplineReferredBy = codeToUser.get(cursorRef)?.referredBy || '';
+
+            if (!uplineUid) {
+              try {
+                const refSnap = await getDoc(doc(db, 'referrals', cursorRef));
+                if (refSnap.exists()) {
+                  uplineUid = String(refSnap.data()?.ownerUid || '').trim();
+                }
+              } catch {
+                // Ignore invalid referral doc lookup
+              }
+            }
+            if (!uplineUid || visited.has(uplineUid)) break;
+            visited.add(uplineUid);
+
+            const uplineDoc = await getDoc(doc(db, 'users', uplineUid));
+            if (!uplineDoc.exists()) break;
+            const uplineData = uplineDoc.data() || {};
+            uplineUsername = String(uplineData.username || uplineUsername || 'member').slice(0, 30);
+            uplineReferredBy = normCode(uplineData.referredBy || uplineReferredBy);
+
+            const comm = Number(((amount * pct) / 100).toFixed(2));
+            if (comm >= 0.01) {
+              const txId = `TC-L${level}-${depId}`.slice(0, 128);
+              const existingTx = await getDoc(doc(db, 'users', uplineUid, 'transactions', txId));
+              if (!existingTx.exists()) {
+                batch.update(doc(db, 'users', uplineUid), {
+                  balance: increment(comm),
+                  withdrawableProfit: increment(comm),
+                  updatedAt: serverTimestamp(),
+                });
+                batch.set(doc(db, 'users', uplineUid, 'transactions', txId), {
+                  id: txId,
+                  userId: uplineUid,
+                  type: `Team L${level} Commission`,
+                  category: 'bonus',
+                  amount: `+$${comm.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+                  date: dateLabel,
+                  status: 'Completed',
+                  network: 'Internal',
+                  note: `${pct}% L${level} commission from @${targetUsername}'s first deposit ($${amount.toFixed(2)})`.slice(0, 240),
+                  createdAt: serverTimestamp(),
+                  updatedAt: serverTimestamp(),
+                });
+                commissionsPaid.push({ level, uid: uplineUid, username: uplineUsername, amount: comm });
+              }
+            }
+            cursorRef = uplineReferredBy;
+          }
+        }
+      }
+
       await batch.commit();
+      if (linkedPlan) {
+        try {
+          const nodeRef = doc(db, 'teamNodes', targetUid);
+          const nodeSnap = await getDoc(nodeRef);
+          if (nodeSnap.exists()) {
+            const nd = nodeSnap.data();
+            await setDoc(nodeRef, {
+              uid: nd.uid,
+              username: nd.username,
+              userIdCode: nd.userIdCode,
+              referredBy: nd.referredBy,
+              hasActivePlan: true,
+              joinedLabel: nd.joinedLabel,
+              createdAt: nd.createdAt,
+              updatedAt: serverTimestamp(),
+            });
+          }
+        } catch {
+          // Non-blocking team status sync
+        }
+      }
+      return { commissionsPaid };
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, `deposits/${depId}`);
+      throw err;
     }
   },
 
-  async adminRejectDeposit(dep: Record<string, unknown>) {
+  async adminRejectDeposit(dep: Record<string, unknown>, reason = '') {
     if (!snapState.isAdmin) throw new Error('Admin access required.');
     const depId = String(dep.id);
     const targetUid = String(dep.userId);
+    const cleanReason = String(reason || '').trim().slice(0, 200);
     const batch = writeBatch(db);
     try {
       batch.update(doc(db, 'deposits', depId), {
         status: 'rejected',
+        rejectReason: cleanReason || 'Rejected by admin',
         updatedAt: serverTimestamp(),
       });
       batch.update(doc(db, 'users', targetUid, 'transactions', depId), {
         status: 'Rejected',
-        note: 'Deposit request rejected by admin',
+        note: cleanReason ? `Rejected: ${cleanReason}`.slice(0, 240) : 'Deposit request rejected by admin',
         updatedAt: serverTimestamp(),
       });
       await batch.commit();
@@ -1077,19 +1614,21 @@ const bridge = {
     }
   },
 
-  async adminApproveWithdraw(wd: Record<string, unknown>) {
+  async adminApproveWithdraw(wd: Record<string, unknown>, payoutTxHash = '') {
     if (!snapState.isAdmin) throw new Error('Admin access required.');
     const wdId = String(wd.id);
     const targetUid = String(wd.userId);
+    const cleanTx = String(payoutTxHash || '').trim().slice(0, 120);
     const batch = writeBatch(db);
     try {
       batch.update(doc(db, 'withdrawals', wdId), {
         status: 'paid',
+        payoutTxHash: cleanTx,
         updatedAt: serverTimestamp(),
       });
       batch.update(doc(db, 'users', targetUid, 'transactions', wdId), {
         status: 'Paid',
-        note: 'Paid via BEP20 by admin',
+        note: cleanTx ? `Paid via BEP20 · TXID ${cleanTx.slice(0, 14)}…`.slice(0, 240) : 'Paid via BEP20 by admin',
         updatedAt: serverTimestamp(),
       });
       await batch.commit();
@@ -1098,21 +1637,23 @@ const bridge = {
     }
   },
 
-  async adminRejectWithdraw(wd: Record<string, unknown>) {
+  async adminRejectWithdraw(wd: Record<string, unknown>, reason = '') {
     if (!snapState.isAdmin) throw new Error('Admin access required.');
     const wdId = String(wd.id);
     const targetUid = String(wd.userId);
     const amount = Number(wd.amount || 0);
+    const cleanReason = String(reason || '').trim().slice(0, 200);
     const rfId = safeId('RF');
     const batch = writeBatch(db);
     try {
       batch.update(doc(db, 'withdrawals', wdId), {
         status: 'rejected',
+        rejectReason: cleanReason || 'Rejected & refunded by admin',
         updatedAt: serverTimestamp(),
       });
       batch.update(doc(db, 'users', targetUid, 'transactions', wdId), {
         status: 'Rejected',
-        note: 'Withdrawal rejected & refunded',
+        note: cleanReason ? `Rejected & refunded: ${cleanReason}`.slice(0, 240) : 'Withdrawal rejected & refunded',
         updatedAt: serverTimestamp(),
       });
       batch.update(doc(db, 'users', targetUid), {
@@ -1129,7 +1670,7 @@ const bridge = {
         date: formatDateLabel(),
         status: 'Refunded',
         network: 'BEP20',
-        note: `Refunded rejected request ${wdId}`,
+        note: `Refunded rejected request ${wdId}${cleanReason ? ` · ${cleanReason}` : ''}`.slice(0, 240),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -1139,17 +1680,123 @@ const bridge = {
     }
   },
 
+  async adminSetUserSuspended(targetUid: string, isSuspended: boolean, reason = '') {
+    if (!snapState.isAdmin) throw new Error('Admin access required.');
+    const cleanUid = String(targetUid || '').trim();
+    if (!cleanUid || cleanUid === currentUser?.uid) {
+      throw new Error('Cannot suspend the owner/admin account.');
+    }
+    try {
+      await updateDoc(doc(db, 'users', cleanUid), {
+        isSuspended: Boolean(isSuspended),
+        suspendedReason: isSuspended ? String(reason || 'Policy violation / review').trim().slice(0, 200) : '',
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `users/${cleanUid}`);
+    }
+  },
+
+  async adminAdjustUserBalance(targetUid: string, newBalance: number, adjustNote = '') {
+    if (!snapState.isAdmin) throw new Error('Admin access required.');
+    const cleanUid = String(targetUid || '').trim();
+    const cleanBal = Number(newBalance);
+    if (!cleanUid) throw new Error('Invalid user.');
+    if (!Number.isFinite(cleanBal) || cleanBal < 0 || cleanBal > 100000000) {
+      throw new Error('Balance must be between $0 and $100,000,000.');
+    }
+    const finalBal = Number(cleanBal.toFixed(2));
+    const txId = safeId('ADJ');
+    const batch = writeBatch(db);
+    try {
+      batch.update(doc(db, 'users', cleanUid), {
+        balance: finalBal,
+        withdrawableProfit: finalBal,
+        updatedAt: serverTimestamp(),
+      });
+      batch.set(doc(db, 'users', cleanUid, 'transactions', txId), {
+        id: txId,
+        userId: cleanUid,
+        type: 'Admin Adjustment',
+        category: 'bonus',
+        amount: `$${finalBal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        date: formatDateLabel(),
+        status: 'Completed',
+        network: 'Internal',
+        note: String(adjustNote || 'Balance updated by admin').trim().slice(0, 240),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      await batch.commit();
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `users/${cleanUid}`);
+    }
+  },
+
+  async adminGetUserDetails(targetUid: string) {
+    if (!snapState.isAdmin) throw new Error('Admin access required.');
+    const cleanUid = String(targetUid || '').trim();
+    if (!cleanUid || !/^[a-zA-Z0-9_-]{1,128}$/.test(cleanUid)) {
+      throw new Error('Invalid user ID.');
+    }
+    try {
+      const [userSnap, plansSnap, txSnap] = await Promise.all([
+        getDoc(doc(db, 'users', cleanUid)),
+        getDocs(query(collection(db, 'users', cleanUid, 'plans'), limit(50))),
+        getDocs(query(collection(db, 'users', cleanUid, 'transactions'), limit(80))),
+      ]);
+      const profile = userSnap.exists() ? ({ ...userSnap.data(), uid: userSnap.id } as Record<string, unknown>) : null;
+      const plans = sortByCreatedDesc(plansSnap.docs.map((d) => ({ ...d.data(), id: d.id })));
+      const transactions = sortByCreatedDesc(txSnap.docs.map((d) => ({ ...d.data(), id: d.id })));
+      return { profile, plans, transactions };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.GET, `users/${cleanUid}`);
+      throw err;
+    }
+  },
+
   async adminUpdateSettings(payload: {
     walletAddress: string;
     minWithdraw: number;
     maxWithdraw: number;
+    siteDomain?: string;
+    withdrawFeePct?: number;
+    withdrawEnabled?: boolean;
+    telegramUrl?: string;
+    whatsappUrl?: string;
+    announcementEnabled?: boolean;
+    announcementTitle?: string;
+    announcementBody?: string;
   }) {
     if (!snapState.isAdmin) throw new Error('Admin access required.');
+    const sanitizeUrl = (raw: string | undefined, label: string) => {
+      let u = String(raw || '').trim();
+      if (!u) return '';
+      if (!/^https?:\/\//i.test(u)) u = `https://${u}`;
+      u = u.replace(/^http:\/\//i, 'https://').split('#')[0].split('?')[0].replace(/\/+$/, '');
+      if (u.length > 200 || !/^https:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(:[0-9]{1,5})?(\/.*)?$/.test(u)) {
+        throw new Error(`Enter a valid HTTPS URL for ${label} or leave blank.`);
+      }
+      return u;
+    };
+    const cleanDomain = sanitizeUrl(payload.siteDomain, 'Official Domain').slice(0, 160);
+    const cleanTelegram = sanitizeUrl(payload.telegramUrl, 'Telegram Link');
+    const cleanWhatsapp = sanitizeUrl(payload.whatsappUrl, 'WhatsApp Link');
+    const rawFee = payload.withdrawFeePct ?? snapState.settings.withdrawFeePct ?? 1;
+    const feePct = Number.isFinite(Number(rawFee)) ? Math.min(50, Math.max(0, Number(rawFee))) : 1;
     try {
       await setDoc(doc(db, 'settings', 'app'), {
         walletAddress: payload.walletAddress.trim().slice(0, 120),
         minWithdraw: Number(payload.minWithdraw),
         maxWithdraw: Number(payload.maxWithdraw),
+        siteDomain: cleanDomain,
+        withdrawFeePct: Number(feePct.toFixed(2)),
+        withdrawEnabled: typeof payload.withdrawEnabled === 'boolean' ? payload.withdrawEnabled : snapState.settings.withdrawEnabled,
+        telegramUrl: cleanTelegram,
+        whatsappUrl: cleanWhatsapp,
+        announcementEnabled: typeof payload.announcementEnabled === 'boolean' ? payload.announcementEnabled : snapState.settings.announcementEnabled,
+        announcementTitle: String(payload.announcementTitle ?? snapState.settings.announcementTitle ?? DEFAULT_ANNOUNCEMENT_TITLE).trim().slice(0, 100),
+        announcementBody: String(payload.announcementBody ?? snapState.settings.announcementBody ?? DEFAULT_ANNOUNCEMENT_BODY).trim().slice(0, 400),
         updatedAt: serverTimestamp(),
       });
     } catch (err) {
