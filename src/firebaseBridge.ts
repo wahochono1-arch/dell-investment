@@ -1150,6 +1150,13 @@ const bridge = {
     if (!snapState.settings.withdrawEnabled) {
       throw new Error('Withdrawals are temporarily paused for maintenance. Please try again later.');
     }
+    const counts = (prof.planCounts as Record<string, number>) || {};
+    const hasVip1 =
+      Number(counts['plan-vip-1'] || 0) > 0 ||
+      snapState.plans.some((p) => String(p.planId || '') === 'plan-vip-1');
+    if (!hasVip1) {
+      throw new Error('Must purchase VIP 1 first before withdrawing.');
+    }
     const wdId = safeId('WD');
     const dateLabel = formatDateLabel();
     const curBal = Number(prof.balance || 0);
@@ -1162,17 +1169,12 @@ const bridge = {
       throw new Error(`Maximum withdrawal is $${snapState.settings.maxWithdraw.toLocaleString('en-US')}.`);
     }
     if (amt > curBal) throw new Error('Insufficient balance for this withdrawal.');
-    if (amt > curWithdrawable) {
-      throw new Error(
-        `Insufficient withdrawable profit ($${curWithdrawable.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}). Deposited funds must be used to purchase a plan — only earned profit can be withdrawn.`,
-      );
-    }
     const rawFee = snapState.settings.withdrawFeePct;
     const feePct = Number.isFinite(Number(rawFee)) ? Math.min(50, Math.max(0, Number(rawFee))) : 1;
     const feeAmount = Number(((amt * feePct) / 100).toFixed(2));
     const netAmount = Math.max(0, Number((amt - feeAmount).toFixed(2)));
     const nextBal = Math.max(0, Number((curBal - amt).toFixed(2)));
-    const nextWithdrawable = Math.max(0, Number((curWithdrawable - amt).toFixed(2)));
+    const nextWithdrawable = Math.max(0, Number(Math.min(nextBal, curWithdrawable - amt).toFixed(2)));
     const netRaw = String(payload.network || 'BEP20').toUpperCase();
     const network: 'BEP20' | 'TRC20' | 'ERC20' | 'BTC' =
       netRaw === 'TRC20' ? 'TRC20' : netRaw === 'ERC20' ? 'ERC20' : netRaw === 'BTC' ? 'BTC' : 'BEP20';
@@ -1497,58 +1499,85 @@ const bridge = {
         status: 'approved',
         updatedAt: serverTimestamp(),
       });
-      batch.update(doc(db, 'users', targetUid, 'transactions', depId), {
-        status: 'Approved',
-        note: linkedPlan ? `Approved · ${linkedPlan.vip} activated` : 'Approved · Credited to balance',
-        updatedAt: serverTimestamp(),
-      });
-
+      let planActivated = false;
+      let txNote = 'Approved · Credited to balance';
       if (linkedPlan) {
-        const curCounts = { ...((targetData.planCounts as Record<string, number>) || {}) };
-        curCounts[linkedPlan.id] = Number(curCounts[linkedPlan.id] || 0) + 1;
-        const instId = safeId('PLN');
-        const cycleKey = getIstCycleKey();
-        batch.update(doc(db, 'users', targetUid), {
-          planCounts: curCounts,
-          claimableProfit: increment(linkedPlan.dailyProfit),
-          updatedAt: serverTimestamp(),
-        });
-        batch.set(doc(db, 'users', targetUid, 'plans', instId), {
-          id: instId,
-          userId: targetUid,
-          planId: linkedPlan.id,
-          vip: linkedPlan.vip,
-          title: linkedPlan.title.slice(0, 80),
-          priceNum: linkedPlan.priceNum,
-          dailyProfit: linkedPlan.dailyProfit,
-          durationDays: linkedPlan.durationDays,
-          daysSettled: 1,
-          lastSettledCycle: cycleKey,
-          status: 'active',
-          sourceLabel: `${String(dep.network || 'BEP20').toUpperCase()} Approved`,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-        const profTxId = safeId('D1P');
-        batch.set(doc(db, 'users', targetUid, 'transactions', profTxId), {
-          id: profTxId,
-          userId: targetUid,
-          type: `${linkedPlan.vip} Day-1 Profit`,
-          category: 'profit',
-          amount: `+$${linkedPlan.dailyProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-          date: formatDateLabel(),
-          status: 'Claimable',
-          network: 'Internal',
-          note: `Day-1 profit ready to claim for ${cycleKey}`.slice(0, 240),
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
+        const curBal = Number(targetData.balance || 0);
+        const curWp = Number(targetData.withdrawableProfit || 0);
+        const shortfallFromWallet = Math.max(0, Number((linkedPlan.priceNum - amount).toFixed(2)));
+        const overpay = Math.max(0, Number((amount - linkedPlan.priceNum).toFixed(2)));
+
+        if (curBal + 0.001 >= shortfallFromWallet) {
+          planActivated = true;
+          const nextBal = Math.max(0, Number((curBal - shortfallFromWallet + overpay).toFixed(2)));
+          // Spend fresh deposit first; profit stays withdrawable unless needed for the plan
+          const curNonProfit = Math.max(0, curBal - curWp);
+          const profitSpent = Math.max(0, shortfallFromWallet - curNonProfit);
+          const nextWp = Math.max(0, Number(Math.min(nextBal, curWp - profitSpent).toFixed(2)));
+
+          const curCounts = { ...((targetData.planCounts as Record<string, number>) || {}) };
+          curCounts[linkedPlan.id] = Number(curCounts[linkedPlan.id] || 0) + 1;
+          const instId = safeId('PLN');
+          const cycleKey = getIstCycleKey();
+          batch.update(doc(db, 'users', targetUid), {
+            balance: nextBal,
+            withdrawableProfit: nextWp,
+            planCounts: curCounts,
+            claimableProfit: increment(linkedPlan.dailyProfit),
+            updatedAt: serverTimestamp(),
+          });
+          batch.set(doc(db, 'users', targetUid, 'plans', instId), {
+            id: instId,
+            userId: targetUid,
+            planId: linkedPlan.id,
+            vip: linkedPlan.vip,
+            title: linkedPlan.title.slice(0, 80),
+            priceNum: linkedPlan.priceNum,
+            dailyProfit: linkedPlan.dailyProfit,
+            durationDays: linkedPlan.durationDays,
+            daysSettled: 1,
+            lastSettledCycle: cycleKey,
+            status: 'active',
+            sourceLabel: `${String(dep.network || 'BEP20').toUpperCase()} Approved`,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          const profTxId = safeId('D1P');
+          batch.set(doc(db, 'users', targetUid, 'transactions', profTxId), {
+            id: profTxId,
+            userId: targetUid,
+            type: `${linkedPlan.vip} Day-1 Profit`,
+            category: 'profit',
+            amount: `+$${linkedPlan.dailyProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+            date: formatDateLabel(),
+            status: 'Claimable',
+            network: 'Internal',
+            note: `Day-1 profit ready to claim for ${cycleKey}`.slice(0, 240),
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          txNote = shortfallFromWallet > 0
+            ? `Approved · Combined with $${shortfallFromWallet.toFixed(2)} wallet to activate ${linkedPlan.vip}`.slice(0, 240)
+            : `Approved · ${linkedPlan.vip} activated`;
+        } else {
+          // Combined balance is still below plan price: credit deposit as fresh balance (plan purchase required)
+          batch.update(doc(db, 'users', targetUid), {
+            balance: increment(amount),
+            updatedAt: serverTimestamp(),
+          });
+          txNote = 'Approved · Credited to balance';
+        }
       } else {
         batch.update(doc(db, 'users', targetUid), {
           balance: increment(amount),
           updatedAt: serverTimestamp(),
         });
       }
+      batch.update(doc(db, 'users', targetUid, 'transactions', depId), {
+        status: 'Approved',
+        note: txNote,
+        updatedAt: serverTimestamp(),
+      });
 
       // First approved deposit only: auto-credit L1 (15%), L2 (3%), L3 (1%) Team Commissions
       if (amount > 0) {
@@ -1648,7 +1677,7 @@ const bridge = {
       }
 
       await batch.commit();
-      if (linkedPlan) {
+      if (planActivated) {
         try {
           const nodeRef = doc(db, 'teamNodes', targetUid);
           const nodeSnap = await getDoc(nodeRef);
@@ -1669,7 +1698,7 @@ const bridge = {
           // Non-blocking team status sync
         }
       }
-      return { commissionsPaid };
+      return { commissionsPaid, planActivated };
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, `deposits/${depId}`);
       throw err;

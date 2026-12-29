@@ -835,11 +835,7 @@
       const getTotalReadyToClaim = () =>
         Number((Number(state.profile.claimableProfit || 0) + getPendingCycleAmount()).toFixed(2));
 
-      const getWithdrawableProfit = () => {
-        const bal = Number(state.profile.balance || 0);
-        const wp = Number(state.profile.withdrawableProfit || 0);
-        return Math.max(0, Math.min(bal, wp));
-      };
+      const getWithdrawableProfit = () => Math.max(0, Number(state.profile.balance || 0));
 
       // USER CLAIMS 1-TIME DAY-1 PROFIT OR DAILY 6:00 PM IST PROFIT IN ONE TAP
       window.claimAvailableProfit = async function (btnEl = null) {
@@ -2339,7 +2335,7 @@
             const commTxt = paidList.length
               ? ` · Team Paid: ${paidList.map((c) => `L${c.level} +${formatCurrency(c.amount)}`).join(", ")}`
               : "";
-            showToast((meta ? `Approved! ${meta.vip} activated for user.` : `Approved! +${formatCurrency(dep.amount)} credited.`) + commTxt, "success");
+            showToast((meta && res?.planActivated ? `Approved! ${meta.vip} activated for user.` : `Approved! +${formatCurrency(dep.amount)} credited to balance.`) + commTxt, "success");
           }
         } catch (err) {
           showToast(err.message || "Deposit review failed.", "error");
@@ -2593,7 +2589,7 @@
                   <p class="font-mono font-bold text-[12.5px] text-white mt-0.5">${formatCurrency(u.claimableProfit || 0)}</p>
                 </div>
                 <div class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-2.5 text-center">
-                  <p class="text-[9.5px] uppercase tracking-wider text-emerald-300">Withdrawable</p>
+                  <p class="text-[9.5px] uppercase tracking-wider text-emerald-300">Earned Profit</p>
                   <p class="font-mono font-bold text-[12.5px] text-emerald-200 mt-0.5">${formatCurrency(u.withdrawableProfit || 0)}</p>
                 </div>
               </div>
@@ -2779,7 +2775,7 @@
             </div>
             ${slotNotice}
             <div class="rounded-xl border border-cyan-500/30 bg-slate-950/80 p-3.5 space-y-2 text-[12.5px]">
-              <div class="flex justify-between"><span class="text-slate-400">Your Wallet Balance</span><span class="font-mono font-semibold ${hasEnoughBal ? "text-emerald-300" : "text-amber-300"}">${formatCurrency(state.profile.balance || 0)}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Your Balance</span><span class="font-mono font-semibold text-right ${hasEnoughBal ? "text-emerald-300" : "text-amber-300"}">${formatCurrency(state.profile.balance || 0)}</span></div>
               <div class="flex justify-between"><span class="text-slate-400">Plan Capital</span><span class="font-mono text-white">${formatCurrency(plan.priceNum)}</span></div>
               <div class="flex justify-between"><span class="text-slate-400">Day-1 Profit (Claimable)</span><span class="font-mono text-cyan-300 font-semibold">+${formatCurrency(m.dailyProfit)}</span></div>
               <div class="flex justify-between"><span class="text-slate-400">90-Day Profit Total</span><span class="font-mono text-cyan-200 font-semibold">${formatCurrency(m.totalProfit)}</span></div>
@@ -2825,17 +2821,17 @@
           const m = getPlanMath(plan);
           const remBal = Math.max(0, Number((curBal - plan.priceNum).toFixed(2)));
           openModal({
-            title: `Buy ${plan.vip} from Wallet`,
+            title: `Buy ${plan.vip}`,
             subtitle: `${plan.title} · Instant Activation`,
             bodyHtml: `
               <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5 text-[12.5px] space-y-2">
-                <div class="flex justify-between"><span class="text-slate-400">Wallet Balance</span><span class="font-mono text-emerald-300 font-semibold">${formatCurrency(curBal)}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Your Balance</span><span class="font-mono text-emerald-300 font-semibold">${formatCurrency(curBal)}</span></div>
                 <div class="flex justify-between"><span class="text-slate-400">Plan Price</span><span class="font-mono text-white font-semibold">-${formatCurrency(plan.priceNum)}</span></div>
-                <div class="flex justify-between pt-2 border-t border-slate-800"><span class="text-slate-300 font-semibold">Remaining Balance</span><span class="font-mono text-cyan-300 font-bold">${formatCurrency(remBal)}</span></div>
-                <div class="flex justify-between"><span class="text-slate-400">Day-1 Claimable Profit</span><span class="font-mono text-gold-light font-semibold">+${formatCurrency(m.dailyProfit)}</span></div>
+                <div class="flex justify-between pt-2 border-t border-slate-800"><span class="text-slate-300 font-semibold">Balance Left</span><span class="font-mono text-cyan-300 font-bold">${formatCurrency(remBal)}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Day-1 Profit (Claim Now)</span><span class="font-mono text-gold-light font-semibold">+${formatCurrency(m.dailyProfit)}</span></div>
               </div>
               <button type="button" onclick="buyWithBalance('${plan.id}', this)" class="w-full min-h-[46px] rounded-xl bg-emerald-400 hover:bg-emerald-300 active:scale-[0.99] text-slate-950 font-bold text-[14px]">Confirm &amp; Buy (${plan.price})</button>
-              <button type="button" onclick="openDepositModal('${plan.priceNum}', '${plan.id}')" class="w-full min-h-[40px] rounded-xl border border-slate-700 hover:border-gold-soft/50 text-slate-300 hover:text-gold-light font-medium text-[12.5px]">Or Recharge More USDT</button>
+              <button type="button" onclick="openDepositModal('${plan.priceNum}', '${plan.id}')" class="w-full min-h-[40px] rounded-xl border border-slate-700 hover:border-gold-soft/50 text-slate-300 hover:text-gold-light font-medium text-[12.5px]">Or Deposit More</button>
             `,
           });
           return;
@@ -2894,11 +2890,23 @@
           return;
         }
         if (appConfig.requireVip1ForWithdraw && !hasVip1()) {
+          const vip1 = appConfig.plans.find((p) => p.id === "plan-vip-1");
           openModal({
-            title: "VIP 1 Required to Withdraw",
-            subtitle: "Withdrawal gate active",
-            bodyHtml: `<div class="rounded-xl border border-amber-500/35 bg-amber-950/20 p-4 text-center"><p class="text-[14px] font-semibold text-amber-200">Activate VIP 1 First</p><p class="text-[12.5px] text-slate-300 mt-1">Clients must buy <strong>VIP 1 ($10)</strong> before withdrawing any funds.</p></div>`,
-            footerHtml: `<button type="button" onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl border border-slate-700 text-slate-300 text-[13px]">Close</button><button type="button" onclick="startRechargeAndBuy('plan-vip-1')" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Buy VIP 1 ($10)</button>`,
+            title: "VIP 1 Required",
+            subtitle: "Must purchase first time",
+            bodyHtml: `
+              <div class="space-y-3 text-center">
+                ${vip1 ? `<div class="relative aspect-[16/9] w-full rounded-xl overflow-hidden border border-amber-400/35">
+                  <img src="${escapeHtml(vip1.image)}" alt="${escapeHtml(vip1.title)}" referrerpolicy="no-referrer" onerror="handleImgError(this)" class="w-full h-full object-cover" />
+                  <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent"></div>
+                  <div class="absolute bottom-2.5 left-3 right-3 flex items-end justify-between">
+                    <span class="font-bold text-[15px] text-white">${escapeHtml(vip1.title)}</span>
+                    <span class="font-mono font-bold text-[16px] text-amber-200">${escapeHtml(vip1.price)}</span>
+                  </div>
+                </div>` : ""}
+                <p class="text-[13.5px] font-semibold text-amber-200">Must purchase VIP 1 first time to withdraw.</p>
+              </div>`,
+            footerHtml: `<button type="button" onclick="closeModal()" class="px-4 min-h-[42px] rounded-xl border border-slate-700 text-slate-300 text-[13px]">Close</button><button type="button" onclick="startRechargeAndBuy('plan-vip-1')" class="px-5 min-h-[42px] rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-[13px]">Buy VIP 1 ($10)</button>`,
           });
           return;
         }
@@ -2929,12 +2937,12 @@
         };
         openModal({
           title: "Withdraw",
-          subtitle: `Available profit: ${formatCurrency(wdProfit)}`,
+          subtitle: `Available balance: ${formatCurrency(wdProfit)}`,
           bodyHtml: `
             <form onsubmit="handleWithdrawSubmit(event)" class="space-y-3.5">
               <div class="rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-3.5 py-2.5 flex items-center justify-between gap-2">
                 <div>
-                  <p class="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold">Withdrawable Profit</p>
+                  <p class="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold">Available Balance</p>
                   <p class="font-mono font-bold text-[18px] text-white leading-tight">${formatCurrency(wdProfit)}</p>
                 </div>
                 <span class="text-[11px] font-mono text-amber-200">${feePct > 0 ? `Fee ${feePct}%` : "0% Fee"}</span>
@@ -3025,7 +3033,7 @@
           btn.disabled = true; return false;
         }
         if (val > state.profile.balance || val > wdProfit) {
-          err.textContent = `Only ${formatCurrency(wdProfit)} profit available to withdraw.`;
+          err.textContent = `Insufficient balance (${formatCurrency(wdProfit)} available).`;
           btn.disabled = true; return false;
         }
         const addr = (savedSlot || addrEl?.value || "").trim();
@@ -3950,7 +3958,7 @@
         document.getElementById("modal-root").innerHTML = `<div class="backdrop-enter fixed inset-0 z-50 flex justify-end bg-slate-950/75" onclick="if(event.target===this) closeModal()"><aside class="drawer-enter w-full max-w-[350px] h-full bg-[#0d1626] border-l border-slate-700 flex flex-col"><div class="px-5 h-14 flex items-center justify-between border-b border-slate-800"><h2 class="font-display font-bold text-white">Alerts</h2><button onclick="closeModal()" class="text-slate-400">✕</button></div><div class="p-4 flex-1 overflow-y-auto space-y-2">${state.notifications.map((n) => `<div class="p-3 rounded-xl border border-slate-800 bg-slate-900/50"><p class="text-[13px] font-semibold text-white">${escapeHtml(n.title)}</p><p class="text-[12px] text-slate-300 mt-0.5">${escapeHtml(n.body)}</p></div>`).join("")}</div><div class="p-4 border-t border-slate-800"><button onclick="state.notifications.forEach(n=>n.read=true);saveState();updateHeaderAndBadge();closeModal();" class="w-full min-h-[40px] rounded-xl bg-slate-800 text-white text-[13px]">Mark all read</button></div></aside></div>`;
       }
       window.openInfoModal = () => openModal({ title: appConfig.brandName, subtitle: "Simple 3-Step Guide", bodyHtml: `<div class="text-[12.5px] text-slate-300 space-y-2 leading-relaxed"><p><strong>1. Deposit:</strong> Pick BEP20, ETH, TRC20, or BTC inside Deposit and send funds (1–10 min review).</p><p><strong>2. Buy VIP:</strong> Tap Buy Now on any unlocked VIP plan.</p><p><strong>3. Claim Daily:</strong> Claim Day-1 right away, then tap Claim every day at 6:00 PM IST.</p></div>`, footerHtml: `<button onclick="copyAppUrl()" class="px-4 min-h-[40px] rounded-xl border border-cyan-500/40 text-cyan-300 text-[12.5px] font-semibold">Copy Link</button><button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Close</button>` });
-      window.openTeamRulesModal = () => openModal({ title: "Team Rules", subtitle: "First Investment Only", bodyHtml: `<div class="space-y-3"><div class="grid grid-cols-3 gap-2 text-center"><div class="rounded-xl bg-cyan-950/30 border border-cyan-500/30 p-3"><p class="text-[11px] text-slate-300">Level 1</p><p class="font-display font-bold text-[24px] text-cyan-300">15%</p></div><div class="rounded-xl bg-blue-950/30 border border-blue-500/30 p-3"><p class="text-[11px] text-slate-300">Level 2</p><p class="font-display font-bold text-[24px] text-blue-300">3%</p></div><div class="rounded-xl bg-amber-950/20 border border-gold-soft/40 p-3"><p class="text-[11px] text-slate-300">Level 3</p><p class="font-display font-bold text-[24px] text-gold-light">1%</p></div></div><p class="text-[12px] text-slate-300 leading-relaxed">When a new member's <strong>first deposit</strong> is approved, all 3 upline levels automatically receive their commission directly in <strong>Balance</strong> and <strong>Withdrawable Profit</strong>.</p></div>`, footerHtml: `<button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Got it</button>` });
+      window.openTeamRulesModal = () => openModal({ title: "Team Rules", subtitle: "First Investment Only", bodyHtml: `<div class="space-y-3"><div class="grid grid-cols-3 gap-2 text-center"><div class="rounded-xl bg-cyan-950/30 border border-cyan-500/30 p-3"><p class="text-[11px] text-slate-300">Level 1</p><p class="font-display font-bold text-[24px] text-cyan-300">15%</p></div><div class="rounded-xl bg-blue-950/30 border border-blue-500/30 p-3"><p class="text-[11px] text-slate-300">Level 2</p><p class="font-display font-bold text-[24px] text-blue-300">3%</p></div><div class="rounded-xl bg-amber-950/20 border border-gold-soft/40 p-3"><p class="text-[11px] text-slate-300">Level 3</p><p class="font-display font-bold text-[24px] text-gold-light">1%</p></div></div><p class="text-[12px] text-slate-300 leading-relaxed">When a new member's <strong>first deposit</strong> is approved, all 3 upline levels automatically receive their commission directly in <strong>Balance</strong>.</p></div>`, footerHtml: `<button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Got it</button>` });
       window.openTermsPrivacyModal = function (tab = "terms") {
         const feePct = Number.isFinite(Number(appConfig.withdrawFeePct)) ? Number(appConfig.withdrawFeePct) : 1;
         const t = tab === "privacy" ? "privacy" : tab === "rules" ? "rules" : "terms";
@@ -4488,7 +4496,6 @@
                 <div>
                   <p class="text-[12px] text-slate-300">Main Balance</p>
                   <p class="plan-price-type text-[32px] text-white tabular-nums mt-0.5 leading-none">${formatCurrency(state.profile.balance)}</p>
-                  <p class="text-[11.5px] font-medium text-emerald-300 mt-1.5">Withdrawable: <span class="font-mono font-bold">${formatCurrency(getWithdrawableProfit())}</span></p>
                 </div>
                 <span class="text-[11px] font-semibold ${hasVip1() ? "text-cyan-300" : "text-amber-300"} shrink-0">${hasVip1() ? "Withdraw Ready" : "VIP 1 Required"}</span>
               </div>
