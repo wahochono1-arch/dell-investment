@@ -161,7 +161,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'userId', 'userEmail', 'userName', 'userIdCode',
-          'amount', 'planId', 'purpose', 'walletUsed', 'reviewEndsAt',
+          'amount', 'planId', 'purpose', 'walletUsed', 'network', 'reviewEndsAt',
           'senderName', 'txHash', 'hasProof', 'rejectReason', 'status',
           'createdAtLabel', 'createdAt', 'updatedAt'
         ])
@@ -174,6 +174,7 @@ service cloud.firestore {
         && data.planId is string && data.planId.size() <= 40
         && data.purpose is string && data.purpose.size() <= 120
         && data.walletUsed is string && data.walletUsed.size() <= 120
+        && (!('network' in data) || (data.network is string && (data.network == 'BEP20' || data.network == 'ERC20' || data.network == 'TRC20' || data.network == 'BTC')))
         && data.reviewEndsAt is number && data.reviewEndsAt > 0
         && (!('senderName' in data) || (data.senderName is string && data.senderName.size() <= 80))
         && (!('txHash' in data) || (data.txHash is string && data.txHash.size() <= 120))
@@ -227,12 +228,17 @@ service cloud.firestore {
     function isValidSettings(data) {
       return data.keys().hasAll(['walletAddress', 'minWithdraw', 'maxWithdraw', 'updatedAt'])
         && data.keys().hasOnly([
-          'walletAddress', 'minWithdraw', 'maxWithdraw', 'siteDomain',
-          'withdrawFeePct', 'withdrawEnabled', 'telegramUrl', 'whatsappUrl',
+          'walletAddress', 'walletErc20', 'walletTrc20', 'walletBtc',
+          'minWithdraw', 'maxWithdraw', 'siteDomain',
+          'withdrawFeePct', 'withdrawEnabled',
+          'telegramUrl', 'whatsappUrl', 'youtubeUrl', 'xUrl', 'supportEmail',
           'announcementEnabled', 'announcementTitle', 'announcementBody',
           'updatedAt'
         ])
         && data.walletAddress is string && data.walletAddress.size() <= 120
+        && (!('walletErc20' in data) || (data.walletErc20 is string && data.walletErc20.size() <= 120))
+        && (!('walletTrc20' in data) || (data.walletTrc20 is string && data.walletTrc20.size() <= 120))
+        && (!('walletBtc' in data) || (data.walletBtc is string && data.walletBtc.size() <= 120))
         && data.minWithdraw is number && data.minWithdraw >= 1 && data.minWithdraw <= 100000
         && data.maxWithdraw is number && data.maxWithdraw >= data.minWithdraw && data.maxWithdraw <= 1000000
         && (!('siteDomain' in data) || (data.siteDomain is string && data.siteDomain.size() <= 160 && (data.siteDomain == '' || data.siteDomain.matches('^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/.*)?$'))))
@@ -240,6 +246,9 @@ service cloud.firestore {
         && (!('withdrawEnabled' in data) || data.withdrawEnabled is bool)
         && (!('telegramUrl' in data) || (data.telegramUrl is string && data.telegramUrl.size() <= 200 && (data.telegramUrl == '' || data.telegramUrl.matches('^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/.*)?$'))))
         && (!('whatsappUrl' in data) || (data.whatsappUrl is string && data.whatsappUrl.size() <= 200 && (data.whatsappUrl == '' || data.whatsappUrl.matches('^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/.*)?$'))))
+        && (!('youtubeUrl' in data) || (data.youtubeUrl is string && data.youtubeUrl.size() <= 200 && (data.youtubeUrl == '' || data.youtubeUrl.matches('^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/.*)?$'))))
+        && (!('xUrl' in data) || (data.xUrl is string && data.xUrl.size() <= 200 && (data.xUrl == '' || data.xUrl.matches('^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/.*)?$'))))
+        && (!('supportEmail' in data) || (data.supportEmail is string && data.supportEmail.size() <= 160 && (data.supportEmail == '' || data.supportEmail.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$'))))
         && (!('announcementEnabled' in data) || data.announcementEnabled is bool)
         && (!('announcementTitle' in data) || (data.announcementTitle is string && data.announcementTitle.size() <= 100))
         && (!('announcementBody' in data) || (data.announcementBody is string && data.announcementBody.size() <= 400))
@@ -382,6 +391,15 @@ service cloud.firestore {
             && (!('walletTrc20' in existing()) || existing().walletTrc20 == '' || ('walletTrc20' in incoming() && incoming().walletTrc20 == existing().walletTrc20))
             && (!('walletErc20' in existing()) || existing().walletErc20 == '' || ('walletErc20' in incoming() && incoming().walletErc20 == existing().walletErc20)))
           ||
+          // Tier 2 Action: Purchase VIP plan from wallet (unlocks 1-time Day-1 claimableProfit, capped at 40% of spent balance)
+          (isOwner(userId) && (!('isSuspended' in existing()) || existing().isSuspended == false)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'claimableProfit', 'withdrawableProfit', 'planCounts', 'updatedAt'])
+            && incoming().balance < existing().balance
+            && (!('withdrawableProfit' in incoming()) || incoming().withdrawableProfit <= ('withdrawableProfit' in existing() ? existing().withdrawableProfit : 0))
+            && incoming().claimableProfit >= existing().claimableProfit
+            && (incoming().claimableProfit - existing().claimableProfit) <= ((existing().balance - incoming().balance) * 0.401)
+            && (incoming().claimableProfit - existing().claimableProfit) <= 4000.01)
+          ||
           // Tier 2 Action: Claim Profit (conserves balance + claimableProfit; credits withdrawableProfit)
           (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'claimableProfit', 'withdrawableProfit', 'updatedAt'])
             && incoming().balance + incoming().claimableProfit == existing().balance + existing().claimableProfit
@@ -423,7 +441,10 @@ service cloud.firestore {
             isAdmin() ||
             (isOwner(userId)
               && existing().status != 'completed'
-              && incoming().diff(existing()).affectedKeys().hasOnly(['daysSettled', 'lastSettledCycle', 'status', 'updatedAt']))
+              && incoming().diff(existing()).affectedKeys().hasOnly(['daysSettled', 'lastSettledCycle', 'status', 'updatedAt'])
+              && incoming().daysSettled == existing().daysSettled + 1
+              && incoming().lastSettledCycle != existing().lastSettledCycle
+              && incoming().lastSettledCycle.matches('^\\d{4}-\\d{2}-\\d{2}$'))
           );
 
         allow delete: if false;

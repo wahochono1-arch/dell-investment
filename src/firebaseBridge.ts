@@ -124,6 +124,9 @@ export interface BridgeSnapshot {
   teamNodes: Record<string, unknown>[];
   settings: {
     walletAddress: string;
+    walletErc20: string;
+    walletTrc20: string;
+    walletBtc: string;
     minWithdraw: number;
     maxWithdraw: number;
     siteDomain: string;
@@ -131,6 +134,9 @@ export interface BridgeSnapshot {
     withdrawEnabled: boolean;
     telegramUrl: string;
     whatsappUrl: string;
+    youtubeUrl: string;
+    xUrl: string;
+    supportEmail: string;
     announcementEnabled: boolean;
     announcementTitle: string;
     announcementBody: string;
@@ -169,11 +175,16 @@ const formatDateLabel = () =>
     })
     .slice(0, 40);
 
-const getTodayIstKey = () => {
-  const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
-  const y = ist.getUTCFullYear();
-  const m = String(ist.getUTCMonth() + 1).padStart(2, '0');
-  const d = String(ist.getUTCDate()).padStart(2, '0');
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+const getIstCycleKey = (nowUtc = Date.now()) => {
+  const istNow = new Date(nowUtc + IST_OFFSET_MS);
+  const todaySixPmUtc =
+    Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate(), 18, 0, 0, 0) -
+    IST_OFFSET_MS;
+  const cycleDate = nowUtc >= todaySixPmUtc ? istNow : new Date(istNow.getTime() - 86400000);
+  const y = cycleDate.getUTCFullYear();
+  const m = String(cycleDate.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(cycleDate.getUTCDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 };
 
@@ -210,6 +221,9 @@ const snapState: BridgeSnapshot = {
   teamNodes: [],
   settings: {
     walletAddress: DEFAULT_WALLET,
+    walletErc20: '',
+    walletTrc20: '',
+    walletBtc: '',
     minWithdraw: 15,
     maxWithdraw: 99999,
     siteDomain: '',
@@ -217,6 +231,9 @@ const snapState: BridgeSnapshot = {
     withdrawEnabled: true,
     telegramUrl: '',
     whatsappUrl: '',
+    youtubeUrl: '',
+    xUrl: '',
+    supportEmail: 'support@dellinvestment.com',
     announcementEnabled: true,
     announcementTitle: DEFAULT_ANNOUNCEMENT_TITLE,
     announcementBody: DEFAULT_ANNOUNCEMENT_BODY,
@@ -558,7 +575,10 @@ function attachUserListeners(user: User) {
         if (s.exists()) {
           const d = s.data();
           snapState.settings = {
-            walletAddress: typeof d.walletAddress === 'string' && d.walletAddress.trim() ? d.walletAddress.trim() : DEFAULT_WALLET,
+            walletAddress: typeof d.walletAddress === 'string' ? d.walletAddress.trim() : DEFAULT_WALLET,
+            walletErc20: typeof d.walletErc20 === 'string' ? d.walletErc20.trim() : '',
+            walletTrc20: typeof d.walletTrc20 === 'string' ? d.walletTrc20.trim() : '',
+            walletBtc: typeof d.walletBtc === 'string' ? d.walletBtc.trim() : '',
             minWithdraw: Number(d.minWithdraw) >= 1 ? Number(d.minWithdraw) : 15,
             maxWithdraw: Number(d.maxWithdraw) >= 1 ? Number(d.maxWithdraw) : 99999,
             siteDomain: typeof d.siteDomain === 'string' ? d.siteDomain.trim() : '',
@@ -569,6 +589,9 @@ function attachUserListeners(user: User) {
             withdrawEnabled: typeof d.withdrawEnabled === 'boolean' ? d.withdrawEnabled : true,
             telegramUrl: typeof d.telegramUrl === 'string' ? d.telegramUrl.trim() : '',
             whatsappUrl: typeof d.whatsappUrl === 'string' ? d.whatsappUrl.trim() : '',
+            youtubeUrl: typeof d.youtubeUrl === 'string' ? d.youtubeUrl.trim() : '',
+            xUrl: typeof d.xUrl === 'string' ? d.xUrl.trim() : '',
+            supportEmail: typeof d.supportEmail === 'string' && d.supportEmail.trim() ? d.supportEmail.trim() : 'support@dellinvestment.com',
             announcementEnabled: typeof d.announcementEnabled === 'boolean' ? d.announcementEnabled : true,
             announcementTitle: typeof d.announcementTitle === 'string' && d.announcementTitle.trim() ? d.announcementTitle.trim() : DEFAULT_ANNOUNCEMENT_TITLE,
             announcementBody: typeof d.announcementBody === 'string' && d.announcementBody.trim() ? d.announcementBody.trim() : DEFAULT_ANNOUNCEMENT_BODY,
@@ -995,6 +1018,7 @@ const bridge = {
     planId: string;
     purpose: string;
     walletUsed: string;
+    network?: 'BEP20' | 'ERC20' | 'TRC20' | 'BTC';
     reviewEndsAt: number;
     senderName: string;
     txHash: string;
@@ -1018,13 +1042,16 @@ const bridge = {
         throw new Error(`Next slot (#${slot.count + 1}) opens in ${formatRemainingDuration(slot.remainingMs)}.`);
       }
     }
+    const netRaw = String(payload.network || 'BEP20').toUpperCase();
+    const network: 'BEP20' | 'ERC20' | 'TRC20' | 'BTC' =
+      netRaw === 'ERC20' ? 'ERC20' : netRaw === 'TRC20' ? 'TRC20' : netRaw === 'BTC' ? 'BTC' : 'BEP20';
     const senderName = String(payload.senderName || '').trim().slice(0, 80);
     const txHash = String(payload.txHash || '').trim().slice(0, 120);
     if (senderName.length < 2) {
       throw new Error('Please enter your Binance / sender account name so the owner can verify your payment.');
     }
     if (txHash.length < 12) {
-      throw new Error('Please enter a valid BEP20 Transaction Hash / TXID (at least 12 characters).');
+      throw new Error(`Please enter a valid ${network} Transaction Hash / TXID (at least 12 characters).`);
     }
     const rawProof = typeof payload.proofImage === 'string' ? payload.proofImage.trim() : '';
     const hasProof = Boolean(
@@ -1037,6 +1064,14 @@ const bridge = {
     }
     const depId = safeId('DEP');
     const dateLabel = formatDateLabel();
+    const fallbackWallet =
+      network === 'ERC20'
+        ? snapState.settings.walletErc20
+        : network === 'TRC20'
+          ? snapState.settings.walletTrc20
+          : network === 'BTC'
+            ? snapState.settings.walletBtc
+            : snapState.settings.walletAddress;
     const batch = writeBatch(db);
     try {
       batch.set(doc(db, 'deposits', depId), {
@@ -1048,7 +1083,8 @@ const bridge = {
         amount: Number(payload.amount),
         planId: String(payload.planId || '').slice(0, 40),
         purpose: String(payload.purpose || 'Wallet Balance Recharge').slice(0, 120),
-        walletUsed: String(payload.walletUsed || snapState.settings.walletAddress).slice(0, 120),
+        walletUsed: String(payload.walletUsed || fallbackWallet || snapState.settings.walletAddress).slice(0, 120),
+        network,
         reviewEndsAt: Number(payload.reviewEndsAt),
         senderName,
         txHash,
@@ -1069,12 +1105,12 @@ const bridge = {
       batch.set(doc(db, 'users', user.uid, 'transactions', depId), {
         id: depId,
         userId: user.uid,
-        type: 'Deposit (BEP20)',
+        type: `Deposit (${network})`,
         category: 'deposit',
         amount: `+$${Number(payload.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
         date: dateLabel,
         status: 'Pending',
-        network: 'BEP20',
+        network,
         note: `${senderName} · TXID ${txHash.slice(0, 10)}…${hasProof ? ' · Screenshot attached' : ''} · Awaiting review`.slice(0, 240),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -1229,11 +1265,18 @@ const bridge = {
     curCounts[payload.planId] = Number(curCounts[payload.planId] || 0) + 1;
     const instId = safeId('PLN');
     const txId = safeId('TXP');
+    const profTxId = safeId('D1P');
+    const cycleKey = getIstCycleKey();
+    const day1Profit = Number(Number(payload.dailyProfit || 0).toFixed(2));
+    const maxAllowedDay1 = Number((Number(payload.priceNum || 0) * 0.4).toFixed(2));
+    const safeDay1Profit = Math.max(0, Math.min(day1Profit, maxAllowedDay1, 4000));
+    const nextClaimable = Number((Number(prof.claimableProfit || 0) + safeDay1Profit).toFixed(2));
     const dateLabel = formatDateLabel();
     const batch = writeBatch(db);
     try {
       batch.update(doc(db, 'users', user.uid), {
         balance: nextBal,
+        claimableProfit: nextClaimable,
         withdrawableProfit: nextWithdrawable,
         planCounts: curCounts,
         updatedAt: serverTimestamp(),
@@ -1245,10 +1288,10 @@ const bridge = {
         vip: payload.vip,
         title: payload.title.slice(0, 80),
         priceNum: Number(payload.priceNum),
-        dailyProfit: Number(payload.dailyProfit),
+        dailyProfit: safeDay1Profit || Number(payload.dailyProfit),
         durationDays: Number(payload.durationDays),
-        daysSettled: 0,
-        lastSettledCycle: '',
+        daysSettled: 1,
+        lastSettledCycle: cycleKey,
         status: 'active',
         sourceLabel: 'Balance Purchase',
         createdAt: serverTimestamp(),
@@ -1262,12 +1305,33 @@ const bridge = {
         amount: `-$${payload.priceNum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
         date: dateLabel,
         status: 'Active',
-        network: 'BEP20',
-        note: `${payload.title} · Profit starts on next 6 PM IST cycle`,
+        network: 'Internal',
+        note: `${payload.title} · Day-1 claim (+$${safeDay1Profit.toFixed(2)}) ready; next profit at 6:00 PM IST`.slice(0, 240),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
+      if (safeDay1Profit > 0) {
+        batch.set(doc(db, 'users', user.uid, 'transactions', profTxId), {
+          id: profTxId,
+          userId: user.uid,
+          type: `${payload.vip} Day-1 Profit`,
+          category: 'profit',
+          amount: `+$${safeDay1Profit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          date: dateLabel,
+          status: 'Claimable',
+          network: 'Internal',
+          note: `1-time claim unlocked on activation · Next profit at 6:00 PM IST`.slice(0, 240),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
       await batch.commit();
+      if (snapState.profile) {
+        snapState.profile.balance = nextBal;
+        snapState.profile.claimableProfit = nextClaimable;
+        snapState.profile.withdrawableProfit = nextWithdrawable;
+        snapState.profile.planCounts = curCounts;
+      }
       try {
         const nodeRef = doc(db, 'teamNodes', user.uid);
         const nodeSnap = await getDoc(nodeRef);
@@ -1326,6 +1390,11 @@ const bridge = {
         updatedAt: serverTimestamp(),
       });
       await batch.commit();
+      if (snapState.profile) {
+        snapState.profile.balance = nextBal;
+        snapState.profile.claimableProfit = 0;
+        snapState.profile.withdrawableProfit = nextWithdrawable;
+      }
       return claimable;
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}`);
@@ -1335,7 +1404,7 @@ const bridge = {
   async settleDailyCycle() {
     const user = requireUser();
     const prof = snapState.profile || {};
-    const cycleKey = getTodayIstKey();
+    const cycleKey = getIstCycleKey();
     if (prof.lastCycleKey === cycleKey) return 0;
     let totalAdded = 0;
     const updates: { id: string; nextDays: number; done: boolean }[] = [];
@@ -1380,6 +1449,18 @@ const bridge = {
         updatedAt: serverTimestamp(),
       });
       await batch.commit();
+      if (snapState.profile) {
+        snapState.profile.claimableProfit = nextClaimable;
+        snapState.profile.lastCycleKey = cycleKey;
+      }
+      for (const u of updates) {
+        const match = snapState.plans.find((p) => String(p.id) === u.id);
+        if (match) {
+          match.daysSettled = u.nextDays;
+          match.lastSettledCycle = cycleKey;
+          match.status = u.done ? 'completed' : 'active';
+        }
+      }
       return totalAdded;
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}`);
@@ -1422,7 +1503,7 @@ const bridge = {
         const curCounts = { ...((targetData.planCounts as Record<string, number>) || {}) };
         curCounts[linkedPlan.id] = Number(curCounts[linkedPlan.id] || 0) + 1;
         const instId = safeId('PLN');
-        const cycleKey = getTodayIstKey();
+        const cycleKey = getIstCycleKey();
         batch.update(doc(db, 'users', targetUid), {
           planCounts: curCounts,
           claimableProfit: increment(linkedPlan.dailyProfit),
@@ -1440,7 +1521,7 @@ const bridge = {
           daysSettled: 1,
           lastSettledCycle: cycleKey,
           status: 'active',
-          sourceLabel: 'BEP20 Approved',
+          sourceLabel: `${String(dep.network || 'BEP20').toUpperCase()} Approved`,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
@@ -1757,6 +1838,9 @@ const bridge = {
 
   async adminUpdateSettings(payload: {
     walletAddress: string;
+    walletErc20?: string;
+    walletTrc20?: string;
+    walletBtc?: string;
     minWithdraw: number;
     maxWithdraw: number;
     siteDomain?: string;
@@ -1764,6 +1848,9 @@ const bridge = {
     withdrawEnabled?: boolean;
     telegramUrl?: string;
     whatsappUrl?: string;
+    youtubeUrl?: string;
+    xUrl?: string;
+    supportEmail?: string;
     announcementEnabled?: boolean;
     announcementTitle?: string;
     announcementBody?: string;
@@ -1779,14 +1866,39 @@ const bridge = {
       }
       return u;
     };
-    const cleanDomain = sanitizeUrl(payload.siteDomain, 'Official Domain').slice(0, 160);
-    const cleanTelegram = sanitizeUrl(payload.telegramUrl, 'Telegram Link');
-    const cleanWhatsapp = sanitizeUrl(payload.whatsappUrl, 'WhatsApp Link');
+    const cleanBep = String(payload.walletAddress ?? snapState.settings.walletAddress ?? '').trim().slice(0, 120);
+    const cleanErc = String(payload.walletErc20 ?? snapState.settings.walletErc20 ?? '').trim().slice(0, 120);
+    const cleanTrc = String(payload.walletTrc20 ?? snapState.settings.walletTrc20 ?? '').trim().slice(0, 120);
+    const cleanBtc = String(payload.walletBtc ?? snapState.settings.walletBtc ?? '').trim().slice(0, 120);
+    if (cleanBep && !/^0x[a-fA-F0-9]{20,64}$/.test(cleanBep)) {
+      throw new Error('BEP20 address must start with 0x.');
+    }
+    if (cleanErc && !/^0x[a-fA-F0-9]{20,64}$/.test(cleanErc)) {
+      throw new Error('ETH / ERC20 address must start with 0x.');
+    }
+    if (cleanTrc && !/^T[1-9A-HJ-NP-Za-km-z]{25,40}$/.test(cleanTrc)) {
+      throw new Error('TRC20 address must start with T.');
+    }
+    if (cleanBtc && !/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{20,62}$/.test(cleanBtc)) {
+      throw new Error('BTC address must start with bc1, 1, or 3.');
+    }
+    const cleanDomain = sanitizeUrl(payload.siteDomain ?? snapState.settings.siteDomain, 'Official Domain').slice(0, 160);
+    const cleanTelegram = sanitizeUrl(payload.telegramUrl ?? snapState.settings.telegramUrl, 'Telegram Link');
+    const cleanWhatsapp = sanitizeUrl(payload.whatsappUrl ?? snapState.settings.whatsappUrl, 'WhatsApp Link');
+    const cleanYoutube = sanitizeUrl(payload.youtubeUrl ?? snapState.settings.youtubeUrl, 'YouTube Link');
+    const cleanX = sanitizeUrl(payload.xUrl ?? snapState.settings.xUrl, 'X Link');
+    const cleanSupportEmail = String(payload.supportEmail ?? snapState.settings.supportEmail ?? '').trim().slice(0, 160);
+    if (cleanSupportEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanSupportEmail)) {
+      throw new Error('Enter a valid support email address (or leave blank).');
+    }
     const rawFee = payload.withdrawFeePct ?? snapState.settings.withdrawFeePct ?? 1;
     const feePct = Number.isFinite(Number(rawFee)) ? Math.min(50, Math.max(0, Number(rawFee))) : 1;
     try {
       await setDoc(doc(db, 'settings', 'app'), {
-        walletAddress: payload.walletAddress.trim().slice(0, 120),
+        walletAddress: cleanBep,
+        walletErc20: cleanErc,
+        walletTrc20: cleanTrc,
+        walletBtc: cleanBtc,
         minWithdraw: Number(payload.minWithdraw),
         maxWithdraw: Number(payload.maxWithdraw),
         siteDomain: cleanDomain,
@@ -1794,6 +1906,9 @@ const bridge = {
         withdrawEnabled: typeof payload.withdrawEnabled === 'boolean' ? payload.withdrawEnabled : snapState.settings.withdrawEnabled,
         telegramUrl: cleanTelegram,
         whatsappUrl: cleanWhatsapp,
+        youtubeUrl: cleanYoutube,
+        xUrl: cleanX,
+        supportEmail: cleanSupportEmail,
         announcementEnabled: typeof payload.announcementEnabled === 'boolean' ? payload.announcementEnabled : snapState.settings.announcementEnabled,
         announcementTitle: String(payload.announcementTitle ?? snapState.settings.announcementTitle ?? DEFAULT_ANNOUNCEMENT_TITLE).trim().slice(0, 100),
         announcementBody: String(payload.announcementBody ?? snapState.settings.announcementBody ?? DEFAULT_ANNOUNCEMENT_BODY).trim().slice(0, 400),

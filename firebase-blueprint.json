@@ -303,6 +303,10 @@
           "type": "string",
           "maxLength": 120
         },
+        "network": {
+          "type": "string",
+          "enum": ["BEP20", "ERC20", "TRC20", "BTC"]
+        },
         "reviewEndsAt": {
           "type": "number"
         },
@@ -472,6 +476,18 @@
           "type": "string",
           "maxLength": 120
         },
+        "walletErc20": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "walletTrc20": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "walletBtc": {
+          "type": "string",
+          "maxLength": 120
+        },
         "minWithdraw": {
           "type": "number"
         },
@@ -498,6 +514,21 @@
           "type": "string",
           "maxLength": 200,
           "pattern": "^$|^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/.*)?$"
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^$|^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/.*)?$"
+        },
+        "xUrl": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^$|^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/.*)?$"
+        },
+        "supportEmail": {
+          "type": "string",
+          "maxLength": 160,
+          "pattern": "^$|^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
         },
         "announcementEnabled": {
           "type": "boolean"

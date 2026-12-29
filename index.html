@@ -206,6 +206,9 @@
 
         // Configured BEP20 (BNB Smart Chain) USDT deposit address (shown only on Deposit click):
         walletAddress: "0xafb27e126499973c1f3cc916155908ab5d3a46e6",
+        walletErc20: "",
+        walletTrc20: "",
+        walletBtc: "",
         siteDomain: "",
         depositToken: "USDT (BEP20)",
         depositReviewMinMinutes: 1,
@@ -220,6 +223,8 @@
         requireVip1ForWithdraw: true,
         telegramUrl: "",
         whatsappUrl: "",
+        youtubeUrl: "",
+        xUrl: "",
         announcementEnabled: true,
         announcementTitle: "Happy New Year 2027!",
         announcementBody: "Wishing our entire Dell Investment community a prosperous New Year 2027! Keep your VIP hardware tiers active and claim daily 6:00 PM IST rewards for strong growth all year long.",
@@ -263,12 +268,12 @@
         ],
 
         banners: [
-          { id: "b1", image: "/src/assets/images/hw_xps_1798293445210.jpg", kicker: "Flagship Hardware Fleet", title: "VIP 1 → VIP 6 Asset Plans", subtitle: "Scale seamlessly from Inspiron Starter to PowerEdge Enterprise across 90-day cycles.", ctaLabel: "Explore Plans", ctaAction: "location.hash='#/plans'" },
-          { id: "b2", image: "/src/assets/images/hw_poweredge_1798293447762.jpg", kicker: "Enterprise Infrastructure", title: "PowerEdge R760 Cloud Nodes", subtitle: "High-density rack servers engineered for continuous 24/7 uptime and steady returns.", ctaLabel: "View VIP Tiers", ctaAction: "location.hash='#/plans'" },
-          { id: "b3", image: "/src/assets/images/hw_alienware_1798293446825.jpg", kicker: "GPU Acceleration", title: "Alienware Pro Performance", subtitle: "High-output workstation rigs delivering up to 34%–40% daily tier yields.", ctaLabel: "Calculate Yield", ctaAction: "selectCalcPlan('plan-vip-4');document.getElementById('calc-slot')?.scrollIntoView({behavior:'smooth'})" },
-          { id: "b4", image: "/src/assets/images/hw_precision_1798293448359.jpg", kicker: "BEP20 USDT Onboarding", title: "1–10 Min Deposit Verification", subtitle: "Transfer on BNB Smart Chain and track real-time approval status in your dashboard.", ctaLabel: "Deposit Now", ctaAction: "openDepositModal()" },
-          { id: "b5", image: "/src/assets/images/hw_latitude_1798293445558.jpg", kicker: "Daily 6:00 PM IST Cycle", title: "Claimable Daily Profit Pool", subtitle: "Every active tier accumulates daily earnings straight inside your private profile.", ctaLabel: "My Plans", ctaAction: "openMyPlansModal()" },
-          { id: "b6", image: "/src/assets/images/hw_inspiron_1798293445223.jpg", kicker: "3-Level Partner Program", title: "Earn 15% / 3% / 1% Rewards", subtitle: "Invite members with your unique code and unlock multi-level first-activation bonuses.", ctaLabel: "Open Team", ctaAction: "location.hash='#/team'" },
+          { id: "b1", image: "/src/assets/images/hw_xps_1798293445210.jpg", kicker: "VIP 1–6", title: "Dell Asset Plans", subtitle: "", ctaLabel: "Explore", ctaAction: "location.hash='#/plans'" },
+          { id: "b2", image: "/src/assets/images/hw_poweredge_1798293447762.jpg", kicker: "Enterprise", title: "PowerEdge R760", subtitle: "", ctaLabel: "VIP Tiers", ctaAction: "location.hash='#/plans'" },
+          { id: "b3", image: "/src/assets/images/hw_alienware_1798293446825.jpg", kicker: "VIP 4", title: "Alienware Pro", subtitle: "", ctaLabel: "View Plan", ctaAction: "openPlanDetailsModal('plan-vip-4')" },
+          { id: "b4", image: "/src/assets/images/hw_precision_1798293448359.jpg", kicker: "Fast Deposit", title: "Multi-Chain USD", subtitle: "", ctaLabel: "Deposit", ctaAction: "openDepositModal()" },
+          { id: "b5", image: "/src/assets/images/hw_latitude_1798293445558.jpg", kicker: "6 PM IST", title: "Daily Profit", subtitle: "", ctaLabel: "My Plans", ctaAction: "openMyPlansModal()" },
+          { id: "b6", image: "/src/assets/images/hw_inspiron_1798293445223.jpg", kicker: "Team Bonus", title: "15% · 3% · 1%", subtitle: "", ctaLabel: "Invite", ctaAction: "location.hash='#/team'" },
         ],
 
         announcements: [
@@ -360,17 +365,17 @@
 
         faqs: [
           { q: "Why do I have to claim my profit manually?", a: "Profits from Day-1 activation and each 6:00 PM IST daily cycle accumulate inside Claimable Profit first. Tap the Claim Profit button in Mine or Home to move earnings into your main balance." },
-          { q: "How does the 1–10 min Deposit Approval flow work?", a: "Copy the configured BEP20 USDT address, send funds from your wallet, and submit the deposit request. It enters Pending Approval with a 1–10 minute review countdown until verified by the owner." },
-          { q: "How do VIP tiers unlock?", a: "Tiers unlock sequentially starting with VIP 1 (Inspiron Starter). Once activated, the next tier becomes available with higher daily rates and slot limits." },
-          { q: "Can I change my username or password?", a: "Yes! Open Mine → Security Settings to update your username (which also updates your referral code/link) and change your account password." },
+          { q: "How does the 1–10 min Deposit Approval flow work?", a: "Pick a network (BEP20, ETH, TRC20, or BTC), copy the deposit address, send funds from your wallet, and submit your TXID. Approval usually takes 1–10 minutes." },
+          { q: "How do VIP tiers unlock?", a: "Tiers unlock in order starting with VIP 1 ($10). After buying, claim Day-1 profit right away, then daily at 6:00 PM IST." },
+          { q: "Can I change my username or password?", a: "Yes! Open Mine → Password & Security to change your password anytime." },
         ],
 
         referralRates: { level1: 15, level2: 3, level3: 1 },
 
         defaultNotifications: [
-          { id: "n1", title: "Claim Profit Enabled", time: "Just now", body: "Day-1 and 6:00 PM IST profits now wait inside Claimable Profit until you tap Claim.", read: false },
-          { id: "n2", title: "VIP 1 → VIP 6 Fleet Live", time: "1h ago", body: "Start with Inspiron Starter (VIP 1) to unlock higher enterprise hardware leasing tiers.", read: false },
-          { id: "n3", title: "BEP20 Deposit Ready", time: "2h ago", body: "Tap Deposit anytime to view the official BEP20 USDT address and copy it (1–10 min approval).", read: false },
+          { id: "n1", title: "Claim Profit Enabled", time: "Just now", body: "Day-1 and 6:00 PM IST profits appear right inside Daily Profit. Tap Claim once to add to your balance.", read: false },
+          { id: "n2", title: "VIP 1 → VIP 6 Fleet Live", time: "1h ago", body: "Start with Inspiron Starter (VIP 1 · $10) to unlock higher tiers.", read: false },
+          { id: "n3", title: "Easy Crypto Deposits", time: "2h ago", body: "Tap Deposit anytime to choose BEP20, ETH, TRC20, or BTC (1–10 min approval).", read: false },
         ],
       };
 
@@ -439,7 +444,7 @@
       }
 
       let state = loadState();
-      let fbSnap = { authReady: false, isSignedIn: false, isAdmin: false, emailVerified: false, uid: null, email: null, profile: null, plans: [], transactions: [], deposits: [], withdrawals: [], allUsers: [], teamNodes: [], settings: { walletAddress: appConfig.walletAddress, minWithdraw: appConfig.minWithdraw, maxWithdraw: appConfig.maxWithdraw } };
+      let fbSnap = { authReady: false, isSignedIn: false, isAdmin: false, emailVerified: false, uid: null, email: null, profile: null, plans: [], transactions: [], deposits: [], withdrawals: [], allUsers: [], teamNodes: [], settings: { walletAddress: appConfig.walletAddress, walletErc20: appConfig.walletErc20, walletTrc20: appConfig.walletTrc20, walletBtc: appConfig.walletBtc, minWithdraw: appConfig.minWithdraw, maxWithdraw: appConfig.maxWithdraw } };
       let currentRoute = "home";
       let authMode = "signup";
       let authErrorMsg = "";
@@ -514,7 +519,10 @@
       window.onFirebaseSync = function (snap) {
         fbSnap = snap;
         if (snap.settings) {
-          if (snap.settings.walletAddress) appConfig.walletAddress = snap.settings.walletAddress;
+          if (typeof snap.settings.walletAddress === "string") appConfig.walletAddress = snap.settings.walletAddress.trim();
+          if (typeof snap.settings.walletErc20 === "string") appConfig.walletErc20 = snap.settings.walletErc20.trim();
+          if (typeof snap.settings.walletTrc20 === "string") appConfig.walletTrc20 = snap.settings.walletTrc20.trim();
+          if (typeof snap.settings.walletBtc === "string") appConfig.walletBtc = snap.settings.walletBtc.trim();
           if (snap.settings.minWithdraw) appConfig.minWithdraw = Number(snap.settings.minWithdraw);
           if (snap.settings.maxWithdraw) appConfig.maxWithdraw = Number(snap.settings.maxWithdraw);
           if (typeof snap.settings.siteDomain === "string") appConfig.siteDomain = snap.settings.siteDomain.trim();
@@ -522,6 +530,9 @@
           if (typeof snap.settings.withdrawEnabled === "boolean") appConfig.withdrawEnabled = snap.settings.withdrawEnabled;
           if (typeof snap.settings.telegramUrl === "string") appConfig.telegramUrl = snap.settings.telegramUrl.trim();
           if (typeof snap.settings.whatsappUrl === "string") appConfig.whatsappUrl = snap.settings.whatsappUrl.trim();
+          if (typeof snap.settings.youtubeUrl === "string") appConfig.youtubeUrl = snap.settings.youtubeUrl.trim();
+          if (typeof snap.settings.xUrl === "string") appConfig.xUrl = snap.settings.xUrl.trim();
+          if (typeof snap.settings.supportEmail === "string" && snap.settings.supportEmail.trim()) appConfig.supportEmail = snap.settings.supportEmail.trim();
           if (typeof snap.settings.announcementEnabled === "boolean") appConfig.announcementEnabled = snap.settings.announcementEnabled;
           if (typeof snap.settings.announcementTitle === "string" && snap.settings.announcementTitle.trim()) {
             appConfig.announcementTitle = snap.settings.announcementTitle.trim();
@@ -567,6 +578,7 @@
             userName: d.userName || "", userIdCode: d.userIdCode || "",
             amount: Number(d.amount || 0), planId: d.planId || "",
             purpose: d.purpose || "", walletUsed: d.walletUsed || "",
+            network: String(d.network || "BEP20").toUpperCase(),
             senderName: d.senderName || "", txHash: d.txHash || "",
             hasProof: Boolean(d.hasProof),
             rejectReason: String(d.rejectReason || ""),
@@ -783,36 +795,15 @@
         const ms = Math.max(0, nextTarget - nowUtc);
         const formatted = `${String(Math.floor(ms / 3600000)).padStart(2, "0")}:${String(Math.floor((ms % 3600000) / 60000)).padStart(2, "0")}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, "0")}`;
         const istClockStr = `${String(istNow.getUTCHours()).padStart(2, "0")}:${String(istNow.getUTCMinutes()).padStart(2, "0")}:${String(istNow.getUTCSeconds()).padStart(2, "0")} IST`;
-        return { formatted, lastCycleKey, istClockStr };
+        return { formatted, lastCycleKey, cycleKey: lastCycleKey, istClockStr };
       }
 
-      // Missed 6 PM IST auto-queues profit into CLAIMABLE PROFIT (never auto-adds to balance!)
+      // Firebase is the single source of truth for daily 6 PM IST profit settlement
       function queueMissedIstProfits() {
-        const { lastCycleKey } = getCurrentIstCycleInfo();
-        let queued = 0;
-        state.activeInstances.forEach((inst) => {
-          if (inst.daysPaid < inst.totalDays && inst.lastCycleKey !== lastCycleKey) {
-            inst.daysPaid += 1;
-            inst.lastCycleKey = lastCycleKey;
-            queued += inst.dailyProfit;
-            state.transactions.unshift({
-              id: "TX-" + Math.floor(10000 + Math.random() * 89999),
-              type: "Profit Ready (Unclaimed)",
-              category: "bonus",
-              amount: "+" + formatCurrency(inst.dailyProfit),
-              date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
-              status: "Unclaimed",
-              network: "6 PM IST",
-              note: `${inst.vip} Day ${inst.daysPaid}/${inst.totalDays} — Claim in Profile`,
-            });
-          }
-        });
-        if (queued > 0) {
-          state.profile.claimableProfit = Number(((state.profile.claimableProfit || 0) + queued).toFixed(2));
-          saveState();
-          showToast(`+${formatCurrency(queued)} daily profit ready to claim!`, "info");
-        }
+        return;
       }
+      let claimInProgress = false;
+      let lastObservedCycleKey = "";
 
       window.simulateSixPmIstSettlement = async function () {
         if (!requireCloudSignIn()) return;
@@ -828,10 +819,21 @@
         }
       };
 
-      const hasUnsettledDailyCycle = () => {
-        const todayKey = getCurrentIstCycleInfo().cycleKey;
-        return state.activeInstances.some((inst) => inst.status !== "completed" && inst.daysPaid < inst.totalDays && inst.lastCycleKey !== todayKey);
+      const getUnsettledCyclePlans = () => {
+        const info = getCurrentIstCycleInfo();
+        if (fbSnap.profile?.lastCycleKey === info.cycleKey) return [];
+        return state.activeInstances.filter(
+          (inst) => inst.status !== "completed" && inst.daysPaid < inst.totalDays && inst.lastCycleKey !== info.cycleKey
+        );
       };
+
+      const hasUnsettledDailyCycle = () => getUnsettledCyclePlans().length > 0;
+
+      const getPendingCycleAmount = () =>
+        Number(getUnsettledCyclePlans().reduce((sum, inst) => sum + Number(inst.dailyProfit || 0), 0).toFixed(2));
+
+      const getTotalReadyToClaim = () =>
+        Number((Number(state.profile.claimableProfit || 0) + getPendingCycleAmount()).toFixed(2));
 
       const getWithdrawableProfit = () => {
         const bal = Number(state.profile.balance || 0);
@@ -839,36 +841,56 @@
         return Math.max(0, Math.min(bal, wp));
       };
 
-      // USER MUST MANUALLY CLAIM PROFIT INTO MAIN + WITHDRAWABLE PROFIT BALANCE
-      window.claimAvailableProfit = async function () {
+      // USER CLAIMS 1-TIME DAY-1 PROFIT OR DAILY 6:00 PM IST PROFIT IN ONE TAP
+      window.claimAvailableProfit = async function (btnEl = null) {
         if (!requireCloudSignIn()) return;
-        const canSettle = hasUnsettledDailyCycle() && (fbSnap.profile?.lastCycleKey !== getCurrentIstCycleInfo().cycleKey);
+        if (claimInProgress) return;
+        const canSettle = hasUnsettledDailyCycle();
         const curClaimable = Number(state.profile.claimableProfit || 0);
         if (curClaimable <= 0 && !canSettle) {
-          showToast("Already claimed for today. Next profit arrives at 6:00 PM IST.", "warning");
+          showToast(`Already claimed! Next profit opens at 6:00 PM IST (${getCurrentIstCycleInfo().formatted}).`, "warning");
           return;
         }
+        claimInProgress = true;
+        const origText = btnEl ? btnEl.textContent : "";
+        if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Claiming…"; }
         try {
           let settled = 0;
           if (canSettle) {
             settled = await window.fbBridge.settleDailyCycle();
           }
           const claimed = await window.fbBridge.claimProfit();
-          const total = claimed || settled;
+          const total = Number(claimed || settled || 0);
           if (total > 0) {
-            showToast(`Claimed ${formatCurrency(total)}! Added to your withdrawable balance.`, "success");
+            showToast(`Claimed ${formatCurrency(total)}! Next profit at 6:00 PM IST.`, "success");
+            renderCurrentRoute();
+            if (document.getElementById("modal-root")?.innerHTML?.includes("Active Plans")) {
+              openMyPlansModal();
+            }
           } else {
-            showToast("Already claimed for today. Come back at 6:00 PM IST.", "info");
+            showToast(`Already claimed! Next profit opens at 6:00 PM IST.`, "info");
+            if (btnEl) { btnEl.disabled = false; btnEl.textContent = origText; }
           }
         } catch (err) {
           showToast(err.message || "Claim failed.", "error");
+          if (btnEl) { btnEl.disabled = false; btnEl.textContent = origText; }
+        } finally {
+          claimInProgress = false;
         }
       };
 
       function startGlobalTimers() {
         if (tickTimer) clearInterval(tickTimer);
+        lastObservedCycleKey = getCurrentIstCycleInfo().cycleKey;
         const tick = () => {
           const info = getCurrentIstCycleInfo();
+          if (lastObservedCycleKey && info.cycleKey !== lastObservedCycleKey) {
+            lastObservedCycleKey = info.cycleKey;
+            if (state.auth.isLoggedIn && state.activeInstances.some((i) => i.status !== "completed" && i.daysPaid < i.totalDays)) {
+              showToast("6:00 PM IST! Daily profit is ready to claim.", "info");
+              renderCurrentRoute();
+            }
+          }
           document.querySelectorAll("[data-ist-countdown]").forEach((el) => (el.textContent = info.formatted));
           document.querySelectorAll("[data-ist-clock]").forEach((el) => (el.textContent = info.istClockStr));
           document.querySelectorAll("[data-dep-countdown]").forEach((el) => {
@@ -915,7 +937,27 @@
       }
       const isValidGmail = (e) => /^[a-zA-Z0-9._%+-]+@gmail\.com$/i.test((e || "").trim());
       const formatCurrency = (n) => "$" + (Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      const getActiveWallet = () => (appConfig.walletAddress || "").trim();
+      let depositNetwork = "BEP20";
+      const DEPOSIT_NET_META = {
+        BEP20: { id: "BEP20", label: "BEP20", sub: "BNB Smart Chain · USDT", explorer: "BscScan", explorerUrl: (tx) => `https://bscscan.com/tx/${encodeURIComponent(tx)}`, isValidTx: (tx) => /^0x[a-fA-F0-9]{10,}$/.test(tx), ph: "0x... paste BEP20 TXID from Binance" },
+        ERC20: { id: "ERC20", label: "ETH / ERC20", sub: "Ethereum · ETH / USDT", explorer: "Etherscan", explorerUrl: (tx) => `https://etherscan.io/tx/${encodeURIComponent(tx)}`, isValidTx: (tx) => /^0x[a-fA-F0-9]{10,}$/.test(tx), ph: "0x... paste Ethereum TXID" },
+        TRC20: { id: "TRC20", label: "TRC20", sub: "TRON Network · USDT", explorer: "TronScan", explorerUrl: (tx) => `https://tronscan.org/#/transaction/${encodeURIComponent(tx)}`, isValidTx: (tx) => /^[a-fA-F0-9]{20,}$/.test(tx), ph: "Paste TRON (TRC20) transaction hash" },
+        BTC: { id: "BTC", label: "BTC", sub: "Bitcoin Network", explorer: "Mempool", explorerUrl: (tx) => `https://mempool.space/tx/${encodeURIComponent(tx)}`, isValidTx: (tx) => /^[a-fA-F0-9]{20,}$/.test(tx), ph: "Paste Bitcoin TXID hash" },
+      };
+      const getDepositWalletByNetwork = (net = depositNetwork) => {
+        const k = String(net || "BEP20").toUpperCase();
+        if (k === "ERC20") return (appConfig.walletErc20 || "").trim();
+        if (k === "TRC20") return (appConfig.walletTrc20 || "").trim();
+        if (k === "BTC") return (appConfig.walletBtc || "").trim();
+        return (appConfig.walletAddress || "").trim();
+      };
+      const getActiveWallet = () => getDepositWalletByNetwork(depositNetwork);
+      window.setDepositNetwork = (net, prefillAmt = "", planId = "") => {
+        const k = String(net || "BEP20").toUpperCase();
+        depositNetwork = DEPOSIT_NET_META[k] ? k : "BEP20";
+        const curInputAmt = document.getElementById("dep-amt")?.value || prefillAmt || "";
+        openDepositModal(curInputAmt, planId);
+      };
       const truncateMiddle = (s, a = 8, b = 6) => (!s || s.length <= a + b + 3 ? s : s.slice(0, a) + "…" + s.slice(-b));
       const normRef = (v) => String(v || "").trim().toLowerCase().replace(/[^a-z0-9_\-]/g, "");
       const getReferralCode = (mode = refLinkMode) =>
@@ -1162,7 +1204,11 @@
           showToast(okMsg, "success");
         } catch (e) { showToast("Copy failed.", "error"); }
       }
-      window.copyActiveWallet = () => { const w = getActiveWallet(); if (w) copyText(w, "BEP20 USDT address copied!"); };
+      window.copyActiveWallet = (net = depositNetwork) => {
+        const k = String(net || "BEP20").toUpperCase();
+        const w = getDepositWalletByNetwork(k);
+        if (w) copyText(w, `${DEPOSIT_NET_META[k]?.label || k} deposit address copied!`);
+      };
       window.copyInviteCode = () => copyText(getReferralCode(), "Referral code copied!");
       window.copyReferralLink = () => copyText(getReferralLink(), "Referral link copied!");
       window.copyUserId = () => copyText(state.profile.userId, "User ID copied!");
@@ -1227,46 +1273,82 @@
         `;
       }
 
-      // Reusable Claimable Profit Banner (shows Grand Total of active plans)
+      // Premium Obsidian-Gold Daily Profit Claim Card (1-time Day-1 / daily 6 PM IST claim + live countdown)
       function buildClaimBannerHtml() {
-        const claimable = Number(state.profile.claimableProfit || 0);
-        const dailyTotal = state.activeInstances
-          .filter((i) => i.status !== "completed")
-          .reduce((acc, i) => acc + Number(i.dailyProfit || 0), 0);
-        const grandTotal = state.activeInstances
-          .filter((i) => i.status !== "completed")
-          .reduce((acc, i) => acc + Number(i.priceNum || 0) + Number(i.dailyProfit || 0) * Number(i.totalDays || 90), 0);
+        const info = getCurrentIstCycleInfo();
+        const totalReady = getTotalReadyToClaim();
+        const activePlans = state.activeInstances.filter((i) => i.status !== "completed");
+        const dailyTotal = activePlans.reduce((acc, i) => acc + Number(i.dailyProfit || 0), 0);
+        const grandTotal = activePlans.reduce(
+          (acc, i) => acc + Number(i.priceNum || 0) + Number(i.dailyProfit || 0) * Number(i.totalDays || 90),
+          0
+        );
+        const parts = String(info.formatted || "00:00:00").split(":").map(Number);
+        const secsLeft = (parts[0] || 0) * 3600 + (parts[1] || 0) * 60 + (parts[2] || 0);
+        const cyclePct = totalReady > 0 ? 100 : Math.min(99, Math.max(4, Math.round(((86400 - secsLeft) / 86400) * 100)));
+        const ready = totalReady > 0;
         return `
-          <section class="rounded-2xl p-3.5 border ${claimable > 0 ? "border-gold-soft/55 bg-gradient-to-r from-amber-500/15 via-cyan-500/10 to-slate-900/90" : "border-slate-700/70 bg-slate-900/65"} space-y-2.5">
-            <div class="flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <p class="text-[11.5px] font-medium text-slate-300">Claimable Profit</p>
-                <p class="font-display font-bold text-[22px] ${claimable > 0 ? "text-gold-light" : "text-slate-200"} tabular-nums leading-tight">${formatCurrency(claimable)}</p>
-                <p class="text-[10.5px] text-slate-400 mt-0.5">${claimable > 0 ? "Tap Claim to move to Withdrawable Profit" : "Daily 6:00 PM IST profits appear here"}</p>
+          <section class="relative overflow-hidden rounded-2xl border ${ready ? "border-amber-300/55 shadow-[0_16px_40px_-14px_rgba(245,158,11,0.34)]" : "border-amber-200/20 shadow-[0_16px_38px_-16px_rgba(6,182,212,0.22)]"} bg-gradient-to-br from-[#121e33] via-[#0b1322] to-[#1b1509] p-4 space-y-3.5">
+            <div class="pointer-events-none absolute -top-12 -right-10 h-32 w-32 rounded-full ${ready ? "bg-amber-400/20" : "bg-cyan-400/12"} blur-2xl"></div>
+            <div class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent ${ready ? "via-amber-200/75" : "via-cyan-200/45"} to-transparent"></div>
+
+            <div class="relative flex items-start justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl border ${ready ? "border-amber-300/45 bg-amber-400/15 text-amber-200" : "border-white/15 bg-white/5 text-amber-200/90"} flex items-center justify-center shrink-0">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L3 7l9 5 9-5-9-5z"/><path d="M3 17l9 5 9-5"/><path d="M3 12l9 5 9-5"/></svg>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-[10.5px] font-bold uppercase tracking-[0.14em] text-amber-200/90">Daily Profit</p>
+                  <p class="text-[11px] font-medium ${ready ? "text-amber-200" : "text-slate-300/80"} truncate">${ready ? "Ready to Claim" : "Settled for Today"}</p>
+                </div>
               </div>
-              <button type="button" onclick="claimAvailableProfit()" ${claimable <= 0 ? "disabled" : ""} class="px-4 min-h-[40px] rounded-xl font-bold text-[12.5px] whitespace-nowrap shrink-0 transition-all border ${claimable > 0 ? "bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300 shadow-lg" : "bg-slate-200/10 text-slate-400 border-slate-700/60 opacity-60 cursor-not-allowed"}">
-                ${claimable > 0 ? "Claim" : "Claimed"}
+              <div class="text-right shrink-0">
+                <p class="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-slate-400">Next · 6 PM IST</p>
+                <p data-ist-countdown class="font-mono font-bold text-[14px] ${ready ? "text-amber-200" : "text-cyan-300"} tabular-nums leading-tight mt-0.5">${info.formatted}</p>
+              </div>
+            </div>
+
+            <div class="relative flex items-center justify-between gap-3 pt-0.5">
+              <div class="min-w-0">
+                <p class="font-display font-extrabold text-[32px] leading-none tracking-tight tabular-nums ${ready ? "bg-gradient-to-b from-amber-100 via-yellow-200 to-amber-400 bg-clip-text text-transparent" : "text-white"}">${formatCurrency(totalReady)}</p>
+                <p class="text-[10.5px] text-slate-400 mt-1">${ready ? "Tap once to move to your balance" : "Unlocks automatically at 6:00 PM IST"}</p>
+              </div>
+              <button type="button" onclick="claimAvailableProfit(this)" ${!ready ? "disabled" : ""} class="px-4 min-h-[44px] rounded-xl font-bold text-[13px] whitespace-nowrap shrink-0 transition-all active:scale-[0.98] flex items-center gap-1.5 border ${ready ? "bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:brightness-105 text-slate-950 border-amber-200/80 shadow-[0_8px_22px_-6px_rgba(251,191,36,0.65)]" : "bg-emerald-500/10 border-emerald-400/30 text-emerald-300 cursor-not-allowed"}">
+                ${ready
+                  ? `<span>Claim</span>`
+                  : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Claimed</span>`}
               </button>
             </div>
-            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-700/50 text-[11px]">
-              <div><span class="text-slate-400">Daily Earning:</span> <span class="font-mono font-semibold text-cyan-300">+${formatCurrency(dailyTotal)}/d</span></div>
-              <div class="text-right"><span class="text-slate-400">Grand Total:</span> <span class="font-mono font-bold text-gold-light">${formatCurrency(grandTotal)}</span></div>
+
+            <div class="relative h-1 w-full rounded-full bg-white/10 overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r ${ready ? "from-amber-300 to-yellow-200" : "from-cyan-400 via-sky-300 to-amber-300"} transition-all duration-700" style="width:${cyclePct}%"></div>
             </div>
+
+            ${dailyTotal > 0 ? `
+            <div class="relative grid grid-cols-[1.35fr_0.85fr] gap-3 pt-2.5 border-t border-white/10">
+              <div class="min-w-0">
+                <p class="text-[9.5px] sm:text-[10px] uppercase tracking-[0.06em] leading-tight text-slate-400 font-semibold">Estimated Next Day Profit</p>
+                <p class="font-mono font-bold text-[14px] text-cyan-300 tabular-nums mt-0.5 truncate">+${formatCurrency(dailyTotal)}</p>
+              </div>
+              <div class="min-w-0 text-right border-l border-white/10 pl-3">
+                <p class="text-[9.5px] sm:text-[10px] uppercase tracking-[0.06em] leading-tight text-slate-400 font-semibold">90-Day Total</p>
+                <p class="font-mono font-bold text-[14px] text-amber-200 tabular-nums mt-0.5 truncate">${formatCurrency(grandTotal)}</p>
+              </div>
+            </div>` : ""}
           </section>
         `;
       }
 
       function buildIstCycleCardHtml(showClaimBtn = false) {
         const info = getCurrentIstCycleInfo();
-        const claimable = Number(state.profile.claimableProfit || 0);
-        const unsettled = hasUnsettledDailyCycle() && (fbSnap.profile?.lastCycleKey !== info.cycleKey);
-        const readyToClaim = claimable > 0 || unsettled;
+        const totalReady = getTotalReadyToClaim();
+        const readyToClaim = totalReady > 0;
         return `
           <section class="glass-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
                 <svg class="text-gold-light shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                <p class="text-[11.5px] font-semibold text-slate-200 truncate">Daily Profit · 6 PM IST</p>
+                <p class="text-[11.5px] font-semibold text-slate-200 truncate">Next Profit · 6 PM IST</p>
               </div>
               <div class="flex items-center gap-2 mt-0.5">
                 <span data-ist-countdown class="font-mono font-bold text-[13.5px] text-cyan-300 tabular-nums">${info.formatted}</span>
@@ -1275,7 +1357,7 @@
             </div>
             <div class="shrink-0">
               ${showClaimBtn
-                ? `<button type="button" onclick="claimAvailableProfit()" ${!readyToClaim ? "disabled" : ""} class="px-3.5 min-h-[34px] rounded-xl text-[12px] font-bold whitespace-nowrap transition-all border ${readyToClaim ? "bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300 shadow-md" : "bg-slate-200/10 text-slate-400 border-slate-700/50 opacity-60 cursor-not-allowed"}">${readyToClaim ? (claimable > 0 ? `Claim ${formatCurrency(claimable)}` : "Claim") : "Claimed"}</button>`
+                ? `<button type="button" onclick="claimAvailableProfit(this)" ${!readyToClaim ? "disabled" : ""} class="px-3.5 min-h-[34px] rounded-xl text-[12px] font-bold whitespace-nowrap transition-all border ${readyToClaim ? "bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300 shadow-md" : "bg-slate-200/10 text-slate-400 border-slate-700/50 opacity-60 cursor-not-allowed"}">${readyToClaim ? `Claim ${formatCurrency(totalReady)}` : "Claimed"}</button>`
                 : `<p class="text-[10.5px] font-medium text-slate-400">Auto Daily Reset</p>`}
             </div>
           </section>
@@ -1387,40 +1469,59 @@
           showToast(`Account suspended: ${state.profile.suspendedReason || "Contact support."}`, "error");
           return;
         }
-        const wallet = getActiveWallet();
+        const activeNetMeta = DEPOSIT_NET_META[depositNetwork] || DEPOSIT_NET_META.BEP20;
+        const wallet = getDepositWalletByNetwork(activeNetMeta.id);
         const plan = planId ? appConfig.plans.find((p) => p.id === planId) : null;
-        const amtVal = prefillAmt || (plan ? String(plan.priceNum) : "");
+        const curBal = Number(state.profile.balance || 0);
+        const shortfall = plan ? Math.max(0, Number((plan.priceNum - curBal).toFixed(2))) : 0;
+        const amtVal = prefillAmt || (plan ? String(shortfall > 0 ? shortfall : plan.priceNum) : "");
+        const netSelectorHtml = `
+          <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-950 border border-slate-800">
+            ${["BEP20", "ERC20", "TRC20", "BTC"].map((n) => {
+              const hasAddr = Boolean(getDepositWalletByNetwork(n));
+              const active = activeNetMeta.id === n;
+              return `<button type="button" onclick="setDepositNetwork('${n}', '${escapeHtml(String(amtVal))}', '${escapeHtml(String(planId))}')" class="min-h-[36px] rounded-lg px-1 text-[10.5px] font-bold transition ${active ? "bg-cyan-500 text-slate-950" : hasAddr ? "text-slate-200 hover:bg-slate-800/80" : "text-slate-500 hover:text-slate-300"}">${n === "ERC20" ? "ETH" : n}</button>`;
+            }).join("")}
+          </div>`;
+        const shortfallNoticeHtml =
+          plan && shortfall > 0
+            ? `<div class="rounded-xl border border-amber-500/45 bg-amber-950/25 px-3.5 py-2.5 text-[12px] leading-snug text-amber-100">
+                 Wallet balance: <strong class="font-mono text-white">${formatCurrency(curBal)}</strong> · Need <strong class="font-mono text-amber-300">${formatCurrency(shortfall)} more</strong> to buy <strong>${escapeHtml(plan.vip)} (${escapeHtml(plan.price)})</strong>.
+               </div>`
+            : "";
         const { pendingDep, rejectedCount, hasBanWarning } = getUserDepositStats();
         const pendingHtml = state.pendingDeposits.filter((d) => d.status === "pending").slice(0, 3).map((d) => `
           <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-amber-500/35 bg-amber-950/20 text-[12px]">
-            <div class="min-w-0"><p class="font-semibold text-amber-200">${formatCurrency(d.amount)} USDT · Pending</p><p class="text-[11px] text-slate-400 truncate">${escapeHtml(d.senderName || d.purpose)}</p></div>
+            <div class="min-w-0"><p class="font-semibold text-amber-200">${formatCurrency(d.amount)} · ${escapeHtml(d.network || "BEP20")} · Pending</p><p class="text-[11px] text-slate-400 truncate">${escapeHtml(d.senderName || d.purpose)}</p></div>
             <div class="text-right shrink-0"><p data-dep-countdown="${d.reviewEndsAt}" class="font-mono font-bold text-cyan-300">--:--</p><p class="text-[10px] text-slate-400">1–10 min</p></div>
           </div>`).join("");
 
         const banWarningHtml = hasBanWarning
           ? `<div class="rounded-xl border border-rose-500/60 bg-rose-950/45 p-3 text-[12px] leading-relaxed text-rose-100 space-y-1">
                <p class="font-bold text-rose-300">Account Warning (${rejectedCount} Rejected Deposits)</p>
-               <p>Your account may be <strong>permanently banned</strong> if you repeatedly submit fake or unpaid deposit requests. Please only submit genuine BEP20 USDT transfers. Thank you.</p>
+               <p>Your account may be <strong>permanently banned</strong> if you repeatedly submit fake or unpaid deposit requests. Please only submit genuine crypto transfers. Thank you.</p>
              </div>`
           : "";
 
         openModal({
-          title: plan ? `Recharge USDT for ${plan.vip}` : "Deposit USDT (BEP20)",
-          subtitle: "Verified manually via Binance name & BscScan TXID",
+          title: plan ? `Recharge for ${plan.vip}` : "Deposit Funds",
+          subtitle: `${activeNetMeta.label} (${activeNetMeta.sub}) · Manual TXID verification`,
           bodyHtml: `
+            ${shortfallNoticeHtml}
             ${banWarningHtml}
+            ${netSelectorHtml}
             ${
               wallet
                 ? `<div class="rounded-xl border border-cyan-500/35 bg-slate-950/80 p-3.5 space-y-3">
-                     <div class="flex flex-col items-center">${buildQrPlaceholderSvg(wallet)}<p class="text-[11px] text-slate-400 mt-1.5">Send <strong class="text-cyan-300">USDT (BEP20)</strong> to the address below</p></div>
+                     <div class="flex flex-col items-center">${buildQrPlaceholderSvg(wallet)}<p class="text-[11px] text-slate-400 mt-1.5">Send ONLY on <strong class="text-cyan-300">${escapeHtml(activeNetMeta.label)} (${escapeHtml(activeNetMeta.sub)})</strong></p></div>
                      <div>
-                       <div class="flex justify-between text-[11.5px] mb-1"><span class="text-slate-400">Official BEP20 Wallet Address</span><button type="button" onclick="copyActiveWallet()" class="text-cyan-300 font-semibold hover:underline">Copy Address</button></div>
-                       <p class="font-mono text-[12px] text-cyan-200 break-all bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2">${escapeHtml(wallet)}</p>
+                       <div class="flex justify-between text-[11.5px] mb-1"><span class="text-slate-400">Official ${escapeHtml(activeNetMeta.label)} Address</span><button type="button" onclick="copyActiveWallet('${activeNetMeta.id}')" class="text-cyan-300 font-semibold hover:underline">Copy Address</button></div>
+                       <p class="font-mono text-[12px] text-cyan-200 break-all bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 select-all">${escapeHtml(wallet)}</p>
                      </div>
                    </div>`
                 : `<div class="rounded-xl border border-dashed border-amber-500/45 bg-amber-950/15 p-4 text-center space-y-2">
-                     <p class="text-[14px] font-semibold text-amber-200">Wallet Address Not Set Yet</p>
-                     <p class="text-[12px] text-slate-300 leading-relaxed">Owner must add a BEP20 USDT address inside Admin Panel → Settings.</p>
+                     <p class="text-[14px] font-semibold text-amber-200">${escapeHtml(activeNetMeta.label)} Address Not Added Yet</p>
+                     <p class="text-[12px] text-slate-300 leading-relaxed">${isAdminUser() ? `Open <strong>Admin Panel → Settings</strong> to add your ${escapeHtml(activeNetMeta.label)} deposit address.` : `Please select another active network above or ask Support.`}</p>
                    </div>`
             }
 
@@ -1428,23 +1529,23 @@
               pendingDep
                 ? `<div class="rounded-xl border border-amber-500/45 bg-amber-950/25 p-3.5 space-y-1.5 text-[12px]">
                      <p class="font-bold text-amber-200">Previous Deposit Pending Review</p>
-                     <p class="text-slate-300 leading-relaxed">Your deposit of <strong>${formatCurrency(pendingDep.amount)} USDT</strong> is waiting for approval. You can submit a new deposit as soon as it is approved or rejected (unlimited deposits allowed after approval).</p>
+                     <p class="text-slate-300 leading-relaxed">Your deposit of <strong>${formatCurrency(pendingDep.amount)}</strong> is waiting for approval. You can submit a new deposit as soon as it is approved or rejected.</p>
                      <button type="button" onclick="openAdminApprovalModal('deposits')" class="mt-1 px-3.5 min-h-[34px] rounded-lg bg-amber-400 text-slate-950 font-semibold text-[11.5px]">Track Pending Deposit ›</button>
                    </div>`
                 : `<form onsubmit="submitPendingDeposit(event, '${planId}')" class="space-y-2.5">
-                     <label for="dep-amt" class="block text-[12px] font-medium text-slate-300">Amount Sent (USDT) <span class="text-rose-400">*</span></label>
+                     <label for="dep-amt" class="block text-[12px] font-medium text-slate-300">Amount Sent (USD Equivalent) <span class="text-rose-400">*</span></label>
                      <div class="grid grid-cols-4 gap-1.5">
                        ${[10, 25, 100, 500].map((v) => `<button type="button" onclick="document.getElementById('dep-amt').value='${v}'" class="min-h-[34px] rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-[12px] font-mono font-semibold">$${v}</button>`).join("")}
                      </div>
-                     <input id="dep-amt" type="number" step="0.01" min="1" required value="${escapeHtml(amtVal)}" placeholder="Enter exact USDT amount sent" class="w-full h-11 px-3.5 rounded-xl bg-slate-950/85 border border-slate-700 text-slate-100 font-mono text-[14px]" />
+                     <input id="dep-amt" type="number" step="0.01" min="1" required value="${escapeHtml(amtVal)}" placeholder="Enter exact USD value sent" class="w-full h-11 px-3.5 rounded-xl bg-slate-950/85 border border-slate-700 text-slate-100 font-mono text-[14px]" />
                      <div>
                        <label for="dep-sender" class="block text-[12px] font-medium text-slate-300 mb-1">Binance / Sender Account Name <span class="text-rose-400">*</span></label>
-                       <input id="dep-sender" type="text" required minlength="2" maxlength="80" placeholder="Exact name on your Binance / wallet account" class="w-full h-11 px-3.5 rounded-xl bg-slate-950/85 border border-slate-700 text-slate-100 text-[13px] placeholder:text-slate-500" />
+                       <input id="dep-sender" type="text" required minlength="2" maxlength="80" placeholder="Exact name on your exchange / wallet account" class="w-full h-11 px-3.5 rounded-xl bg-slate-950/85 border border-slate-700 text-slate-100 text-[13px] placeholder:text-slate-500" />
                      </div>
                      <div>
-                       <label for="dep-txhash" class="block text-[12px] font-medium text-slate-300 mb-1">BEP20 Transaction Hash / TXID <span class="text-rose-400">*</span></label>
-                       <input id="dep-txhash" type="text" required minlength="12" maxlength="120" placeholder="Paste TXID from Binance withdrawal history" class="w-full h-11 px-3.5 rounded-xl bg-slate-950/85 border border-slate-700 text-cyan-200 font-mono text-[12px] placeholder:text-slate-500" />
-                       <p class="text-[10.5px] text-slate-400 mt-1">Required so owner can verify on BscScan. Fake submissions lead to permanent ban.</p>
+                       <label for="dep-txhash" class="block text-[12px] font-medium text-slate-300 mb-1">${escapeHtml(activeNetMeta.label)} Transaction Hash / TXID <span class="text-rose-400">*</span></label>
+                       <input id="dep-txhash" type="text" required minlength="12" maxlength="120" placeholder="${escapeHtml(activeNetMeta.ph)}" class="w-full h-11 px-3.5 rounded-xl bg-slate-950/85 border border-slate-700 text-cyan-200 font-mono text-[12px] placeholder:text-slate-500" />
+                       <p class="text-[10.5px] text-slate-400 mt-1">Required so owner can verify on ${escapeHtml(activeNetMeta.explorer)}. Fake submissions lead to permanent ban.</p>
                      </div>
                      <div class="rounded-xl border border-dashed border-slate-700 bg-slate-950/60 p-3 space-y-2">
                        <label for="dep-proof" class="block text-[12px] font-medium text-slate-200">Payment Screenshot <span class="text-slate-400 font-normal">(Optional)</span></label>
@@ -1477,17 +1578,21 @@
         const amt = parseFloat(document.getElementById("dep-amt").value);
         const senderName = (document.getElementById("dep-sender")?.value || "").trim();
         const txHash = (document.getElementById("dep-txhash")?.value || "").trim();
-        if (!Number.isFinite(amt) || amt <= 0) { showToast("Enter a valid USDT amount.", "error"); return; }
+        const activeNet = DEPOSIT_NET_META[depositNetwork] ? depositNetwork : "BEP20";
+        const activeAddr = getDepositWalletByNetwork(activeNet);
+        if (!activeAddr) { showToast(`${DEPOSIT_NET_META[activeNet].label} address is not added yet. Pick another network.`, "error"); return; }
+        if (!Number.isFinite(amt) || amt <= 0) { showToast("Enter a valid USD amount.", "error"); return; }
         if (senderName.length < 2) { showToast("Enter your Binance / sender account name.", "error"); return; }
-        if (txHash.length < 12) { showToast("Enter a valid BEP20 TXID / transaction hash.", "error"); return; }
+        if (txHash.length < 12) { showToast(`Enter a valid ${activeNet} TXID / transaction hash.`, "error"); return; }
         const plan = planId ? appConfig.plans.find((p) => p.id === planId) : null;
         const reviewMins = Math.floor(appConfig.depositReviewMinMinutes + Math.random() * (appConfig.depositReviewMaxMinutes - appConfig.depositReviewMinMinutes + 1));
         try {
           await window.fbBridge.submitDeposit({
             amount: amt,
             planId: plan ? plan.id : "",
-            purpose: plan ? `Recharge for ${plan.vip} (${plan.title})` : "Account USDT Balance Recharge",
-            walletUsed: getActiveWallet(),
+            purpose: plan ? `Recharge for ${plan.vip} (${plan.title})` : `Account ${activeNet} Balance Recharge`,
+            walletUsed: activeAddr,
+            network: activeNet,
             reviewEndsAt: Date.now() + reviewMins * 60 * 1000,
             senderName,
             txHash,
@@ -1495,7 +1600,7 @@
           });
           pendingDepositProofData = "";
           pendingDepositProofName = "";
-          showToast(`Submitted ${formatCurrency(amt)}! Sent to owner for verification.`, "success");
+          showToast(`Submitted ${formatCurrency(amt)} (${activeNet})! Sent to owner for verification.`, "success");
           openAdminApprovalModal("deposits");
         } catch (err) {
           showToast(err.message || "Deposit submit failed.", "error");
@@ -1514,7 +1619,7 @@
       };
       window.copyDepositTx = (depId) => {
         const d = state.pendingDeposits.find((x) => x.id === depId);
-        if (d && d.txHash) copyText(d.txHash, "BEP20 TXID copied!");
+        if (d && d.txHash) copyText(d.txHash, `${d.network || "Deposit"} TXID copied!`);
       };
       window.copyWithdrawTx = (wdId) => {
         const w = state.pendingWithdrawals.find((x) => x.id === wdId);
@@ -1585,12 +1690,13 @@
         const depHtml = depControlsHtml + (filteredDeps.length
           ? filteredDeps.map((d) => {
               const safeTx = String(d.txHash || "").trim();
-              const isHexTx = /^0x[a-fA-F0-9]{10,}$/.test(safeTx);
+              const depNet = DEPOSIT_NET_META[String(d.network || "BEP20").toUpperCase()] || DEPOSIT_NET_META.BEP20;
+              const isValidDepTx = depNet.isValidTx(safeTx);
               return `
               <div class="p-3.5 rounded-xl border ${d.status === "pending" ? "border-amber-500/40 bg-amber-950/15" : d.status === "rejected" ? "border-rose-500/35 bg-rose-950/10" : "border-slate-800 bg-slate-900/55"} space-y-2.5">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
-                    <p class="font-mono text-[13px] font-bold text-white">${formatCurrency(d.amount)} USDT <span class="text-[11px] font-normal text-slate-400">· ${escapeHtml(d.id)}</span></p>
+                    <p class="font-mono text-[13px] font-bold text-white flex items-center gap-1.5 flex-wrap">${formatCurrency(d.amount)} <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[9.5px] text-gold-light font-semibold">${escapeHtml(depNet.id)}</span> <span class="text-[11px] font-normal text-slate-400">· ${escapeHtml(d.id)}</span></p>
                     ${admin && d.userEmail ? `<p class="text-[11px] text-cyan-300 truncate">${escapeHtml(d.userName || "User")} (${escapeHtml(d.userEmail)})</p>` : ""}
                     <p class="text-[12px] text-slate-300 mt-0.5">${escapeHtml(d.purpose)}</p>
                     <p class="text-[11px] text-slate-400 mt-0.5">Submitted ${escapeHtml(d.createdAt)} · <span class="${statusColorClass(d.status)} font-semibold uppercase">${escapeHtml(d.status)}</span></p>
@@ -1603,10 +1709,10 @@
                     ${safeTx ? `
                       <div class="space-y-1">
                         <div class="flex items-center justify-between gap-2">
-                          <span class="text-slate-400">BEP20 TXID:</span>
+                          <span class="text-slate-400">${escapeHtml(depNet.label)} TXID:</span>
                           <div class="flex items-center gap-2">
                             <button type="button" onclick="copyDepositTx('${escapeHtml(d.id)}')" class="text-cyan-300 font-semibold hover:underline">Copy</button>
-                            ${isHexTx ? `<a href="https://bscscan.com/tx/${encodeURIComponent(safeTx)}" target="_blank" rel="noopener noreferrer" class="text-amber-300 font-semibold hover:underline">BscScan ↗</a>` : ""}
+                            ${isValidDepTx ? `<a href="${depNet.explorerUrl(safeTx)}" target="_blank" rel="noopener noreferrer" class="text-amber-300 font-semibold hover:underline">${escapeHtml(depNet.explorer)} ↗</a>` : ""}
                           </div>
                         </div>
                         <p class="font-mono text-[10.5px] text-cyan-200 break-all">${escapeHtml(safeTx)}</p>
@@ -1723,9 +1829,31 @@
                  </form>
                </div>
                <form onsubmit="handleAdminSaveSettings(event)" class="space-y-3 p-3.5 rounded-xl border border-slate-800 bg-slate-900/55">
-                 <div>
-                   <label class="block text-[12px] font-medium text-cyan-200 mb-1">Official BEP20 Deposit Wallet Address</label>
-                   <input id="adm-wallet" type="text" required value="${escapeHtml(appConfig.walletAddress)}" class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[11.5px]" />
+                 <div class="rounded-xl border border-cyan-500/35 bg-cyan-950/15 p-3 space-y-2.5">
+                   <div class="flex items-center justify-between gap-2">
+                     <div>
+                       <p class="text-[12.5px] font-bold text-cyan-200">Deposit Wallet Addresses</p>
+                       <p class="text-[10.5px] text-slate-400">Editable anytime · Blank networks stay hidden from users</p>
+                     </div>
+                     <span class="text-[10px] font-mono text-emerald-300 font-semibold">${[appConfig.walletAddress, appConfig.walletErc20, appConfig.walletTrc20, appConfig.walletBtc].filter(Boolean).length}/4 Active</span>
+                   </div>
+                   <div>
+                     <div class="flex items-center justify-between mb-1"><label for="adm-wallet" class="text-[11px] font-semibold text-slate-200">BEP20 (BNB Smart Chain / USDT)</label><span class="text-[10px] font-mono ${appConfig.walletAddress ? "text-emerald-300" : "text-slate-500"}">${appConfig.walletAddress ? "Active" : "Blank"}</span></div>
+                     <input id="adm-wallet" type="text" value="${escapeHtml(appConfig.walletAddress || "")}" placeholder="0x... BEP20 address" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[11.5px]" />
+                   </div>
+                   <div>
+                     <div class="flex items-center justify-between mb-1"><label for="adm-wallet-erc20" class="text-[11px] font-semibold text-slate-200">ETH / ERC20 (Ethereum)</label><span class="text-[10px] font-mono ${appConfig.walletErc20 ? "text-emerald-300" : "text-slate-500"}">${appConfig.walletErc20 ? "Active" : "Optional"}</span></div>
+                     <input id="adm-wallet-erc20" type="text" value="${escapeHtml(appConfig.walletErc20 || "")}" placeholder="0x... ETH / ERC20 address (optional)" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[11.5px]" />
+                   </div>
+                   <div>
+                     <div class="flex items-center justify-between mb-1"><label for="adm-wallet-trc20" class="text-[11px] font-semibold text-slate-200">TRC20 (TRON / USDT)</label><span class="text-[10px] font-mono ${appConfig.walletTrc20 ? "text-emerald-300" : "text-slate-500"}">${appConfig.walletTrc20 ? "Active" : "Optional"}</span></div>
+                     <input id="adm-wallet-trc20" type="text" value="${escapeHtml(appConfig.walletTrc20 || "")}" placeholder="T... TRC20 address (optional)" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[11.5px]" />
+                   </div>
+                   <div>
+                     <div class="flex items-center justify-between mb-1"><label for="adm-wallet-btc" class="text-[11px] font-semibold text-slate-200">BTC (Bitcoin)</label><span class="text-[10px] font-mono ${appConfig.walletBtc ? "text-emerald-300" : "text-slate-500"}">${appConfig.walletBtc ? "Active" : "Optional"}</span></div>
+                     <input id="adm-wallet-btc" type="text" value="${escapeHtml(appConfig.walletBtc || "")}" placeholder="bc1... / 1... / 3... BTC address (optional)" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[11.5px]" />
+                   </div>
+                   <button type="button" onclick="handleAdminSaveDepositWallets(this)" class="w-full min-h-[38px] rounded-xl bg-cyan-500 hover:bg-cyan-400 active:scale-[0.98] text-slate-950 font-bold text-[12px]">Save Deposit Addresses</button>
                  </div>
                  <div class="grid grid-cols-2 gap-2.5">
                    <div><label for="adm-minwd" class="block text-[11px] font-medium text-slate-300 mb-1">Min WD ($)</label><input id="adm-minwd" type="number" min="1" required value="${appConfig.minWithdraw}" class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[13px]" /></div>
@@ -1752,10 +1880,30 @@
                    <div><p class="text-[12px] font-semibold text-white">Allow Withdrawals</p><p class="text-[10.5px] text-slate-400">Turn OFF during maintenance</p></div>
                    <input id="adm-wdenabled" type="checkbox" ${appConfig.withdrawEnabled !== false ? "checked" : ""} class="w-4 h-4 accent-cyan-400" />
                  </label>
-                 <div>
-                   <label class="block text-[12px] font-medium text-cyan-200 mb-1">Official Domain for Referral Links (Optional)</label>
-                   <input id="adm-domain" type="text" value="${escapeHtml(appConfig.siteDomain || "")}" placeholder="Auto (live domain) · or https://yourdomain.com" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[11.5px]" />
-                   <p class="text-[10.5px] text-slate-400 mt-1 break-all">Active base: <span class="text-cyan-300 font-mono">${escapeHtml(getBaseSiteUrl())}</span></p>
+                 <div class="rounded-xl border border-emerald-500/35 bg-emerald-950/15 p-3 space-y-2.5">
+                   <div class="flex items-center justify-between gap-2">
+                     <div>
+                       <p class="text-[12.5px] font-bold text-emerald-200">Support Email &amp; Community Links</p>
+                       <p class="text-[10.5px] text-slate-400">Edit anytime · Blank link shows as &ldquo;Soon&rdquo;</p>
+                     </div>
+                     <span class="text-[10px] font-mono text-emerald-300 font-semibold">${[appConfig.telegramUrl, appConfig.whatsappUrl, appConfig.youtubeUrl, appConfig.xUrl].filter(Boolean).length}/4 Links</span>
+                   </div>
+                   <div>
+                     <label for="adm-support-email" class="block text-[11px] font-semibold text-slate-200 mb-1">Support Email</label>
+                     <input id="adm-support-email" type="email" value="${escapeHtml(appConfig.supportEmail || "")}" placeholder="support@yourdomain.com" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[11.5px]" />
+                   </div>
+                   <div>
+                     <label for="adm-domain" class="block text-[11px] font-semibold text-cyan-200 mb-1">Official Website Domain (for invite links)</label>
+                     <input id="adm-domain" type="text" value="${escapeHtml(appConfig.siteDomain || "")}" placeholder="Auto · or https://yourdomain.com" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[11.5px]" />
+                     <p class="text-[10px] text-slate-400 mt-1 break-all">Active link base: <span class="text-cyan-300 font-mono">${escapeHtml(getBaseSiteUrl())}</span></p>
+                   </div>
+                   <div class="grid grid-cols-1 gap-2">
+                     <input id="adm-telegram" type="text" value="${escapeHtml(appConfig.telegramUrl || "")}" placeholder="Telegram link (https://t.me/...)" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[11.5px]" />
+                     <input id="adm-whatsapp" type="text" value="${escapeHtml(appConfig.whatsappUrl || "")}" placeholder="WhatsApp link (https://chat.whatsapp.com/...)" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[11.5px]" />
+                     <input id="adm-youtube" type="text" value="${escapeHtml(appConfig.youtubeUrl || "")}" placeholder="YouTube link (https://youtube.com/...)" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[11.5px]" />
+                     <input id="adm-xurl" type="text" value="${escapeHtml(appConfig.xUrl || "")}" placeholder="X / Twitter link (https://x.com/...)" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[11.5px]" />
+                   </div>
+                   <button type="button" onclick="handleAdminSaveContactLinks(this)" class="w-full min-h-[38px] rounded-xl bg-emerald-400 hover:bg-emerald-300 active:scale-[0.98] text-slate-950 font-bold text-[12px]">Save Email &amp; Links</button>
                  </div>
                  <div class="pt-2 border-t border-slate-800 space-y-2">
                    <label class="flex items-center justify-between gap-2">
@@ -1765,12 +1913,7 @@
                    <input id="adm-ann-title" type="text" maxlength="100" value="${escapeHtml(appConfig.announcementTitle || "")}" placeholder="Announcement title" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-[12px]" />
                    <textarea id="adm-ann-body" rows="2" maxlength="400" placeholder="Announcement message" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-[12px]">${escapeHtml(appConfig.announcementBody || "")}</textarea>
                  </div>
-                 <div class="pt-2 border-t border-slate-800 space-y-2">
-                   <p class="text-[12px] font-semibold text-slate-200">Social Links <span class="text-[10.5px] font-normal text-slate-400">(Leave blank to show disabled / Soon)</span></p>
-                   <input id="adm-telegram" type="text" value="${escapeHtml(appConfig.telegramUrl || "")}" placeholder="Telegram URL (optional · blank = non-clickable)" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[11.5px]" />
-                   <input id="adm-whatsapp" type="text" value="${escapeHtml(appConfig.whatsappUrl || "")}" placeholder="WhatsApp URL (optional · blank = non-clickable)" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[11.5px]" />
-                 </div>
-                 <button type="submit" class="w-full min-h-[42px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-[13px]">Save Live Settings</button>
+                 <button type="submit" class="w-full min-h-[42px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-[13px]">Save All Settings</button>
                </form>
              </div>`
           : "";
@@ -1842,8 +1985,8 @@
           ? `<div class="rounded-xl border border-gold/40 bg-amber-950/20 px-3 py-2 flex items-center justify-between gap-2 flex-wrap">
                <button type="button" onclick="openAdminApprovalModal('settings')" class="text-[11px] leading-snug text-left hover:underline">
                  <span class="font-bold text-gold-light">Live Settings:</span>
-                 <span class="text-slate-100 font-mono">Mgmt Fee <strong>${curFeePct}%</strong></span>
-                 <span class="text-slate-400"> · WD ${appConfig.withdrawEnabled !== false ? `<strong class="text-emerald-300">ON</strong>` : `<strong class="text-rose-300">OFF</strong>`}</span>
+                 <span class="text-slate-100 font-mono">Fee <strong>${curFeePct}%</strong></span>
+                 <span class="text-slate-400"> · WD ${appConfig.withdrawEnabled !== false ? `<strong class="text-emerald-300">ON</strong>` : `<strong class="text-rose-300">OFF</strong>`} · Wallets <strong class="text-cyan-300">${[appConfig.walletAddress, appConfig.walletErc20, appConfig.walletTrc20, appConfig.walletBtc].filter(Boolean).length}/4</strong></span>
                </button>
                <div class="flex items-center gap-1.5">
                  ${curFeePct !== 1 ? `<button type="button" onclick="handleAdminQuickFee(1, this)" class="px-2.5 min-h-[30px] rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-[10.5px]">Set 1% Fee</button>` : `<span class="text-[10.5px] font-semibold text-emerald-300">1% Active</span>`}
@@ -1883,6 +2026,9 @@
         try {
           await window.fbBridge.adminUpdateSettings({
             walletAddress: appConfig.walletAddress,
+            walletErc20: appConfig.walletErc20 || "",
+            walletTrc20: appConfig.walletTrc20 || "",
+            walletBtc: appConfig.walletBtc || "",
             minWithdraw: appConfig.minWithdraw,
             maxWithdraw: appConfig.maxWithdraw,
             siteDomain: appConfig.siteDomain || "",
@@ -1890,6 +2036,9 @@
             withdrawEnabled: appConfig.withdrawEnabled !== false,
             telegramUrl: appConfig.telegramUrl || "",
             whatsappUrl: appConfig.whatsappUrl || "",
+            youtubeUrl: appConfig.youtubeUrl || "",
+            xUrl: appConfig.xUrl || "",
+            supportEmail: appConfig.supportEmail || "",
             announcementEnabled: appConfig.announcementEnabled !== false,
             announcementTitle: appConfig.announcementTitle || "",
             announcementBody: appConfig.announcementBody || "",
@@ -1914,6 +2063,94 @@
         await window.handleAdminQuickFee(Number(rawVal), btnEl);
       };
 
+      window.handleAdminSaveDepositWallets = async function (btnEl = null) {
+        if (!isAdminUser()) return;
+        const walletAddress = (document.getElementById("adm-wallet")?.value || "").trim();
+        const walletErc20 = (document.getElementById("adm-wallet-erc20")?.value || "").trim();
+        const walletTrc20 = (document.getElementById("adm-wallet-trc20")?.value || "").trim();
+        const walletBtc = (document.getElementById("adm-wallet-btc")?.value || "").trim();
+        if (!walletAddress && !walletErc20 && !walletTrc20 && !walletBtc) {
+          showToast("Enter at least one deposit address (BEP20 / ETH / TRC20 / BTC).", "error");
+          return;
+        }
+        const origText = btnEl ? btnEl.textContent : "";
+        if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Saving…"; }
+        try {
+          await window.fbBridge.adminUpdateSettings({
+            walletAddress,
+            walletErc20,
+            walletTrc20,
+            walletBtc,
+            minWithdraw: appConfig.minWithdraw,
+            maxWithdraw: appConfig.maxWithdraw,
+            siteDomain: appConfig.siteDomain || "",
+            withdrawFeePct: Number.isFinite(Number(appConfig.withdrawFeePct)) ? Number(appConfig.withdrawFeePct) : 1,
+            withdrawEnabled: appConfig.withdrawEnabled !== false,
+            telegramUrl: appConfig.telegramUrl || "",
+            whatsappUrl: appConfig.whatsappUrl || "",
+            youtubeUrl: appConfig.youtubeUrl || "",
+            xUrl: appConfig.xUrl || "",
+            supportEmail: appConfig.supportEmail || "",
+            announcementEnabled: appConfig.announcementEnabled !== false,
+            announcementTitle: appConfig.announcementTitle || "",
+            announcementBody: appConfig.announcementBody || "",
+          });
+          appConfig.walletAddress = walletAddress;
+          appConfig.walletErc20 = walletErc20;
+          appConfig.walletTrc20 = walletTrc20;
+          appConfig.walletBtc = walletBtc;
+          showToast("Deposit addresses updated live for all users!", "success");
+          openAdminApprovalModal("settings");
+        } catch (err) {
+          showToast(err.message || "Could not update deposit addresses.", "error");
+          if (btnEl) { btnEl.disabled = false; btnEl.textContent = origText; }
+        }
+      };
+
+      window.handleAdminSaveContactLinks = async function (btnEl = null) {
+        if (!isAdminUser()) return;
+        const supportEmail = (document.getElementById("adm-support-email")?.value || "").trim();
+        const siteDomain = (document.getElementById("adm-domain")?.value || "").trim();
+        const telegramUrl = (document.getElementById("adm-telegram")?.value || "").trim();
+        const whatsappUrl = (document.getElementById("adm-whatsapp")?.value || "").trim();
+        const youtubeUrl = (document.getElementById("adm-youtube")?.value || "").trim();
+        const xUrl = (document.getElementById("adm-xurl")?.value || "").trim();
+        const origText = btnEl ? btnEl.textContent : "";
+        if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Saving…"; }
+        try {
+          await window.fbBridge.adminUpdateSettings({
+            walletAddress: appConfig.walletAddress,
+            walletErc20: appConfig.walletErc20 || "",
+            walletTrc20: appConfig.walletTrc20 || "",
+            walletBtc: appConfig.walletBtc || "",
+            minWithdraw: appConfig.minWithdraw,
+            maxWithdraw: appConfig.maxWithdraw,
+            siteDomain,
+            withdrawFeePct: Number.isFinite(Number(appConfig.withdrawFeePct)) ? Number(appConfig.withdrawFeePct) : 1,
+            withdrawEnabled: appConfig.withdrawEnabled !== false,
+            telegramUrl,
+            whatsappUrl,
+            youtubeUrl,
+            xUrl,
+            supportEmail,
+            announcementEnabled: appConfig.announcementEnabled !== false,
+            announcementTitle: appConfig.announcementTitle || "",
+            announcementBody: appConfig.announcementBody || "",
+          });
+          if (supportEmail) appConfig.supportEmail = supportEmail;
+          appConfig.siteDomain = siteDomain;
+          appConfig.telegramUrl = telegramUrl;
+          appConfig.whatsappUrl = whatsappUrl;
+          appConfig.youtubeUrl = youtubeUrl;
+          appConfig.xUrl = xUrl;
+          showToast("Support email & links updated live!", "success");
+          openAdminApprovalModal("settings");
+        } catch (err) {
+          showToast(err.message || "Could not update email & links.", "error");
+          if (btnEl) { btnEl.disabled = false; btnEl.textContent = origText; }
+        }
+      };
+
       window.handleAdminSetOwnBalance = async function (amount) {
         if (!isAdminUser()) return;
         try {
@@ -1935,7 +2172,10 @@
       window.handleAdminSaveSettings = async function (e) {
         e.preventDefault();
         if (!isAdminUser()) return;
-        const walletAddress = (document.getElementById("adm-wallet").value || "").trim();
+        const walletAddress = (document.getElementById("adm-wallet")?.value || "").trim();
+        const walletErc20 = (document.getElementById("adm-wallet-erc20")?.value || "").trim();
+        const walletTrc20 = (document.getElementById("adm-wallet-trc20")?.value || "").trim();
+        const walletBtc = (document.getElementById("adm-wallet-btc")?.value || "").trim();
         const minWithdraw = Number(document.getElementById("adm-minwd").value);
         const maxWithdraw = Number(document.getElementById("adm-maxwd").value);
         const rawFeeVal = (document.getElementById("adm-wdfee")?.value ?? "").trim();
@@ -1947,16 +2187,24 @@
         const announcementBody = (document.getElementById("adm-ann-body")?.value || "").trim();
         const telegramUrl = (document.getElementById("adm-telegram")?.value || "").trim();
         const whatsappUrl = (document.getElementById("adm-whatsapp")?.value || "").trim();
-        if (!walletAddress || minWithdraw < 1 || maxWithdraw < minWithdraw) {
-          showToast("Check wallet address and min/max limits.", "error"); return;
+        const youtubeUrl = (document.getElementById("adm-youtube")?.value || "").trim();
+        const xUrl = (document.getElementById("adm-xurl")?.value || "").trim();
+        const supportEmail = (document.getElementById("adm-support-email")?.value || "").trim();
+        if ((!walletAddress && !walletErc20 && !walletTrc20 && !walletBtc) || minWithdraw < 1 || maxWithdraw < minWithdraw) {
+          showToast("Check deposit address and min/max limits.", "error"); return;
         }
         try {
           await window.fbBridge.adminUpdateSettings({
-            walletAddress, minWithdraw, maxWithdraw, siteDomain,
-            withdrawFeePct, withdrawEnabled, telegramUrl, whatsappUrl,
+            walletAddress, walletErc20, walletTrc20, walletBtc,
+            minWithdraw, maxWithdraw, siteDomain,
+            withdrawFeePct, withdrawEnabled,
+            telegramUrl, whatsappUrl, youtubeUrl, xUrl, supportEmail,
             announcementEnabled, announcementTitle, announcementBody,
           });
-          showToast("Live settings updated for all users!", "success");
+          if (supportEmail) appConfig.supportEmail = supportEmail;
+          appConfig.youtubeUrl = youtubeUrl;
+          appConfig.xUrl = xUrl;
+          showToast("All settings updated live for all users!", "success");
         } catch (err) {
           showToast(err.message || "Failed to update settings.", "error");
         }
@@ -2414,10 +2662,13 @@
         const unlocked = isPlanUnlocked(plan);
         const req = getPrerequisitePlan(plan);
 
+        const hasEnoughBal = Number(state.profile.balance || 0) >= plan.priceNum;
         let cta = !unlocked
           ? `<button type="button" onclick="openLockedNoticeModal('${plan.id}')" class="px-4 min-h-[42px] rounded-xl bg-slate-700 text-amber-200 font-semibold text-[13px]">Buy ${req.vip} First</button>`
           : slot.isCooldownLocked
           ? `<button type="button" disabled class="px-4 min-h-[42px] rounded-xl bg-slate-800 border border-amber-500/35 text-amber-200 font-mono font-semibold text-[12px]">Slot #${slot.nextSlot} in <span data-plan-unlock-at="${slot.unlockAtMs}">${formatCooldownCountdown(slot.remainingMs)}</span></button>`
+          : hasEnoughBal
+          ? `<button type="button" onclick="startRechargeAndBuy('${plan.id}')" class="px-5 min-h-[42px] rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-[13px]">Buy Now ${plan.price}</button>`
           : `<button type="button" onclick="startRechargeAndBuy('${plan.id}')" class="px-5 min-h-[42px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-[13px]">Recharge &amp; Buy ${plan.price}</button>`;
 
         const slotNotice = slot.isCooldownLocked
@@ -2446,6 +2697,7 @@
             </div>
             ${slotNotice}
             <div class="rounded-xl border border-cyan-500/30 bg-slate-950/80 p-3.5 space-y-2 text-[12.5px]">
+              <div class="flex justify-between"><span class="text-slate-400">Your Wallet Balance</span><span class="font-mono font-semibold ${hasEnoughBal ? "text-emerald-300" : "text-amber-300"}">${formatCurrency(state.profile.balance || 0)}</span></div>
               <div class="flex justify-between"><span class="text-slate-400">Plan Capital</span><span class="font-mono text-white">${formatCurrency(plan.priceNum)}</span></div>
               <div class="flex justify-between"><span class="text-slate-400">Day-1 Profit (Claimable)</span><span class="font-mono text-cyan-300 font-semibold">+${formatCurrency(m.dailyProfit)}</span></div>
               <div class="flex justify-between"><span class="text-slate-400">90-Day Profit Total</span><span class="font-mono text-cyan-200 font-semibold">${formatCurrency(m.totalProfit)}</span></div>
@@ -2472,6 +2724,11 @@
       };
 
       window.startRechargeAndBuy = function (planId) {
+        if (!requireCloudSignIn()) return;
+        if (state.profile.isSuspended) {
+          showToast(`Account suspended: ${state.profile.suspendedReason || "Contact support."}`, "error");
+          return;
+        }
         const plan = appConfig.plans.find((p) => p.id === planId);
         if (!plan) return;
         if (!isPlanUnlocked(plan)) { openLockedNoticeModal(plan.id); return; }
@@ -2481,30 +2738,44 @@
           return;
         }
 
-        if (state.profile.balance >= plan.priceNum) {
+        const curBal = Number(state.profile.balance || 0);
+        if (curBal >= plan.priceNum) {
           const m = getPlanMath(plan);
+          const remBal = Math.max(0, Number((curBal - plan.priceNum).toFixed(2)));
           openModal({
-            title: `Activate ${plan.vip}`,
-            subtitle: `${plan.title} · Pay from Balance or Recharge USDT`,
+            title: `Buy ${plan.vip} from Wallet`,
+            subtitle: `${plan.title} · Instant Activation`,
             bodyHtml: `
-              <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5 text-[12.5px] space-y-1.5">
-                <div class="flex justify-between"><span class="text-slate-400">Your Balance</span><span class="font-mono text-white">${formatCurrency(state.profile.balance)}</span></div>
-                <div class="flex justify-between"><span class="text-slate-400">Plan Price</span><span class="font-mono text-cyan-300">${formatCurrency(plan.priceNum)}</span></div>
-                <div class="flex justify-between"><span class="text-slate-400">Day-1 Claimable Profit</span><span class="font-mono text-gold-light">+${formatCurrency(m.dailyProfit)}</span></div>
+              <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5 text-[12.5px] space-y-2">
+                <div class="flex justify-between"><span class="text-slate-400">Wallet Balance</span><span class="font-mono text-emerald-300 font-semibold">${formatCurrency(curBal)}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Plan Price</span><span class="font-mono text-white font-semibold">-${formatCurrency(plan.priceNum)}</span></div>
+                <div class="flex justify-between pt-2 border-t border-slate-800"><span class="text-slate-300 font-semibold">Remaining Balance</span><span class="font-mono text-cyan-300 font-bold">${formatCurrency(remBal)}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Day-1 Claimable Profit</span><span class="font-mono text-gold-light font-semibold">+${formatCurrency(m.dailyProfit)}</span></div>
               </div>
-              <button type="button" onclick="buyWithBalance('${plan.id}')" class="w-full min-h-[44px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-[13.5px]">Buy from Balance (${plan.price})</button>
-              <button type="button" onclick="openDepositModal('${plan.priceNum}', '${plan.id}')" class="w-full min-h-[42px] rounded-xl border border-gold-soft/45 bg-amber-500/10 text-gold-light font-semibold text-[13px]">Recharge via USDT (1–10 min Approval)</button>
+              <button type="button" onclick="buyWithBalance('${plan.id}', this)" class="w-full min-h-[46px] rounded-xl bg-emerald-400 hover:bg-emerald-300 active:scale-[0.99] text-slate-950 font-bold text-[14px]">Confirm &amp; Buy (${plan.price})</button>
+              <button type="button" onclick="openDepositModal('${plan.priceNum}', '${plan.id}')" class="w-full min-h-[40px] rounded-xl border border-slate-700 hover:border-gold-soft/50 text-slate-300 hover:text-gold-light font-medium text-[12.5px]">Or Recharge More USDT</button>
             `,
           });
           return;
         }
-        openDepositModal(String(plan.priceNum), plan.id);
+        const shortfall = Math.max(1, Number((plan.priceNum - curBal).toFixed(2)));
+        showToast(`Insufficient wallet balance (${formatCurrency(curBal)}). Deposit ${formatCurrency(shortfall)} more to buy ${plan.vip}.`, "warning");
+        openDepositModal(String(shortfall), plan.id);
       };
 
-      window.buyWithBalance = async function (planId) {
+      window.buyWithBalance = async function (planId, btnEl = null) {
         if (!requireCloudSignIn()) return;
         const plan = appConfig.plans.find((p) => p.id === planId);
-        if (!plan || state.profile.balance < plan.priceNum) return;
+        if (!plan) return;
+        const curBal = Number(state.profile.balance || 0);
+        if (curBal < plan.priceNum) {
+          const shortfall = Math.max(1, Number((plan.priceNum - curBal).toFixed(2)));
+          showToast(`Insufficient wallet balance. Deposit ${formatCurrency(shortfall)} more to buy ${plan.vip}.`, "warning");
+          openDepositModal(String(shortfall), plan.id);
+          return;
+        }
+        const origText = btnEl ? btnEl.textContent : "";
+        if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Activating…"; }
         const m = getPlanMath(plan);
         try {
           await window.fbBridge.purchasePlanFromBalance({
@@ -2517,9 +2788,11 @@
             cycleKey: getCurrentIstCycleInfo().lastCycleKey,
           });
           closeModal();
-          showToast(`${plan.vip} activated and saved to your account!`, "success");
+          showToast(`${plan.vip} activated! +${formatCurrency(m.dailyProfit)} ready to claim now (next at 6:00 PM IST).`, "success");
+          renderCurrentRoute();
         } catch (err) {
           showToast(err.message || "Purchase failed.", "error");
+          if (btnEl) { btnEl.disabled = false; btnEl.textContent = origText; }
         }
       };
 
@@ -2721,7 +2994,7 @@
               return `<div class="p-3.5 rounded-xl border border-slate-800 bg-slate-900/60 space-y-2"><div class="flex justify-between"><div><p class="text-[11px] font-semibold text-cyan-300">${inst.vip} · Day ${inst.daysPaid}/${inst.totalDays}</p><p class="plan-title-type font-semibold text-[14px] text-white">${escapeHtml(inst.title)}</p></div><span class="font-mono text-[12px] text-gold-light font-semibold">+${formatCurrency(inst.dailyProfit)}/d</span></div><div class="w-full h-1.5 rounded-full bg-slate-800"><div class="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-500" style="width:${pct}%"></div></div><div class="flex justify-between text-[11px] text-slate-400"><span>Capital ${formatCurrency(inst.priceNum)}</span><span>Grand Total ${formatCurrency(gt)}</span></div></div>`;
             }).join("")}</div>` : `<p class="text-center text-[13px] text-slate-400 py-4">No active plans yet. Start with VIP 1 ($10).</p>`}
           `,
-          footerHtml: `${list.length ? `<button type="button" onclick="claimAvailableProfit()" class="px-3.5 min-h-[40px] rounded-xl border border-amber-300/60 bg-amber-400 hover:bg-amber-300 text-slate-950 text-[12px] font-bold">Claim Profit</button>` : ""}<button type="button" onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Done</button>`,
+          footerHtml: `${list.length ? (() => { const tr = getTotalReadyToClaim(); return `<button type="button" onclick="claimAvailableProfit(this)" ${tr <= 0 ? "disabled" : ""} class="px-3.5 min-h-[40px] rounded-xl border text-[12px] font-bold ${tr > 0 ? "border-amber-300/60 bg-amber-400 hover:bg-amber-300 text-slate-950" : "border-slate-700 bg-slate-800/60 text-slate-400 opacity-60 cursor-not-allowed"}">${tr > 0 ? `Claim ${formatCurrency(tr)}` : "Claimed"}</button>`; })() : ""}<button type="button" onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Done</button>`,
         });
         startGlobalTimers();
       };
@@ -3596,7 +3869,7 @@
         document.body.style.overflow = "hidden";
         document.getElementById("modal-root").innerHTML = `<div class="backdrop-enter fixed inset-0 z-50 flex justify-end bg-slate-950/75" onclick="if(event.target===this) closeModal()"><aside class="drawer-enter w-full max-w-[350px] h-full bg-[#0d1626] border-l border-slate-700 flex flex-col"><div class="px-5 h-14 flex items-center justify-between border-b border-slate-800"><h2 class="font-display font-bold text-white">Alerts</h2><button onclick="closeModal()" class="text-slate-400">✕</button></div><div class="p-4 flex-1 overflow-y-auto space-y-2">${state.notifications.map((n) => `<div class="p-3 rounded-xl border border-slate-800 bg-slate-900/50"><p class="text-[13px] font-semibold text-white">${escapeHtml(n.title)}</p><p class="text-[12px] text-slate-300 mt-0.5">${escapeHtml(n.body)}</p></div>`).join("")}</div><div class="p-4 border-t border-slate-800"><button onclick="state.notifications.forEach(n=>n.read=true);saveState();updateHeaderAndBadge();closeModal();" class="w-full min-h-[40px] rounded-xl bg-slate-800 text-white text-[13px]">Mark all read</button></div></aside></div>`;
       }
-      window.openInfoModal = () => openModal({ title: appConfig.brandName, subtitle: "Hardware Leasing Platform", bodyHtml: `<div class="text-[12.5px] text-slate-300 space-y-2 leading-relaxed"><p><strong>Deposit:</strong> Copy the BEP20 USDT address inside Deposit → 1–10 min pending verification.</p><p><strong>Daily Profit:</strong> Day-1 and 6:00 PM IST cycle profits accumulate inside Claimable Profit until you tap Claim.</p><p><strong>Account Details:</strong> Open <strong>Mine</strong> for full wallet, payout rules, and request tracking.</p></div>`, footerHtml: `<button onclick="copyAppUrl()" class="px-4 min-h-[40px] rounded-xl border border-cyan-500/40 text-cyan-300 text-[12.5px] font-semibold">Copy Link</button><button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Close</button>` });
+      window.openInfoModal = () => openModal({ title: appConfig.brandName, subtitle: "Simple 3-Step Guide", bodyHtml: `<div class="text-[12.5px] text-slate-300 space-y-2 leading-relaxed"><p><strong>1. Deposit:</strong> Pick BEP20, ETH, TRC20, or BTC inside Deposit and send funds (1–10 min review).</p><p><strong>2. Buy VIP:</strong> Tap Buy Now on any unlocked VIP plan.</p><p><strong>3. Claim Daily:</strong> Claim Day-1 right away, then tap Claim every day at 6:00 PM IST.</p></div>`, footerHtml: `<button onclick="copyAppUrl()" class="px-4 min-h-[40px] rounded-xl border border-cyan-500/40 text-cyan-300 text-[12.5px] font-semibold">Copy Link</button><button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Close</button>` });
       window.openTeamRulesModal = () => openModal({ title: "Team Rules", subtitle: "First Investment Only", bodyHtml: `<div class="space-y-3"><div class="grid grid-cols-3 gap-2 text-center"><div class="rounded-xl bg-cyan-950/30 border border-cyan-500/30 p-3"><p class="text-[11px] text-slate-300">Level 1</p><p class="font-display font-bold text-[24px] text-cyan-300">15%</p></div><div class="rounded-xl bg-blue-950/30 border border-blue-500/30 p-3"><p class="text-[11px] text-slate-300">Level 2</p><p class="font-display font-bold text-[24px] text-blue-300">3%</p></div><div class="rounded-xl bg-amber-950/20 border border-gold-soft/40 p-3"><p class="text-[11px] text-slate-300">Level 3</p><p class="font-display font-bold text-[24px] text-gold-light">1%</p></div></div><p class="text-[12px] text-slate-300 leading-relaxed">When a new member's <strong>first deposit</strong> is approved, all 3 upline levels automatically receive their commission directly in <strong>Balance</strong> and <strong>Withdrawable Profit</strong>.</p></div>`, footerHtml: `<button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Got it</button>` });
       window.openTermsPrivacyModal = function (tab = "terms") {
         const feePct = Number.isFinite(Number(appConfig.withdrawFeePct)) ? Number(appConfig.withdrawFeePct) : 1;
@@ -3605,7 +3878,7 @@
           ? `<div class="space-y-3 text-[12.5px] text-slate-300 leading-relaxed">
                <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-1">
                  <p class="font-bold text-white">1. Data We Collect</p>
-                 <p>We store only account essentials: your display name, unique username, login email or phone number, chosen avatar, referral link code, bound BEP20 wallet address, transaction logs, and any deposit receipt screenshot you voluntarily upload.</p>
+                 <p>We store only account essentials: your display name, unique username, login email or phone number, chosen avatar, referral link code, saved withdraw wallet addresses (BEP20 / TRC20 / ERC20), transaction logs, and any deposit receipt screenshot you voluntarily upload.</p>
                </div>
                <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-1">
                  <p class="font-bold text-white">2. Security &amp; Access Isolation</p>
@@ -3617,18 +3890,18 @@
                </div>
                <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-1">
                  <p class="font-bold text-white">4. Account Safety</p>
-                 <p>Keep your login password private, never share reset links, and use Security Settings regularly to rotate your password if you suspect unauthorized access.</p>
+                 <p>Keep your login password private, never share reset links, and use Password &amp; Security regularly to rotate your password if you suspect unauthorized access.</p>
                </div>
              </div>`
           : t === "rules"
           ? `<div class="space-y-3 text-[12.5px] text-slate-300 leading-relaxed">
                <div class="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3 space-y-1">
-                 <p class="font-bold text-cyan-200">Deposits (BEP20 Only)</p>
-                 <p>Send USDT exclusively on the <strong>BNB Smart Chain (BEP20)</strong> network to the official address shown inside the Deposit modal. Wrong-network transfers cannot be recovered. Typical review time is 1–10 minutes.</p>
+                 <p class="font-bold text-cyan-200">Deposits (BEP20 / ETH / TRC20 / BTC)</p>
+                 <p>Select your preferred network inside Deposit (<strong>BEP20, ETH / ERC20, TRC20, or BTC</strong>) and send ONLY on that matching network to the address shown. Wrong-network transfers cannot be recovered. Typical review time is 1–10 minutes.</p>
                </div>
                <div class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3 space-y-1">
                  <p class="font-bold text-emerald-200">Withdrawals &amp; Management Fee</p>
-                 <p>Withdrawals require <strong>VIP 1</strong> and range from <strong>$${appConfig.minWithdraw.toLocaleString("en-US")}</strong> to <strong>$${appConfig.maxWithdraw.toLocaleString("en-US")}</strong>. Deposited principal is used to activate plans; earned &amp; claimed profit (plus Team commissions) are withdrawable. A <strong>${feePct}% Management Fee</strong> is auto-deducted before net payout. Typical processing takes 1–15 minutes (up to 24–48 hours in rare cases).</p>
+                 <p>Withdrawals require <strong>VIP 1</strong> and range from <strong>$${appConfig.minWithdraw.toLocaleString("en-US")}</strong> to <strong>$${appConfig.maxWithdraw.toLocaleString("en-US")}</strong> on <strong>BEP20, TRC20, or ERC20</strong>. Earned &amp; claimed profit (plus Team bonuses) are withdrawable. A <strong>${feePct}% Management Fee</strong> is auto-deducted before net payout. Typical processing takes 1–15 minutes (up to 24–48 hours in rare cases).</p>
                </div>
                <div class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3 space-y-1">
                  <p class="font-bold text-gold-light">3-Level Team Commissions</p>
@@ -3642,7 +3915,7 @@
                </div>
                <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-1">
                  <p class="font-bold text-white">2. Wallet Binding &amp; Plan Policy</p>
-                 <p>Once you save your receiving BEP20 wallet address, it is locked permanently to protect your funds from tampering. Active plan slots follow the displayed 10-day post-purchase unlock cycle, and daily profit settles at 6:00 PM IST.</p>
+                 <p>Once you save a withdraw wallet address (BEP20, TRC20, or ERC20), it is locked permanently to protect your funds from tampering. Active plan slots follow the displayed 10-day post-purchase unlock cycle, and daily profit resets at 6:00 PM IST.</p>
                </div>
                <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-1">
                  <p class="font-bold text-white">3. Fair Use &amp; Suspension</p>
@@ -3702,13 +3975,13 @@
           },
           {
             label: "YouTube",
-            url: "",
+            url: (appConfig.youtubeUrl || "").trim(),
             accent: "text-rose-300 border-rose-500/35 bg-rose-500/10",
             svg: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.76-1.77C18.28 5 12 5 12 5s-6.28 0-7.84.43A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.76 1.77C5.72 19 12 19 12 19s6.28 0 7.84-.43a2.5 2.5 0 0 0 1.76-1.77A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8zM10 15V9l5.2 3L10 15z"/></svg>`,
           },
           {
             label: "X",
-            url: "",
+            url: (appConfig.xUrl || "").trim(),
             accent: "text-slate-200 border-slate-600/50 bg-slate-800/60",
             svg: `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2H22l-6.77 7.73L23.2 22h-6.26l-4.9-6.41L6.43 22H3.32l7.24-8.28L2.8 2h6.42l4.43 5.86L18.9 2zm-1.1 18h1.73L8.27 3.9H6.42L17.8 20z"/></svg>`,
           },
@@ -3795,11 +4068,18 @@
         }, 4200);
       }
       function updateBannerUi() {
-        const t = document.getElementById("hero-carousel-track");
-        if (t) t.style.transform = `translateX(-${bannerIndex * 100}%)`;
+        document.querySelectorAll("[data-banner-slide]").forEach((el, i) => {
+          const active = i === bannerIndex;
+          el.classList.toggle("opacity-100", active);
+          el.classList.toggle("pointer-events-auto", active);
+          el.classList.toggle("z-10", active);
+          el.classList.toggle("opacity-0", !active);
+          el.classList.toggle("pointer-events-none", !active);
+          el.classList.toggle("z-0", !active);
+        });
         const counter = document.getElementById("hero-slide-counter");
         if (counter) counter.textContent = `${String(bannerIndex + 1).padStart(2, "0")} / ${String(appConfig.banners.length).padStart(2, "0")}`;
-        document.querySelectorAll("[data-banner-dot]").forEach((d, i) => d.className = i === bannerIndex ? "h-1.5 w-6 rounded-full bg-cyan-400 transition-all" : "h-1.5 w-1.5 rounded-full bg-slate-500/70 transition-all");
+        document.querySelectorAll("[data-banner-dot]").forEach((d, i) => d.className = i === bannerIndex ? "h-1 w-5 rounded-full bg-cyan-400 transition-all" : "h-1 w-1 rounded-full bg-white/40 transition-all");
       }
       function startStarTimer() {
         if (starTimer) clearInterval(starTimer);
@@ -3883,30 +4163,33 @@
         const marquee = [...appConfig.announcements, ...appConfig.announcements];
         document.getElementById("app-content").innerHTML = `
           <div class="view-enter space-y-4">
-            <section id="hero-carousel-wrap" class="relative rounded-2xl overflow-hidden border border-slate-700/60 shadow-xl bg-slate-900">
-              <div id="hero-carousel-track" class="flex transition-transform duration-500 ease-out" style="transform: translateX(-${bannerIndex * 100}%)">
-                ${appConfig.banners.map((b) => `<div class="relative w-full shrink-0 aspect-[16/10]"><img src="${escapeHtml(b.image)}" alt="${escapeHtml(b.title)}" data-fallback-label="${escapeHtml(b.title)}" onerror="handleImgError(this)" class="w-full h-full object-cover" /><div class="absolute inset-0 bg-gradient-to-t from-[#060c18]/98 via-[#070d19]/45 to-transparent"></div><div class="absolute inset-x-0 bottom-0 p-4 pb-7 flex items-end justify-between gap-2"><div class="min-w-0"><p class="text-[10.5px] font-semibold uppercase tracking-wider text-cyan-300">${escapeHtml(b.kicker)}</p><h1 class="plan-title-type font-bold text-[20px] text-white leading-tight mt-0.5">${escapeHtml(b.title)}</h1><p class="text-[11.5px] text-slate-300 mt-1 line-clamp-2 leading-snug">${escapeHtml(b.subtitle)}</p></div>${b.ctaLabel ? `<button type="button" onclick="${b.ctaAction}" class="shrink-0 px-3 min-h-[32px] rounded-lg bg-cyan-500/90 hover:bg-cyan-400 text-slate-950 font-bold text-[11px] whitespace-nowrap shadow">${escapeHtml(b.ctaLabel)} ›</button>` : ""}</div></div>`).join("")}
+            <section id="hero-carousel-wrap" class="relative rounded-2xl overflow-hidden border border-white/10 shadow-[0_14px_34px_-14px_rgba(0,0,0,0.8)] bg-slate-950">
+              <div id="hero-carousel-track" class="relative w-full aspect-[16/9]">
+                ${appConfig.banners.map((b, i) => {
+                  const active = i === bannerIndex;
+                  return `<div data-banner-slide="${i}" class="absolute inset-0 transition-opacity duration-500 ease-out ${active ? "opacity-100 pointer-events-auto z-10" : "opacity-0 pointer-events-none z-0"}">
+                    <img src="${escapeHtml(b.image)}" alt="${escapeHtml(b.title)}" data-fallback-label="${escapeHtml(b.title)}" onerror="handleImgError(this)" class="w-full h-full object-cover" />
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#050a14]/92 via-[#050a14]/25 to-transparent"></div>
+                    <div class="absolute inset-x-0 bottom-0 px-4 pb-6 pt-6 flex items-end justify-between gap-3">
+                      <div class="min-w-0">
+                        <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-cyan-300/95 leading-none">${escapeHtml(b.kicker)}</p>
+                        <h1 class="plan-title-type font-bold text-[19px] sm:text-[21px] text-white leading-tight mt-1 truncate">${escapeHtml(b.title)}</h1>
+                      </div>
+                      ${b.ctaLabel ? `<button type="button" onclick="${b.ctaAction}" class="shrink-0 px-3 min-h-[30px] rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-[11px] whitespace-nowrap shadow-[0_4px_14px_rgba(34,211,238,0.35)] transition-colors">${escapeHtml(b.ctaLabel)} ›</button>` : ""}
+                    </div>
+                  </div>`;
+                }).join("")}
               </div>
-              <span id="hero-slide-counter" class="absolute top-3 right-3 px-2 py-0.5 rounded-md bg-slate-950/70 border border-slate-700/60 font-mono text-[10px] font-semibold text-slate-200 tabular-nums">${String(bannerIndex + 1).padStart(2, "0")} / ${String(appConfig.banners.length).padStart(2, "0")}</span>
-              <button type="button" onclick="stepBanner(-1)" aria-label="Previous slide" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-950/55 hover:bg-slate-950/80 text-white text-[18px] flex items-center justify-center">‹</button>
-              <button type="button" onclick="stepBanner(1)" aria-label="Next slide" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-950/55 hover:bg-slate-950/80 text-white text-[18px] flex items-center justify-center">›</button>
-              <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5">${appConfig.banners.map((_, i) => `<button aria-label="Slide ${i + 1}" data-banner-dot="${i}" onclick="goBanner(${i})" class="${i === bannerIndex ? "h-1.5 w-6 rounded-full bg-cyan-400 transition-all" : "h-1.5 w-1.5 rounded-full bg-slate-500/70 transition-all"}"></button>`).join("")}</div>
+              <span id="hero-slide-counter" class="absolute top-2.5 right-3 z-20 font-mono text-[10px] font-medium text-white/75 tracking-wider tabular-nums drop-shadow">${String(bannerIndex + 1).padStart(2, "0")} / ${String(appConfig.banners.length).padStart(2, "0")}</span>
+              <button type="button" onclick="stepBanner(-1)" aria-label="Previous slide" class="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-slate-950/35 hover:bg-slate-950/70 text-white/75 hover:text-white text-[17px] flex items-center justify-center backdrop-blur-sm transition-colors">‹</button>
+              <button type="button" onclick="stepBanner(1)" aria-label="Next slide" class="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-slate-950/35 hover:bg-slate-950/70 text-white/75 hover:text-white text-[17px] flex items-center justify-center backdrop-blur-sm transition-colors">›</button>
+              <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5">${appConfig.banners.map((_, i) => `<button aria-label="Slide ${i + 1}" data-banner-dot="${i}" onclick="goBanner(${i})" class="${i === bannerIndex ? "h-1 w-5 rounded-full bg-cyan-400 transition-all" : "h-1 w-1 rounded-full bg-white/40 transition-all"}"></button>`).join("")}</div>
             </section>
 
             <!-- New Year Announcement Banner -->
             ${buildNewYearBannerHtml()}
 
-            <!-- 5-Star Live Simulated Activity Card -->
-            ${buildStarActivityCardHtml()}
-
-            <!-- Claimable Profit Banner -->
-            ${buildClaimBannerHtml()}
-
-            <!-- 6:00 PM IST Cycle Timer (clean executive view) -->
-            ${buildIstCycleCardHtml(false)}
-
-            <div class="glass-card rounded-xl h-10 px-3 flex items-center gap-2 overflow-hidden"><span class="text-gold-light">•</span><div class="marquee-wrap flex-1 overflow-hidden"><div class="marquee-track items-center gap-8">${marquee.map((a) => `<button onclick="openAnnouncementModal('${a.id}')" class="text-[12px] text-slate-300 whitespace-nowrap"><strong class="text-white">${escapeHtml(a.title)}:</strong> ${escapeHtml(a.body)}</button>`).join("")}</div></div></div>
-
+            <!-- Quick 4-Button Bar (most-used actions first) -->
             <section class="grid grid-cols-4 gap-2.5">
               <button onclick="openDepositModal()" class="glass-card rounded-2xl py-3 min-h-[72px] flex flex-col items-center justify-center gap-1.5 hover:border-cyan-400/35 transition-colors"><span class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-300 flex items-center justify-center font-bold">↓</span><span class="text-[11.5px] font-semibold text-slate-200">Deposit</span></button>
               <button onclick="location.hash='#/plans'" class="glass-card rounded-2xl py-3 min-h-[72px] flex flex-col items-center justify-center gap-1.5 hover:border-blue-400/35 transition-colors"><span class="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-300 flex items-center justify-center font-bold">◆</span><span class="text-[11.5px] font-semibold text-slate-200">Plans</span></button>
@@ -3914,18 +4197,29 @@
               <button onclick="openSupportModal()" class="glass-card rounded-2xl py-3 min-h-[72px] flex flex-col items-center justify-center gap-1.5 hover:border-slate-500/45 transition-colors"><span class="w-9 h-9 rounded-xl bg-slate-700/50 text-slate-200 flex items-center justify-center font-bold">?</span><span class="text-[11.5px] font-semibold text-slate-200">Support</span></button>
             </section>
 
+            <!-- Ultra-simple clickable 3-step guide for beginners -->
+            <section class="grid grid-cols-3 gap-1.5 text-center">
+              <button type="button" onclick="openDepositModal()" class="glass-card rounded-xl py-2 px-1.5 hover:border-cyan-400/40"><p class="text-[10.5px] font-bold text-cyan-300">1. Deposit</p><p class="text-[9.5px] text-slate-400">Add USD</p></button>
+              <button type="button" onclick="location.hash='#/plans'" class="glass-card rounded-xl py-2 px-1.5 hover:border-emerald-400/40"><p class="text-[10.5px] font-bold text-emerald-300">2. Buy VIP</p><p class="text-[9.5px] text-slate-400">Start Plan</p></button>
+              <button type="button" onclick="claimAvailableProfit(this)" class="glass-card rounded-xl py-2 px-1.5 hover:border-amber-400/40"><p class="text-[10.5px] font-bold text-gold-light">3. Claim</p><p class="text-[9.5px] text-slate-400">Daily 6 PM</p></button>
+            </section>
+
+            <!-- Single Claim + Live 6 PM IST Countdown Card -->
+            ${buildClaimBannerHtml()}
+
+            <!-- 5-Star Live Simulated Activity Card -->
+            ${buildStarActivityCardHtml()}
+
+            <div class="glass-card rounded-xl h-10 px-3 flex items-center gap-2 overflow-hidden"><span class="text-gold-light">•</span><div class="marquee-wrap flex-1 overflow-hidden"><div class="marquee-track items-center gap-8">${marquee.map((a) => `<button onclick="openAnnouncementModal('${a.id}')" class="text-[12px] text-slate-300 whitespace-nowrap"><strong class="text-white">${escapeHtml(a.title)}:</strong> ${escapeHtml(a.body)}</button>`).join("")}</div></div></div>
+
             <section class="grid grid-cols-2 gap-2.5">${appConfig.kpis.map((k, i) => `<div class="glass-card rounded-2xl px-3.5 py-3"><p class="text-[11px] text-slate-400">${escapeHtml(k.label)}</p><p data-kpi-idx="${i}" data-kpi-format="${escapeHtml(k.format)}" class="plan-price-type text-[19px] text-white tabular-nums mt-0.5 transition-colors duration-300">0</p></div>`).join("")}</section>
 
-            <div id="calc-slot">${buildCalculatorHtml(false)}</div>
-
-            <section class="grid grid-cols-2 gap-2">${appConfig.trustBadges.map((b) => `<div class="glass-card rounded-xl px-3 py-2.5"><p class="text-[12px] font-bold text-white">${escapeHtml(b.title)}</p><p class="text-[10.5px] text-slate-400">${escapeHtml(b.sub)}</p></div>`).join("")}</section>
-
             <section class="glass-card rounded-2xl p-4 space-y-2.5">
-              <div class="flex items-center justify-between"><h2 class="plan-title-type font-bold text-[15px] text-white">Community Channels</h2><span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Official</span></div>
+              <div class="flex items-center justify-between"><h2 class="plan-title-type font-bold text-[15px] text-white">Community</h2><span class="text-[10.5px] text-slate-500">Official</span></div>
               ${buildSocialLinksHtml()}
             </section>
 
-            <section class="glass-card rounded-2xl p-4"><h2 class="plan-title-type font-bold text-[16.5px] text-white mb-2">About &amp; FAQ</h2><div class="divide-y divide-slate-800">${appConfig.faqs.map((f, i) => `<div id="faq-item-${i}" class="accordion-item" data-open="${i === 0 ? "true" : "false"}"><button onclick="toggleFaq(${i})" class="w-full py-3 flex justify-between items-center text-left gap-2"><span class="text-[13px] font-semibold text-slate-100">${escapeHtml(f.q)}</span><span class="accordion-chevron text-slate-400">▾</span></button><div class="accordion-content"><div class="accordion-inner"><p class="text-[12px] text-slate-400 pb-3 leading-relaxed">${escapeHtml(f.a)}</p></div></div></div>`).join("")}</div></section>
+            <section class="glass-card rounded-2xl p-4"><h2 class="plan-title-type font-bold text-[16.5px] text-white mb-2">Help &amp; FAQ</h2><div class="divide-y divide-slate-800">${appConfig.faqs.map((f, i) => `<div id="faq-item-${i}" class="accordion-item" data-open="${i === 0 ? "true" : "false"}"><button onclick="toggleFaq(${i})" class="w-full py-3 flex justify-between items-center text-left gap-2"><span class="text-[13px] font-semibold text-slate-100">${escapeHtml(f.q)}</span><span class="accordion-chevron text-slate-400">▾</span></button><div class="accordion-content"><div class="accordion-inner"><p class="text-[12px] text-slate-400 pb-3 leading-relaxed">${escapeHtml(f.a)}</p></div></div></div>`).join("")}</div></section>
           </div>`;
         bindHeroSwipe(); animateKpis(); startBannerTimer(); startStarTimer(); startMemberTimer(); startGlobalTimers();
       }
@@ -3955,19 +4249,18 @@
                   <div><p class="text-[11px] font-medium text-slate-400">Duration</p><p class="font-display font-semibold text-[16px] text-slate-100 tabular-nums">${p.durationDays} Days</p></div>
                   <div><p class="text-[11px] font-medium text-slate-400">Daily Profit</p><p class="font-mono font-bold text-[14px] text-gold-light tabular-nums">${p.dailyRate} (${formatCurrency(m.dailyProfit)})</p></div>
                 </div>
-                <div class="rounded-xl bg-slate-950/80 border border-slate-800 px-3.5 py-2.5 space-y-1 text-[12.5px]">
-                  <div class="flex justify-between"><span class="text-slate-400">90-Day Profit Total</span><span class="font-mono font-semibold text-cyan-200 tabular-nums">${formatCurrency(m.totalProfit)}</span></div>
-                  <div class="flex justify-between items-baseline pt-1 border-t border-slate-800"><span class="font-semibold text-slate-100">Grand Total (Capital + Profit)</span><span class="plan-price-type text-[18px] text-gold-light tabular-nums">${formatCurrency(m.grandTotal)}</span></div>
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800 px-3.5 py-2 flex items-center justify-between text-[12.5px]">
+                  <span class="text-slate-400">90-Day Return</span>
+                  <span class="plan-price-type text-[17px] text-gold-light tabular-nums">${formatCurrency(m.grandTotal)}</span>
                 </div>
                 ${slot.isCooldownLocked ? `
                   <div class="rounded-xl border border-amber-500/40 bg-amber-950/25 px-3 py-2 flex items-center justify-between gap-2 text-[11.5px]">
-                    <span class="text-amber-200 font-semibold">Next Slot (#${slot.nextSlot}) opens in:</span>
+                    <span class="text-amber-200 font-semibold">Next slot in:</span>
                     <span data-plan-unlock-at="${slot.unlockAtMs}" class="font-mono font-bold text-amber-300 tabular-nums">${formatCooldownCountdown(slot.remainingMs)}</span>
-                  </div>` : slot.unlockedBonusSlot ? `
-                  <div class="rounded-xl border border-emerald-500/40 bg-emerald-950/25 px-3 py-1.5 text-[11.5px] font-semibold text-emerald-200">✓ Slot #${slot.nextSlot} unlocked! Next slot opens 10 days after purchase.</div>` : ""}
+                  </div>` : ""}
                 <div class="grid grid-cols-2 gap-2.5">
-                  <button onclick="openPlanDetailsModal('${p.id}')" class="min-h-[42px] rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-100 text-[13px] font-semibold">View Details</button>
-                  ${!unlocked ? `<button onclick="openLockedNoticeModal('${p.id}')" class="min-h-[42px] rounded-xl bg-slate-800 border border-amber-500/40 text-amber-200 text-[12.5px] font-semibold">Unlock ${req.vip}</button>` : slot.isCooldownLocked ? `<button disabled class="min-h-[42px] rounded-xl bg-slate-800/90 border border-amber-500/30 text-amber-200 font-mono text-[11.5px] font-semibold">Wait <span data-plan-unlock-at="${slot.unlockAtMs}">${formatCooldownCountdown(slot.remainingMs)}</span></button>` : `<button onclick="startRechargeAndBuy('${p.id}')" class="min-h-[42px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-[13px] font-bold">Recharge &amp; Buy</button>`}
+                  <button onclick="openPlanDetailsModal('${p.id}')" class="min-h-[44px] rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-100 text-[13px] font-semibold">Details</button>
+                  ${!unlocked ? `<button onclick="openLockedNoticeModal('${p.id}')" class="min-h-[44px] rounded-xl bg-slate-800 border border-amber-500/40 text-amber-200 text-[12.5px] font-semibold">Unlock ${req.vip}</button>` : slot.isCooldownLocked ? `<button disabled class="min-h-[44px] rounded-xl bg-slate-800/90 border border-amber-500/30 text-amber-200 font-mono text-[11.5px] font-semibold">Wait <span data-plan-unlock-at="${slot.unlockAtMs}">${formatCooldownCountdown(slot.remainingMs)}</span></button>` : Number(state.profile.balance || 0) >= p.priceNum ? `<button onclick="startRechargeAndBuy('${p.id}')" class="min-h-[44px] rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-[13px] font-bold">Buy Now</button>` : `<button onclick="startRechargeAndBuy('${p.id}')" class="min-h-[44px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-[13px] font-bold">Recharge &amp; Buy</button>`}
                 </div>
               </div>
             </article>`;
@@ -3975,10 +4268,9 @@
 
         document.getElementById("app-content").innerHTML = `
           <div class="view-enter space-y-4">
-            <div><h1 class="plan-title-type font-extrabold text-[24px] text-white">Hardware Plans</h1><p class="text-[12.5px] text-slate-400 mt-0.5">VIP 1→6 · +1 Slot Every 10 Days After Purchase · Claimable Daily</p></div>
+            <div><h1 class="plan-title-type font-extrabold text-[24px] text-white">VIP Plans</h1><p class="text-[12.5px] text-slate-400 mt-0.5">Buy plan · Claim Day-1 right away · Next at 6 PM IST</p></div>
             <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800">${["all", "active", "upcoming", "completed"].map((id) => `<button onclick="setPlanFilter('${id}')" class="min-h-[38px] rounded-lg text-[12px] font-semibold capitalize ${planFilter === id ? "bg-cyan-500 text-slate-950" : "text-slate-400"}">${id}</button>`).join("")}</div>
             <div class="space-y-4">${cards}</div>
-            <div id="calc-slot">${buildCalculatorHtml(true)}</div>
           </div>`;
         startGlobalTimers();
       }
@@ -4054,17 +4346,17 @@
         const totalPend = depPend + wdPend;
         const menu = [
           admin
-            ? { label: "Admin Panel — Approvals & Settings", desc: totalPend > 0 ? `${depPend} Deposit · ${wdPend} Withdraw pending` : "Manage approvals, wallet & limits", action: "openAdminApprovalModal()", highlight: totalPend > 0 }
-            : { label: "My Requests (Deposit / Withdraw)", desc: totalPend > 0 ? `${depPend} Deposit · ${wdPend} Withdraw pending` : "Track approval status", action: "openAdminApprovalModal()", highlight: totalPend > 0 },
-          { label: "My Active Plans", desc: `${state.activeInstances.length} active · Daily 6 PM IST claim`, action: "openMyPlansModal()" },
-          { label: "Transaction History", desc: `${state.transactions.length} synced entries`, action: "openTransactionsModal()" },
-          { label: "My Receiving Wallets (3 Options)", desc: `${[state.profile.walletAddress, state.profile.walletTrc20, state.profile.walletErc20].filter(Boolean).length} of 3 locked (BEP20 / TRC20 / ERC20)`, action: "openEditProfileModal('wallet')" },
-          { label: "Security Settings", desc: "Reset password & security toggles", action: "openSecurityModal()" },
-          { label: "Share App Link to Phone", desc: "Copy link to send to another device", action: "copyAppUrl()" },
-          { label: "Team Rules Summary", desc: "15% / 3% / 1% on first investment", action: "openTeamRulesModal()" },
-          { label: "Terms & Privacy", desc: "Service terms, privacy policy & payout rules", action: "openTermsPrivacyModal('terms')" },
-          { label: "Customer Support", desc: "Contact inquiry desk", action: "openSupportModal()" },
-          { label: "Log Out", desc: `Signed in as ${state.profile.email || fbSnap.email || "Member"}`, action: "handleLogout()", danger: true },
+            ? { label: "Admin Panel", desc: totalPend > 0 ? `${depPend} Deposit · ${wdPend} Withdraw pending` : "Approvals, wallets & settings", action: "openAdminApprovalModal()", highlight: totalPend > 0 }
+            : { label: "My Requests", desc: totalPend > 0 ? `${depPend} Deposit · ${wdPend} Withdraw pending` : "Deposit & withdraw status", action: "openAdminApprovalModal()", highlight: totalPend > 0 },
+          { label: "My Plans", desc: `${state.activeInstances.length} active`, action: "openMyPlansModal()" },
+          { label: "History", desc: `${state.transactions.length} entries`, action: "openTransactionsModal()" },
+          { label: "Withdraw Wallets", desc: `${[state.profile.walletAddress, state.profile.walletTrc20, state.profile.walletErc20].filter(Boolean).length}/3 saved (BEP20 · TRC20 · ERC20)`, action: "openEditProfileModal('wallet')" },
+          { label: "Password & Security", desc: "Change password & alerts", action: "openSecurityModal()" },
+          { label: "Share App", desc: "Copy link", action: "copyAppUrl()" },
+          { label: "Team Rules", desc: "15% / 3% / 1% bonus", action: "openTeamRulesModal()" },
+          { label: "Terms & Privacy", desc: "Rules & policy", action: "openTermsPrivacyModal('terms')" },
+          { label: "Support", desc: "Need help?", action: "openSupportModal()" },
+          { label: "Log Out", desc: `${state.profile.email || fbSnap.email || "Member"}`, action: "handleLogout()", danger: true },
         ];
 
         document.getElementById("app-content").innerHTML = `
@@ -4097,7 +4389,7 @@
             ${getUserDepositStats().hasBanWarning ? `
               <section class="rounded-2xl border border-rose-500/60 bg-rose-950/40 p-4 space-y-1.5 text-[12px] leading-relaxed text-rose-100">
                 <p class="font-bold text-rose-300">Account Warning: ${getUserDepositStats().rejectedCount} Rejected Deposits</p>
-                <p>Submitting fake or unpaid deposit requests may result in a <strong>permanent account ban</strong>. Please only submit genuine BEP20 USDT transfers. Thank you.</p>
+                <p>Submitting fake or unpaid deposit requests may result in a <strong>permanent account ban</strong>. Please only submit genuine crypto transfers (BEP20 / ETH / TRC20 / BTC). Thank you.</p>
               </section>` : ""}
 
             ${needsOwnerVerify ? `
@@ -4112,46 +4404,25 @@
               </section>` : ""}
 
             <section class="glass-card-gold rounded-2xl p-4 space-y-3.5">
-              <div class="flex justify-between items-start">
+              <div class="flex justify-between items-start gap-2">
                 <div>
-                  <p class="text-[12px] text-slate-300">Main Balance (Cloud Synced)</p>
-                  <p class="plan-price-type text-[32px] text-white tabular-nums mt-0.5">${formatCurrency(state.profile.balance)}</p>
-                  <p class="text-[11px] font-medium text-emerald-300 mt-0.5">Withdrawable Profit: <span class="font-mono font-bold">${formatCurrency(getWithdrawableProfit())}</span></p>
+                  <p class="text-[12px] text-slate-300">Main Balance</p>
+                  <p class="plan-price-type text-[32px] text-white tabular-nums mt-0.5 leading-none">${formatCurrency(state.profile.balance)}</p>
+                  <p class="text-[11.5px] font-medium text-emerald-300 mt-1.5">Withdrawable: <span class="font-mono font-bold">${formatCurrency(getWithdrawableProfit())}</span></p>
                 </div>
-                <span class="text-[11px] font-semibold ${hasVip1() ? "text-cyan-300" : "text-amber-300"}">${hasVip1() ? "Withdraw Unlocked" : "VIP 1 Required"}</span>
+                <span class="text-[11px] font-semibold ${hasVip1() ? "text-cyan-300" : "text-amber-300"} shrink-0">${hasVip1() ? "Withdraw Ready" : "VIP 1 Required"}</span>
               </div>
               <div class="grid grid-cols-2 gap-2.5">
-                <button onclick="openDepositModal()" class="min-h-[44px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[13.5px]">Deposit USDT</button>
-                <button onclick="openWithdrawModal()" class="min-h-[44px] rounded-xl border border-slate-600 bg-slate-900/70 hover:bg-slate-800 text-white font-semibold text-[13px]">Withdraw</button>
+                <button onclick="openDepositModal()" class="min-h-[46px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[14px]">Deposit</button>
+                <button onclick="openWithdrawModal()" class="min-h-[46px] rounded-xl border border-slate-600 bg-slate-900/75 hover:bg-slate-800 text-white font-semibold text-[14px]">Withdraw</button>
               </div>
+              <p class="pt-2 border-t border-slate-700/50 text-[11px] text-slate-400 text-center">
+                Min $${appConfig.minWithdraw.toLocaleString("en-US")} · Max $${appConfig.maxWithdraw.toLocaleString("en-US")} · Fee ${Number.isFinite(Number(appConfig.withdrawFeePct)) ? Number(appConfig.withdrawFeePct) : 1}% · Payout 1–15 min
+              </p>
             </section>
 
-            <!-- Flexible Withdrawals Card (kept exclusively inside Mine) -->
-            <section class="relative rounded-2xl overflow-hidden border border-cyan-500/35 bg-slate-900 shadow-lg">
-              <div class="relative p-4 space-y-3 bg-gradient-to-br from-[#0d1f35] via-[#0b1526] to-[#0a1220]">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <p class="text-[10.5px] font-semibold uppercase tracking-wider text-cyan-300">Flexible Withdrawals</p>
-                    <h2 class="plan-title-type font-bold text-[18px] text-white mt-0.5">Min $${appConfig.minWithdraw.toLocaleString("en-US")} / Max $${appConfig.maxWithdraw.toLocaleString("en-US")}</h2>
-                    <p class="text-[12px] text-slate-400 mt-0.5">BEP20 / TRC20 / ERC20 · Mgmt Fee: ${Number.isFinite(Number(appConfig.withdrawFeePct)) ? Number(appConfig.withdrawFeePct) : 1}% · ${hasVip1() ? "Ready for requests" : "Activate VIP 1 first to unlock"}</p>
-                  </div>
-                  <span class="px-2 py-0.5 rounded-md border ${hasVip1() ? "border-cyan-400/40 bg-cyan-500/15 text-cyan-200" : "border-amber-400/40 bg-amber-500/15 text-amber-200"} text-[10.5px] font-semibold shrink-0">${hasVip1() ? "Active" : "Locked"}</span>
-                </div>
-                <div class="grid grid-cols-3 gap-2 text-center pt-1">
-                  <div class="rounded-xl bg-slate-950/70 border border-slate-800 py-2 px-1.5"><p class="text-[10px] text-slate-400">Minimum</p><p class="font-mono font-bold text-[13px] text-white">$${appConfig.minWithdraw.toLocaleString("en-US")}</p></div>
-                  <div class="rounded-xl bg-slate-950/70 border border-slate-800 py-2 px-1.5"><p class="text-[10px] text-slate-400">Maximum</p><p class="font-mono font-bold text-[13px] text-gold-light">$${appConfig.maxWithdraw.toLocaleString("en-US")}</p></div>
-                  <div class="rounded-xl bg-slate-950/70 border border-slate-800 py-2 px-1.5"><p class="text-[10px] text-slate-400">Network</p><p class="font-mono font-bold text-[13px] text-cyan-300">BEP20</p></div>
-                </div>
-                <div class="rounded-xl border border-amber-500/25 bg-slate-950/65 px-3 py-2 text-[11.5px] leading-relaxed text-slate-300 flex items-start gap-2">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" class="shrink-0 mt-0.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                  <span><strong class="text-amber-200">Payout Time: 1–15 min</strong> (in rare cases due to technical or network issues, processing may take <strong class="text-white">24–48 hours</strong>).</span>
-                </div>
-                <button type="button" onclick="openWithdrawModal()" class="w-full min-h-[40px] rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 font-semibold text-[12.5px]">${hasVip1() ? "Request BEP20 Withdrawal ›" : "Unlock via VIP 1 ($10) ›"}</button>
-              </div>
-            </section>
-
+            <!-- Single Claim + Live 6 PM IST Countdown Card -->
             ${buildClaimBannerHtml()}
-            ${buildIstCycleCardHtml(true)}
 
             ${state.profile.isSuspended ? `
               <section class="rounded-2xl border border-rose-500/70 bg-rose-950/55 p-4 space-y-1.5 text-[12px] leading-relaxed text-rose-100">
