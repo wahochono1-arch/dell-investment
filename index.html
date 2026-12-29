@@ -660,7 +660,7 @@
             payoutTxHash: String(w.payoutTxHash || ""),
             rejectReason: String(w.rejectReason || ""),
             destinationWallet: w.destinationWallet || "",
-            network: w.network === "TRC20" ? "TRC20" : w.network === "ERC20" ? "ERC20" : "BEP20",
+            network: w.network === "TRC20" ? "TRC20" : w.network === "ERC20" ? "ERC20" : w.network === "BTC" ? "BTC" : "BEP20",
             note: w.note || "", createdAt: w.createdAtLabel || "", status: w.status || "pending",
           }));
           // Real-time Admin notification whenever a new pending withdrawal arrives
@@ -676,15 +676,15 @@
                   seenPendingWdIds.add(w.id);
                   state.notifications.unshift({
                     id: `adm-wd-${w.id}`,
-                    title: `New Withdraw: ${formatCurrency(w.amount)} USDT`,
+                    title: `New Withdraw: ${formatCurrency(w.amount)} (${w.network})`,
                     time: "Just now",
-                    body: `${w.userName || "Member"} (${w.userEmail || ""}) requested ${formatCurrency(w.amount)} to ${w.destinationWallet ? w.destinationWallet.slice(0, 12) + "..." : "BEP20 wallet"}. Open Admin Panel → WD to copy address & send.`,
+                    body: `${w.userName || "Member"} (${w.userEmail || ""}) requested ${formatCurrency(w.amount)} via ${w.network} to ${w.destinationWallet ? w.destinationWallet.slice(0, 12) + "..." : "wallet"}. Open Admin Panel → WD to copy address & send.`,
                     read: false,
                   });
                 });
                 saveState();
                 const latestWd = freshWd[0];
-                showToast(`New withdraw: ${formatCurrency(latestWd.amount)} from ${latestWd.userName || "Member"}! Copy address in Admin → WD.`, "warning");
+                showToast(`New ${latestWd.network} withdraw: ${formatCurrency(latestWd.amount)} from ${latestWd.userName || "Member"}!`, "warning");
               }
             }
           }
@@ -1607,9 +1607,84 @@
         }
       };
 
+      window._wdAutoApproveMap = window._wdAutoApproveMap || {};
+      function wdAutoApproveBarHtml(wdId) {
+        const entry = window._wdAutoApproveMap[wdId];
+        if (!entry) return "";
+        const secs = Math.max(0, Math.ceil((entry.endsAt - Date.now()) / 1000));
+        return `<div data-wd-auto-bar="${escapeHtml(wdId)}" class="flex items-center justify-between gap-2 rounded-lg border border-emerald-400/45 bg-emerald-950/35 px-2.5 py-2 text-[11px]">
+          <span class="text-emerald-200 font-semibold truncate">Copied · Auto-approving in <strong data-wd-auto-sec="${escapeHtml(wdId)}" class="font-mono text-white">${secs}s</strong></span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="instantApproveWithdraw('${escapeHtml(wdId)}')" class="px-2 py-1 rounded-md bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-[10.5px]">Approve Now</button>
+            <button type="button" onclick="cancelWdAutoApprove('${escapeHtml(wdId)}')" class="px-2 py-1 rounded-md border border-slate-600 bg-slate-900 hover:bg-slate-800 text-slate-200 font-semibold text-[10.5px]">Cancel</button>
+          </div>
+        </div>`;
+      }
+      window.cancelWdAutoApprove = (wdId, silent = false) => {
+        const entry = window._wdAutoApproveMap[wdId];
+        if (entry) {
+          clearTimeout(entry.timerId);
+          clearInterval(entry.intervalId);
+          delete window._wdAutoApproveMap[wdId];
+        }
+        const bar = document.querySelector(`[data-wd-auto-bar="${wdId}"]`);
+        if (bar) bar.remove();
+        if (!silent) showToast("Auto-approve cancelled.", "info");
+      };
+      window.instantApproveWithdraw = async (wdId) => {
+        if (!isAdminUser()) return;
+        const wd = state.pendingWithdrawals.find((x) => x.id === wdId);
+        if (!wd || wd.status !== "pending") { cancelWdAutoApprove(wdId, true); return; }
+        cancelWdAutoApprove(wdId, true);
+        try {
+          await window.fbBridge.adminApproveWithdraw(wd, "");
+          showToast(`${formatCurrency(wd.netAmount > 0 ? wd.netAmount : wd.amount)} (${wd.network}) approved & marked Paid!`, "success");
+          openAdminApprovalModal("withdrawals");
+        } catch (err) {
+          showToast(err.message || "Approval failed.", "error");
+        }
+      };
+      function startWdAutoApprove(wdId) {
+        if (!isAdminUser()) return;
+        const wd = state.pendingWithdrawals.find((x) => x.id === wdId);
+        if (!wd || wd.status !== "pending") return;
+        cancelWdAutoApprove(wdId, true);
+        const endsAt = Date.now() + 60000;
+        const intervalId = setInterval(() => {
+          const secs = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+          const secEl = document.querySelector(`[data-wd-auto-sec="${wdId}"]`);
+          if (secEl) secEl.textContent = `${secs}s`;
+          if (secs <= 0) clearInterval(intervalId);
+        }, 1000);
+        const timerId = setTimeout(async () => {
+          const cur = state.pendingWithdrawals.find((x) => x.id === wdId);
+          delete window._wdAutoApproveMap[wdId];
+          clearInterval(intervalId);
+          if (!isAdminUser() || !cur || cur.status !== "pending") return;
+          try {
+            await window.fbBridge.adminApproveWithdraw(cur, "");
+            showToast(`Auto-approved ${formatCurrency(cur.netAmount > 0 ? cur.netAmount : cur.amount)} (${cur.network}) after 1 min!`, "success");
+            const modalOpen = !document.getElementById("modal-backdrop")?.classList.contains("hidden");
+            if (modalOpen) openAdminApprovalModal("withdrawals");
+          } catch (err) {
+            showToast(err.message || "Auto-approve failed.", "error");
+          }
+        }, 60000);
+        window._wdAutoApproveMap[wdId] = { endsAt, timerId, intervalId };
+        const slot = document.querySelector(`[data-wd-auto-slot="${wdId}"]`);
+        if (slot) slot.innerHTML = wdAutoApproveBarHtml(wdId);
+      }
+
       window.copyWithdrawAddress = (wdId) => {
         const w = state.pendingWithdrawals.find((x) => x.id === wdId);
-        if (w && w.destinationWallet) copyText(w.destinationWallet, "User BEP20 address copied!");
+        if (!w || !w.destinationWallet) return;
+        const net = w.network === "TRC20" ? "TRC20" : w.network === "ERC20" ? "ERC20" : w.network === "BTC" ? "BTC" : "BEP20";
+        if (isAdminUser() && w.status === "pending") {
+          copyText(w.destinationWallet, `${net} address copied! Auto-approving in 1 min.`);
+          startWdAutoApprove(wdId);
+        } else {
+          copyText(w.destinationWallet, `${net} address copied!`);
+        }
       };
       window.copyWithdrawAmount = (wdId) => {
         const w = state.pendingWithdrawals.find((x) => x.id === wdId);
@@ -1751,26 +1826,30 @@
         const wdHtml = wdControlsHtml + (filteredWds.length
           ? filteredWds.map((w) => {
               const destAddr = String(w.destinationWallet || "").trim();
-              const wdNet = w.network === "TRC20" ? "TRC20" : w.network === "ERC20" ? "ERC20" : "BEP20";
+              const wdNet = w.network === "TRC20" ? "TRC20" : w.network === "ERC20" ? "ERC20" : w.network === "BTC" ? "BTC" : "BEP20";
               const expUrl = wdNet === "TRC20"
                 ? (/^T[1-9A-HJ-NP-Za-km-z]{20,}$/.test(destAddr) ? `https://tronscan.org/#/address/${encodeURIComponent(destAddr)}` : "")
                 : wdNet === "ERC20"
                   ? (/^0x[a-fA-F0-9]{10,}$/.test(destAddr) ? `https://etherscan.io/address/${encodeURIComponent(destAddr)}` : "")
-                  : (/^0x[a-fA-F0-9]{10,}$/.test(destAddr) ? `https://bscscan.com/address/${encodeURIComponent(destAddr)}` : "");
-              const expLabel = wdNet === "TRC20" ? "TronScan ↗" : wdNet === "ERC20" ? "Etherscan ↗" : "BscScan ↗";
+                  : wdNet === "BTC"
+                    ? (/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{20,}$/.test(destAddr) ? `https://mempool.space/address/${encodeURIComponent(destAddr)}` : "")
+                    : (/^0x[a-fA-F0-9]{10,}$/.test(destAddr) ? `https://bscscan.com/address/${encodeURIComponent(destAddr)}` : "");
+              const expLabel = wdNet === "TRC20" ? "TronScan ↗" : wdNet === "ERC20" ? "Etherscan ↗" : wdNet === "BTC" ? "Mempool ↗" : "BscScan ↗";
               const payTx = String(w.payoutTxHash || "").trim();
               const payExpUrl = wdNet === "TRC20"
                 ? (/^[a-fA-F0-9]{32,}$/.test(payTx) ? `https://tronscan.org/#/transaction/${encodeURIComponent(payTx)}` : "")
                 : wdNet === "ERC20"
                   ? (/^0x[a-fA-F0-9]{10,}$/.test(payTx) ? `https://etherscan.io/tx/${encodeURIComponent(payTx)}` : "")
-                  : (/^0x[a-fA-F0-9]{10,}$/.test(payTx) ? `https://bscscan.com/tx/${encodeURIComponent(payTx)}` : "");
+                  : wdNet === "BTC"
+                    ? (/^[a-fA-F0-9]{64}$/.test(payTx) ? `https://mempool.space/tx/${encodeURIComponent(payTx)}` : "")
+                    : (/^0x[a-fA-F0-9]{10,}$/.test(payTx) ? `https://bscscan.com/tx/${encodeURIComponent(payTx)}` : "");
               const hasFee = Number(w.feeAmount || 0) > 0;
               return `
               <div class="p-3.5 rounded-xl border ${w.status === "pending" ? "border-cyan-500/45 bg-cyan-950/20" : w.status === "rejected" ? "border-rose-500/35 bg-rose-950/10" : "border-slate-800 bg-slate-900/55"} space-y-2.5">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
-                      <p class="font-mono text-[14px] font-bold text-white">${formatCurrency(w.amount)} USDT</p>
+                      <p class="font-mono text-[14px] font-bold text-white">${formatCurrency(w.amount)} ${wdNet === "BTC" ? "USD" : "USDT"}</p>
                       ${admin ? `<button type="button" onclick="copyWithdrawAmount('${escapeHtml(w.id)}')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-gold-light border border-slate-700">${hasFee ? "Copy Net" : "Copy Amt"}</button>` : ""}
                       <span class="text-[11px] font-normal font-mono text-slate-400">· ${escapeHtml(w.id)}</span>
                     </div>
@@ -1778,19 +1857,19 @@
                     ${admin && (w.userName || w.userEmail || w.userIdCode) ? `<p class="text-[11px] text-cyan-300 truncate mt-0.5">${escapeHtml(w.userName || "User")}${w.userIdCode ? ` · ${escapeHtml(w.userIdCode)}` : ""}${w.userEmail ? ` (${escapeHtml(w.userEmail)})` : ""}</p>` : ""}
                     <p class="text-[11px] text-slate-400 mt-0.5">Submitted ${escapeHtml(w.createdAt)} · <span class="${statusColorClass(w.status)} font-semibold uppercase">${escapeHtml(w.status)}</span></p>
                   </div>
-                  <span class="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-mono font-semibold text-gold-light shrink-0">${wdNet}</span>
+                  <span class="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-400/35 text-[10.5px] font-mono font-bold text-amber-200 shrink-0">${wdNet}</span>
                 </div>
                 <div class="rounded-lg bg-slate-950/90 border ${admin && w.status === "pending" ? "border-cyan-500/40" : "border-slate-800"} p-2.5 space-y-1.5">
                   <div class="flex items-center justify-between gap-2 flex-wrap">
                     <span class="text-[10.5px] font-semibold text-slate-300">${admin ? `Client ${wdNet} Wallet Address` : `Your ${wdNet} Receiving Address`}</span>
                     <div class="flex items-center gap-2">
                       ${expUrl ? `<a href="${expUrl}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-amber-300 hover:underline">${expLabel}</a>` : ""}
-                      ${destAddr ? `<button type="button" onclick="copyWithdrawAddress('${escapeHtml(w.id)}')" class="px-2 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-[11px] font-semibold text-cyan-200">Copy Address</button>` : ""}
+                      ${destAddr ? `<button type="button" onclick="copyWithdrawAddress('${escapeHtml(w.id)}')" class="px-2.5 py-1 rounded-md bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-[11px] font-semibold text-cyan-200">Copy Address</button>` : ""}
                     </div>
                   </div>
                   <p class="font-mono text-[11.5px] text-cyan-200 break-all select-all">${escapeHtml(destAddr || "Not provided")}</p>
-                  ${w.note ? `<p class="text-[11px] text-slate-400">Note: ${escapeHtml(w.note)}</p>` : ""}
                 </div>
+                ${admin && w.status === "pending" ? `<div data-wd-auto-slot="${escapeHtml(w.id)}">${wdAutoApproveBarHtml(w.id)}</div>` : ""}
                 ${payTx ? `<div class="rounded-lg bg-emerald-950/35 border border-emerald-500/35 p-2 space-y-1 text-[11px]">
                   <div class="flex items-center justify-between gap-2"><span class="text-emerald-300 font-semibold">Payout TXID Proof</span><div class="flex items-center gap-2"><button type="button" onclick="copyWithdrawTx('${escapeHtml(w.id)}')" class="text-cyan-300 font-semibold hover:underline">Copy</button>${payExpUrl ? `<a href="${payExpUrl}" target="_blank" rel="noopener noreferrer" class="text-amber-300 font-semibold hover:underline">${expLabel}</a>` : ""}</div></div>
                   <p class="font-mono text-[10.5px] text-emerald-100 break-all">${escapeHtml(payTx)}</p>
@@ -1798,7 +1877,7 @@
                 ${w.status === "rejected" && w.rejectReason ? `<div class="rounded-lg bg-rose-950/40 border border-rose-500/35 px-2.5 py-1.5 text-[11px] text-rose-200"><strong>Reason:</strong> ${escapeHtml(w.rejectReason)}</div>` : ""}
                 ${
                   admin && w.status === "pending"
-                    ? `<p class="text-[10.5px] text-slate-400">Send <strong class="text-emerald-300">${formatCurrency(hasFee ? w.netAmount : w.amount)} USDT (BEP20)</strong>${hasFee ? ` (after ${formatCurrency(w.feeAmount)} management fee)` : ""}, then tap Approve to optionally save the payout TXID.</p>
+                    ? `<p class="text-[10.5px] text-slate-400">Copy address to auto-approve in <strong class="text-emerald-300">1 min</strong>, or send <strong class="text-emerald-300">${formatCurrency(hasFee ? w.netAmount : w.amount)} (${wdNet})</strong> from Binance and approve now.</p>
                        <div class="grid grid-cols-2 gap-2">
                          <button type="button" onclick="openApproveWithdrawModal('${escapeHtml(w.id)}')" class="min-h-[38px] rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-[12.5px]">Approve &amp; Mark Paid</button>
                          <button type="button" onclick="openRejectWithdrawModal('${escapeHtml(w.id)}')" class="min-h-[38px] rounded-lg border border-rose-500/45 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 font-semibold text-[12.5px]">Reject &amp; Refund</button>
@@ -2271,22 +2350,23 @@
         if (!isAdminUser()) return;
         const w = state.pendingWithdrawals.find((x) => x.id === wdId);
         if (!w) return;
+        const wdNet = w.network === "TRC20" ? "TRC20" : w.network === "ERC20" ? "ERC20" : w.network === "BTC" ? "BTC" : "BEP20";
         const hasFee = Number(w.feeAmount || 0) > 0;
         const payAmt = Number(w.netAmount > 0 ? w.netAmount : w.amount);
         openModal({
           title: "Approve & Mark Paid",
-          subtitle: `Send ${formatCurrency(payAmt)} USDT → ${w.userName || w.userEmail}`,
+          subtitle: `Send ${formatCurrency(payAmt)} (${wdNet}) → ${w.userName || w.userEmail}`,
           bodyHtml: `
             <form onsubmit="submitApproveWithdraw(event, '${escapeHtml(wdId)}')" class="space-y-3">
               ${hasFee ? `<div class="rounded-xl bg-emerald-950/30 border border-emerald-500/35 px-3 py-2 text-[11.5px] font-mono space-y-1">
                 <div class="flex justify-between text-slate-300"><span>Requested:</span><span>${formatCurrency(w.amount)}</span></div>
                 <div class="flex justify-between text-amber-300"><span>Management Fee:</span><span>-${formatCurrency(w.feeAmount)}</span></div>
-                <div class="flex justify-between text-emerald-200 font-bold border-t border-emerald-500/25 pt-1"><span>Send Net Payout:</span><span>${formatCurrency(payAmt)} USDT</span></div>
+                <div class="flex justify-between text-emerald-200 font-bold border-t border-emerald-500/25 pt-1"><span>Send Net Payout (${wdNet}):</span><span>${formatCurrency(payAmt)}</span></div>
               </div>` : ""}
               <div class="rounded-xl bg-slate-950 border border-cyan-500/35 p-2.5 text-[11px] font-mono text-cyan-200 break-all">${escapeHtml(w.destinationWallet || "")}</div>
               <div>
-                <label class="block text-[12px] text-slate-300 mb-1">Payout BEP20 TXID Proof (Optional — shown to user)</label>
-                <input id="app-wd-tx" type="text" maxlength="120" placeholder="0x... paste your transfer TXID" class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-cyan-200 font-mono text-[12px]" />
+                <label class="block text-[12px] text-slate-300 mb-1">Payout ${wdNet} TXID Proof (Optional)</label>
+                <input id="app-wd-tx" type="text" maxlength="120" placeholder="${wdNet === "BEP20" || wdNet === "ERC20" ? "0x... paste your transfer TXID" : "Paste transfer TXID (optional)"}" class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-cyan-200 font-mono text-[12px]" />
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <button type="button" onclick="openAdminApprovalModal('withdrawals')" class="min-h-[40px] rounded-xl border border-slate-700 text-slate-300 text-[13px]">Cancel</button>
@@ -2300,10 +2380,11 @@
         e.preventDefault();
         const wd = state.pendingWithdrawals.find((w) => w.id === wdId);
         if (!wd) return;
+        cancelWdAutoApprove(wdId, true);
         const tx = (document.getElementById("app-wd-tx")?.value || "").trim();
         try {
           await window.fbBridge.adminApproveWithdraw(wd, tx);
-          showToast(`${formatCurrency(wd.amount)} marked as Paid!`, "success");
+          showToast(`${formatCurrency(wd.amount)} (${wd.network}) marked as Paid!`, "success");
           openAdminApprovalModal("withdrawals");
         } catch (err) {
           showToast(err.message || "Approval failed.", "error");
@@ -2316,7 +2397,7 @@
         if (!w) return;
         openModal({
           title: "Reject & Refund Withdrawal",
-          subtitle: `Refund ${formatCurrency(w.amount)} USDT to ${w.userName || w.userEmail}`,
+          subtitle: `Refund ${formatCurrency(w.amount)} (${w.network}) to ${w.userName || w.userEmail}`,
           bodyHtml: `
             <form onsubmit="submitRejectWithdraw(event, '${escapeHtml(wdId)}')" class="space-y-3">
               <div>
@@ -2335,6 +2416,7 @@
         e.preventDefault();
         const wd = state.pendingWithdrawals.find((w) => w.id === wdId);
         if (!wd) return;
+        cancelWdAutoApprove(wdId, true);
         const reason = (document.getElementById("rej-wd-reason")?.value || "").trim();
         try {
           await window.fbBridge.adminRejectWithdraw(wd, reason);
@@ -2806,7 +2888,7 @@
           openModal({
             title: "Withdrawals Temporarily Paused",
             subtitle: "Scheduled maintenance active",
-            bodyHtml: `<div class="rounded-xl border border-amber-500/40 bg-amber-950/25 p-4 text-center space-y-1.5"><p class="text-[14px] font-semibold text-amber-200">Maintenance Mode</p><p class="text-[12.5px] text-slate-300 leading-relaxed">BEP20 withdrawals are temporarily paused by admin. Your balance is completely safe — please check back shortly.</p></div>`,
+            bodyHtml: `<div class="rounded-xl border border-amber-500/40 bg-amber-950/25 p-4 text-center space-y-1.5"><p class="text-[14px] font-semibold text-amber-200">Maintenance Mode</p><p class="text-[12.5px] text-slate-300 leading-relaxed">Withdrawals are temporarily paused by admin. Your balance is completely safe — please check back shortly.</p></div>`,
             footerHtml: `<button type="button" onclick="closeModal()" class="px-5 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">OK</button>`,
           });
           return;
@@ -2822,84 +2904,86 @@
         }
         const rawFee = appConfig.withdrawFeePct;
         const feePct = Number.isFinite(Number(rawFee)) ? Math.min(50, Math.max(0, Number(rawFee))) : 1;
-        const wdNet = window._wdNet === "TRC20" ? "TRC20" : window._wdNet === "ERC20" ? "ERC20" : "BEP20";
+        const wdNet = window._wdNet === "TRC20" ? "TRC20" : window._wdNet === "ERC20" ? "ERC20" : window._wdNet === "BTC" ? "BTC" : "BEP20";
         window._wdNet = wdNet;
-        const getSlot = (net) => String(net === "TRC20" ? state.profile.walletTrc20 : net === "ERC20" ? state.profile.walletErc20 : state.profile.walletAddress || "").trim();
+        const getSlot = (net) => {
+          if (net === "TRC20") return String(state.profile.walletTrc20 || "").trim();
+          if (net === "ERC20") return String(state.profile.walletErc20 || "").trim();
+          if (net === "BEP20") return String(state.profile.walletAddress || "").trim();
+          return "";
+        };
         const savedWallet = getSlot(wdNet);
         const wdProfit = getWithdrawableProfit();
+        const maxTap = Math.max(appConfig.minWithdraw, Math.min(appConfig.maxWithdraw, Math.floor(wdProfit * 100) / 100));
         const placeholderMap = {
-          BEP20: "0x... (BNB Smart Chain USDT address)",
-          TRC20: "T... (TRON USDT address)",
-          ERC20: "0x... (Ethereum USDT address)",
+          BEP20: "Paste BEP20 address (0x...)",
+          TRC20: "Paste TRC20 address (T...)",
+          ERC20: "Paste ERC20 address (0x...)",
+          BTC: "Paste BTC address (bc1... / 1... / 3...)",
         };
         const labelMap = {
-          BEP20: "BEP20 (BNB Chain)",
-          TRC20: "TRC20 (TRON)",
-          ERC20: "ERC20 (Ethereum)",
+          BEP20: "BEP20",
+          TRC20: "TRC20",
+          ERC20: "ERC20",
+          BTC: "BTC",
         };
         openModal({
-          title: "Withdraw (USDT)",
-          subtitle: `Withdrawable profit: ${formatCurrency(wdProfit)}`,
+          title: "Withdraw",
+          subtitle: `Available profit: ${formatCurrency(wdProfit)}`,
           bodyHtml: `
-            <form onsubmit="handleWithdrawSubmit(event)" class="space-y-3">
-              <div class="grid grid-cols-2 gap-2">
-                <div class="rounded-xl border border-slate-800 bg-slate-950/75 px-3 py-2">
-                  <p class="text-[10px] uppercase tracking-wider text-slate-400">Total Balance</p>
-                  <p class="font-mono font-bold text-[14px] text-white">${formatCurrency(state.profile.balance)}</p>
+            <form onsubmit="handleWithdrawSubmit(event)" class="space-y-3.5">
+              <div class="rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div>
+                  <p class="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold">Withdrawable Profit</p>
+                  <p class="font-mono font-bold text-[18px] text-white leading-tight">${formatCurrency(wdProfit)}</p>
                 </div>
-                <div class="rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-3 py-2">
-                  <p class="text-[10px] uppercase tracking-wider text-emerald-300">Withdrawable Profit</p>
-                  <p class="font-mono font-bold text-[14px] text-emerald-200">${formatCurrency(wdProfit)}</p>
-                </div>
+                <span class="text-[11px] font-mono text-amber-200">${feePct > 0 ? `Fee ${feePct}%` : "0% Fee"}</span>
               </div>
-              <p class="text-[11px] text-slate-400 leading-snug">Deposited funds must be used to <strong class="text-slate-200">purchase a plan</strong>. Only claimed profit can be withdrawn.</p>
-              <div class="rounded-xl border border-cyan-500/30 bg-cyan-950/25 px-3.5 py-2 text-[11.5px] font-medium text-cyan-200 flex items-center justify-between gap-2">
-                <span>Limit: $${appConfig.minWithdraw.toLocaleString("en-US")} – $${appConfig.maxWithdraw.toLocaleString("en-US")}</span>
-                <span class="font-mono text-[10.5px] text-gold-light">${feePct > 0 ? `Management Fee: ${feePct}%` : "0% Fee"}</span>
-              </div>
+
               <div>
-                <div class="flex items-center justify-between mb-1.5"><span class="text-[12px] font-medium text-slate-300">Choose Receiving Network (3 Options)</span><span class="text-[10px] text-amber-300">Locks once saved</span></div>
-                <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800 text-[11.5px] font-semibold">
-                  ${["BEP20", "TRC20", "ERC20"].map((net) => {
+                <p class="text-[12px] font-semibold text-slate-200 mb-1.5">1. Select Network</p>
+                <div class="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800 text-[11.5px] font-bold">
+                  ${["BEP20", "TRC20", "ERC20", "BTC"].map((net) => {
                     const isLocked = Boolean(getSlot(net));
                     const active = wdNet === net;
-                    return `<button type="button" onclick="selectWithdrawNetwork('${net}')" class="min-h-[34px] rounded-lg flex items-center justify-center gap-1 transition ${active ? "bg-cyan-500 text-slate-950 font-bold" : "text-slate-300 hover:bg-slate-800/70"}"><span>${net}</span>${isLocked ? `<span class="text-[10px]" title="Saved & Locked">🔒</span>` : ""}</button>`;
+                    return `<button type="button" onclick="selectWithdrawNetwork('${net}')" class="min-h-[38px] rounded-lg flex items-center justify-center gap-0.5 transition ${active ? "bg-cyan-400 text-slate-950 shadow" : "text-slate-300 hover:bg-slate-800/70"}"><span>${net}</span>${isLocked ? `<span class="text-[9px]" title="Saved">✓</span>` : ""}</button>`;
                   }).join("")}
                 </div>
               </div>
+
               <div>
-                <div class="flex justify-between mb-1.5"><label for="wd-amount" class="text-[12px] font-medium text-slate-300">Amount (USD)</label>
-                  <div class="flex gap-1">${[15, 250, 2500, appConfig.maxWithdraw].map((v) => `<button type="button" onclick="setWdAmt(${v})" class="px-2 py-0.5 rounded bg-slate-800 text-cyan-300 text-[11px] font-mono font-semibold">$${v.toLocaleString("en-US")}</button>`).join("")}</div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="wd-amount" class="text-[12px] font-semibold text-slate-200">2. Amount (USD)</label>
+                  <div class="flex gap-1">
+                    ${[15, 50, 100].map((v) => `<button type="button" onclick="setWdAmt(${v})" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 text-[11px] font-mono font-semibold">$${v}</button>`).join("")}
+                    <button type="button" onclick="setWdAmt(${maxTap})" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-[11px] font-mono font-semibold">Max</button>
+                  </div>
                 </div>
-                <input id="wd-amount" type="number" step="0.01" value="${escapeHtml(window._wdDraftAmt || "")}" placeholder="Min ${appConfig.minWithdraw.toLocaleString("en-US")} — Max ${appConfig.maxWithdraw.toLocaleString("en-US")}" oninput="window._wdDraftAmt=this.value;validateWithdrawInput()" class="w-full h-11 px-3.5 rounded-xl bg-slate-950/85 border border-slate-700 text-slate-100 font-mono text-[14px]" />
-                <div id="wd-fee-preview" class="hidden mt-2 rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-3 py-2 text-[11.5px] font-mono space-y-1"></div>
-                <p id="wd-error" class="text-[12px] text-rose-400 font-medium mt-1 min-h-[16px]"></p>
+                <input id="wd-amount" type="number" inputmode="decimal" step="0.01" value="${escapeHtml(window._wdDraftAmt || "")}" placeholder="Min $${appConfig.minWithdraw.toLocaleString("en-US")}" oninput="window._wdDraftAmt=this.value;validateWithdrawInput()" class="w-full h-11 px-3.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-cyan-400 text-white font-mono text-[15px]" />
+                <div id="wd-fee-preview" class="hidden mt-2 rounded-xl border border-emerald-500/30 bg-emerald-950/20 px-3 py-2 text-[11.5px] font-mono space-y-1"></div>
               </div>
+
               <div>
-                <div class="flex items-center justify-between mb-1">
-                  <label for="wd-addr" class="text-[12px] font-medium text-slate-300">${labelMap[wdNet]} Address</label>
-                  ${savedWallet ? `<span class="text-[10.5px] font-semibold text-emerald-300">🔒 Locked Permanently</span>` : `<span class="text-[10.5px] text-amber-300">Locks permanently after save</span>`}
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="wd-addr" class="text-[12px] font-semibold text-slate-200">3. ${labelMap[wdNet]} Receiving Address</label>
+                  ${savedWallet ? `<span class="text-[10.5px] font-semibold text-emerald-300">Saved ✓</span>` : ""}
                 </div>
-                <input id="wd-addr" type="text" required ${savedWallet ? "readonly" : ""} value="${escapeHtml(savedWallet)}" placeholder="${placeholderMap[wdNet]}" oninput="validateWithdrawInput()" class="w-full h-11 px-3.5 rounded-xl ${savedWallet ? "bg-slate-900/90 border-emerald-500/35 text-emerald-200 cursor-not-allowed" : "bg-slate-950/85 border-slate-700 text-slate-100"} border font-mono text-[12px]" />
+                <input id="wd-addr" type="text" required ${savedWallet ? "readonly" : ""} value="${escapeHtml(savedWallet)}" placeholder="${placeholderMap[wdNet]}" oninput="validateWithdrawInput()" class="w-full h-11 px-3.5 rounded-xl ${savedWallet ? "bg-slate-900/90 border-emerald-500/35 text-emerald-200 cursor-not-allowed" : "bg-slate-950/90 border-slate-700 focus:border-cyan-400 text-white"} border font-mono text-[12px]" />
+                <p id="wd-error" class="text-[12px] text-rose-400 font-medium mt-1.5 min-h-[16px]"></p>
               </div>
-              <input id="wd-note" type="text" placeholder="Note (optional)" class="w-full h-10 px-3.5 rounded-xl bg-slate-950/80 border border-slate-700 text-slate-100 text-[12.5px]" />
-              <div class="rounded-xl border border-amber-500/30 bg-amber-950/20 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-slate-200 space-y-1">
-                <p class="font-semibold text-amber-200 flex items-center gap-1.5">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                  Processing Time: 1–15 Minutes
-                </p>
-                <p class="text-slate-300">Most withdrawals are processed within <strong class="text-white">1 to 15 minutes</strong>. In rare cases of network congestion or security checks, it may take <strong class="text-white">24 to 48 hours</strong>.</p>
-              </div>
-              <div class="flex justify-end gap-2">
-                <button type="button" onclick="closeModal()" class="px-4 min-h-[42px] rounded-xl border border-slate-700 text-slate-300 text-[13px]">Cancel</button>
-                <button id="wd-submit-btn" type="submit" disabled class="px-5 min-h-[42px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px] disabled:opacity-40">Submit Withdraw</button>
+
+              <p class="text-[11px] text-slate-400 text-center">No screenshot needed · Payout usually takes <strong class="text-slate-200">1–15 min</strong>.</p>
+
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="closeModal()" class="min-h-[44px] rounded-xl border border-slate-700 text-slate-300 text-[13px] font-medium">Cancel</button>
+                <button id="wd-submit-btn" type="submit" disabled class="col-span-2 min-h-[44px] rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-105 text-slate-950 font-bold text-[13.5px] disabled:opacity-40">Withdraw Now</button>
               </div>
             </form>`,
         });
         validateWithdrawInput();
       };
       window.selectWithdrawNetwork = (net) => {
-        window._wdNet = net === "TRC20" ? "TRC20" : net === "ERC20" ? "ERC20" : "BEP20";
+        window._wdNet = net === "TRC20" ? "TRC20" : net === "ERC20" ? "ERC20" : net === "BTC" ? "BTC" : "BEP20";
         window.openWithdrawModal();
       };
       window.setWdAmt = (v) => { window._wdDraftAmt = String(v); const el = document.getElementById("wd-amount"); if (el) { el.value = String(v); validateWithdrawInput(); } };
@@ -2911,8 +2995,8 @@
         const wdProfit = getWithdrawableProfit();
         const rawFee = appConfig.withdrawFeePct;
         const feePct = Number.isFinite(Number(rawFee)) ? Math.min(50, Math.max(0, Number(rawFee))) : 1;
-        const wdNet = window._wdNet === "TRC20" ? "TRC20" : window._wdNet === "ERC20" ? "ERC20" : "BEP20";
-        const savedSlot = String(wdNet === "TRC20" ? state.profile.walletTrc20 : wdNet === "ERC20" ? state.profile.walletErc20 : state.profile.walletAddress || "").trim();
+        const wdNet = window._wdNet === "TRC20" ? "TRC20" : window._wdNet === "ERC20" ? "ERC20" : window._wdNet === "BTC" ? "BTC" : "BEP20";
+        const savedSlot = wdNet === "TRC20" ? String(state.profile.walletTrc20 || "").trim() : wdNet === "ERC20" ? String(state.profile.walletErc20 || "").trim() : wdNet === "BEP20" ? String(state.profile.walletAddress || "").trim() : "";
         let netAmt = val;
         if (feeEl) {
           if (Number.isFinite(val) && val > 0) {
@@ -2920,25 +3004,20 @@
             netAmt = Math.max(0, Number((val - feeAmt).toFixed(2)));
             feeEl.classList.remove("hidden");
             feeEl.innerHTML = `
-              <div class="flex justify-between text-slate-300"><span>Withdraw Amount</span><span>${formatCurrency(val)}</span></div>
-              <div class="flex justify-between text-amber-300"><span>Management Fee (${feePct}%)</span><span>-${formatCurrency(feeAmt)}</span></div>
-              <div class="flex justify-between text-emerald-200 font-bold border-t border-emerald-500/30 pt-1"><span>Total Net Payout (${wdNet})</span><span>${formatCurrency(netAmt)}</span></div>`;
+              <div class="flex justify-between text-amber-300"><span>Fee (${feePct}%)</span><span>-${formatCurrency(feeAmt)}</span></div>
+              <div class="flex justify-between text-emerald-200 font-bold"><span>You Receive (${wdNet})</span><span>${formatCurrency(netAmt)}</span></div>`;
           } else {
             feeEl.classList.add("hidden");
             feeEl.innerHTML = "";
           }
         }
-        if (Number.isFinite(val) && val > 0 && feePct > 0) {
-          btn.textContent = `Withdraw ${formatCurrency(netAmt)} Net`;
-        } else {
-          btn.textContent = "Submit Withdraw";
-        }
+        btn.textContent = (Number.isFinite(val) && val > 0) ? `Withdraw ${formatCurrency(netAmt)}` : "Withdraw Now";
         if (!raw || !Number.isFinite(val) || val <= 0) {
-          err.textContent = `Enter an amount between $${appConfig.minWithdraw.toLocaleString("en-US")} and $${appConfig.maxWithdraw.toLocaleString("en-US")}.`;
+          err.textContent = "";
           btn.disabled = true; return false;
         }
         if (val < appConfig.minWithdraw) {
-          err.textContent = `Minimum withdrawal is $${appConfig.minWithdraw.toLocaleString("en-US")}. Insufficient amount.`;
+          err.textContent = `Minimum withdrawal is $${appConfig.minWithdraw.toLocaleString("en-US")}.`;
           btn.disabled = true; return false;
         }
         if (val > appConfig.maxWithdraw) {
@@ -2946,14 +3025,16 @@
           btn.disabled = true; return false;
         }
         if (val > state.profile.balance || val > wdProfit) {
-          err.textContent = `Insufficient balance. Withdrawable profit available: ${formatCurrency(wdProfit)}.`;
+          err.textContent = `Only ${formatCurrency(wdProfit)} profit available to withdraw.`;
           btn.disabled = true; return false;
         }
         const addr = (savedSlot || addrEl?.value || "").trim();
         if (wdNet === "TRC20") {
-          if (!/^T[1-9A-HJ-NP-Za-km-z]{24,58}$/.test(addr)) { err.textContent = "Enter a valid TRC20 (T...) TRON address."; btn.disabled = true; return false; }
+          if (!/^T[1-9A-HJ-NP-Za-km-z]{24,58}$/.test(addr)) { err.textContent = "Enter a valid TRC20 address (starts with T)."; btn.disabled = true; return false; }
+        } else if (wdNet === "BTC") {
+          if (!/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{20,90}$/.test(addr)) { err.textContent = "Enter a valid BTC address (bc1 / 1 / 3...)."; btn.disabled = true; return false; }
         } else {
-          if (!/^0x[a-fA-F0-9]{16,118}$/.test(addr)) { err.textContent = `Enter a valid ${wdNet} (0x...) address.`; btn.disabled = true; return false; }
+          if (!/^0x[a-fA-F0-9]{16,118}$/.test(addr)) { err.textContent = `Enter a valid ${wdNet} address (starts with 0x).`; btn.disabled = true; return false; }
         }
         err.textContent = ""; btn.disabled = false; return true;
       };
@@ -2966,14 +3047,13 @@
         const feePct = Number.isFinite(Number(rawFee)) ? Math.min(50, Math.max(0, Number(rawFee))) : 1;
         const feeAmt = Number(((amt * feePct) / 100).toFixed(2));
         const netAmt = Math.max(0, Number((amt - feeAmt).toFixed(2)));
-        const wdNet = window._wdNet === "TRC20" ? "TRC20" : window._wdNet === "ERC20" ? "ERC20" : "BEP20";
-        const savedSlot = String(wdNet === "TRC20" ? state.profile.walletTrc20 : wdNet === "ERC20" ? state.profile.walletErc20 : state.profile.walletAddress || "").trim();
+        const wdNet = window._wdNet === "TRC20" ? "TRC20" : window._wdNet === "ERC20" ? "ERC20" : window._wdNet === "BTC" ? "BTC" : "BEP20";
+        const savedSlot = wdNet === "TRC20" ? String(state.profile.walletTrc20 || "").trim() : wdNet === "ERC20" ? String(state.profile.walletErc20 || "").trim() : wdNet === "BEP20" ? String(state.profile.walletAddress || "").trim() : "";
         const dest = (savedSlot || document.getElementById("wd-addr")?.value || "").trim();
-        const note = (document.getElementById("wd-note")?.value || "").trim() || `${wdNet} withdrawal request`;
         try {
-          await window.fbBridge.submitWithdrawal({ amount: amt, destinationWallet: dest, network: wdNet, note });
+          await window.fbBridge.submitWithdrawal({ amount: amt, destinationWallet: dest, network: wdNet, note: `${wdNet} withdrawal` });
           window._wdDraftAmt = "";
-          showToast(feeAmt > 0 ? `Requested ${formatCurrency(amt)} ${wdNet} (-${formatCurrency(feeAmt)} mgmt fee). Net payout: ${formatCurrency(netAmt)}!` : `${formatCurrency(amt)} ${wdNet} withdrawal sent! Wallet locked permanently.`, "success");
+          showToast(`${formatCurrency(netAmt)} (${wdNet}) withdrawal request sent!`, "success");
           openAdminApprovalModal("withdrawals");
         } catch (err) {
           showToast(err.message || "Withdrawal request failed.", "error");

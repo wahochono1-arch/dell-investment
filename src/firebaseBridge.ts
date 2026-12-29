@@ -1174,15 +1174,19 @@ const bridge = {
     const nextBal = Math.max(0, Number((curBal - amt).toFixed(2)));
     const nextWithdrawable = Math.max(0, Number((curWithdrawable - amt).toFixed(2)));
     const netRaw = String(payload.network || 'BEP20').toUpperCase();
-    const network: 'BEP20' | 'TRC20' | 'ERC20' =
-      netRaw === 'TRC20' ? 'TRC20' : netRaw === 'ERC20' ? 'ERC20' : 'BEP20';
-    const walletField =
-      network === 'TRC20' ? 'walletTrc20' : network === 'ERC20' ? 'walletErc20' : 'walletAddress';
-    const savedWallet = String(prof[walletField] || '').trim();
+    const network: 'BEP20' | 'TRC20' | 'ERC20' | 'BTC' =
+      netRaw === 'TRC20' ? 'TRC20' : netRaw === 'ERC20' ? 'ERC20' : netRaw === 'BTC' ? 'BTC' : 'BEP20';
+    const walletField: 'walletTrc20' | 'walletErc20' | 'walletAddress' | null =
+      network === 'TRC20' ? 'walletTrc20' : network === 'ERC20' ? 'walletErc20' : network === 'BEP20' ? 'walletAddress' : null;
+    const savedWallet = walletField ? String(prof[walletField] || '').trim() : '';
     const dest = (savedWallet || String(payload.destinationWallet || '')).trim().slice(0, 120);
     if (network === 'TRC20') {
       if (!/^T[1-9A-HJ-NP-Za-km-z]{24,58}$/.test(dest)) {
         throw new Error('Enter a valid TRC20 (T...) TRON receiving address.');
+      }
+    } else if (network === 'BTC') {
+      if (!/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{20,90}$/.test(dest)) {
+        throw new Error('Enter a valid BTC (bc1 / 1 / 3...) Bitcoin receiving address.');
       }
     } else {
       if (!/^0x[a-fA-F0-9]{16,118}$/.test(dest)) {
@@ -1197,7 +1201,7 @@ const bridge = {
         withdrawableProfit: nextWithdrawable,
         updatedAt: serverTimestamp(),
       };
-      if (!savedWallet && dest) {
+      if (walletField && !savedWallet && dest) {
         userUpdate[walletField] = dest;
       }
       batch.update(doc(db, 'users', user.uid), userUpdate);
@@ -1700,6 +1704,8 @@ const bridge = {
     const wdId = String(wd.id);
     const targetUid = String(wd.userId);
     const cleanTx = String(payoutTxHash || '').trim().slice(0, 120);
+    const wdNetRaw = String(wd.network || 'BEP20').toUpperCase();
+    const wdNet = wdNetRaw === 'TRC20' ? 'TRC20' : wdNetRaw === 'ERC20' ? 'ERC20' : wdNetRaw === 'BTC' ? 'BTC' : 'BEP20';
     const batch = writeBatch(db);
     try {
       batch.update(doc(db, 'withdrawals', wdId), {
@@ -1709,7 +1715,7 @@ const bridge = {
       });
       batch.update(doc(db, 'users', targetUid, 'transactions', wdId), {
         status: 'Paid',
-        note: cleanTx ? `Paid via BEP20 · TXID ${cleanTx.slice(0, 14)}…`.slice(0, 240) : 'Paid via BEP20 by admin',
+        note: cleanTx ? `Paid via ${wdNet} · TXID ${cleanTx.slice(0, 14)}…`.slice(0, 240) : `Paid via ${wdNet} by admin`,
         updatedAt: serverTimestamp(),
       });
       await batch.commit();
@@ -1750,7 +1756,10 @@ const bridge = {
         amount: `+$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
         date: formatDateLabel(),
         status: 'Refunded',
-        network: 'BEP20',
+        network: (() => {
+          const n = String(wd.network || 'BEP20').toUpperCase();
+          return n === 'TRC20' ? 'TRC20' : n === 'ERC20' ? 'ERC20' : n === 'BTC' ? 'BTC' : 'BEP20';
+        })(),
         note: `Refunded rejected request ${wdId}${cleanReason ? ` · ${cleanReason}` : ''}`.slice(0, 240),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),

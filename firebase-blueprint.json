@@ -399,7 +399,7 @@
         },
         "network": {
           "type": "string",
-          "enum": ["BEP20", "TRC20", "ERC20"]
+          "enum": ["BEP20", "TRC20", "ERC20", "BTC"]
         },
         "note": {
           "type": "string",

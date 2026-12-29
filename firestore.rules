@@ -209,7 +209,7 @@ service cloud.firestore {
         && data.userIdCode is string && data.userIdCode.size() <= 30
         && data.amount is number && data.amount >= 15 && data.amount <= 99999
         && data.destinationWallet is string && data.destinationWallet.size() >= 10 && data.destinationWallet.size() <= 120
-        && (!('network' in data) || (data.network is string && (data.network == 'BEP20' || data.network == 'TRC20' || data.network == 'ERC20')))
+        && (!('network' in data) || (data.network is string && (data.network == 'BEP20' || data.network == 'TRC20' || data.network == 'ERC20' || data.network == 'BTC')))
         && data.note is string && data.note.size() <= 200
         && (!('feeAmount' in data) || (data.feeAmount is number && data.feeAmount >= 0 && data.feeAmount <= data.amount))
         && (!('netAmount' in data) || (data.netAmount is number && data.netAmount >= 0 && data.netAmount <= data.amount))
