@@ -203,7 +203,7 @@ let unsubs: Unsubscribe[] = [];
 
 const DEFAULT_ANNOUNCEMENT_TITLE = 'Happy New Year 2027!';
 const DEFAULT_ANNOUNCEMENT_BODY =
-  'Wishing our entire Dell Investment community a prosperous New Year 2027! Keep your VIP hardware tiers active and claim daily 6:00 PM IST rewards for strong growth all year long.';
+  'Wishing our entire Dell Tech community a prosperous New Year 2027! Keep your VIP hardware tiers active and claim daily 6:00 PM IST rewards for strong growth all year long.';
 
 const snapState: BridgeSnapshot = {
   authReady: false,
@@ -233,7 +233,7 @@ const snapState: BridgeSnapshot = {
     whatsappUrl: '',
     youtubeUrl: '',
     xUrl: '',
-    supportEmail: 'support@dellinvestment.com',
+    supportEmail: 'support@delltech.live',
     announcementEnabled: true,
     announcementTitle: DEFAULT_ANNOUNCEMENT_TITLE,
     announcementBody: DEFAULT_ANNOUNCEMENT_BODY,
@@ -591,7 +591,7 @@ function attachUserListeners(user: User) {
             whatsappUrl: typeof d.whatsappUrl === 'string' ? d.whatsappUrl.trim() : '',
             youtubeUrl: typeof d.youtubeUrl === 'string' ? d.youtubeUrl.trim() : '',
             xUrl: typeof d.xUrl === 'string' ? d.xUrl.trim() : '',
-            supportEmail: typeof d.supportEmail === 'string' && d.supportEmail.trim() ? d.supportEmail.trim() : 'support@dellinvestment.com',
+            supportEmail: typeof d.supportEmail === 'string' && d.supportEmail.trim() ? d.supportEmail.trim() : 'support@delltech.live',
             announcementEnabled: typeof d.announcementEnabled === 'boolean' ? d.announcementEnabled : true,
             announcementTitle: typeof d.announcementTitle === 'string' && d.announcementTitle.trim() ? d.announcementTitle.trim() : DEFAULT_ANNOUNCEMENT_TITLE,
             announcementBody: typeof d.announcementBody === 'string' && d.announcementBody.trim() ? d.announcementBody.trim() : DEFAULT_ANNOUNCEMENT_BODY,
