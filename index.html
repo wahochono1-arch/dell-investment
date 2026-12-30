@@ -191,8 +191,17 @@
 
     <div id="modal-root"></div>
     <div id="deposit-popup-root"></div>
+    <div id="bonus-popup-root"></div>
+    <div id="support-chat-root"></div>
+    <div id="lock-screen-root"></div>
+    <button id="support-fab" type="button" aria-label="AI Support — Tessa (Drag to move)" title="Tessa — AI Support (Drag to move)" class="fixed bottom-[82px] right-[max(14px,calc(50%-206px))] z-[130] group focus:outline-none touch-none select-none cursor-grab active:cursor-grabbing">
+      <span id="support-fab-ring" class="relative block w-14 h-14 rounded-full p-[2.5px] bg-gradient-to-tr from-cyan-400 via-sky-300 to-emerald-400 shadow-[0_8px_28px_rgba(34,211,238,0.38)] transition-transform duration-150 group-hover:scale-105">
+        <img src="/src/assets/images/support_agent_tessa_1798668935883.jpg" alt="Tessa AI Support" referrerpolicy="no-referrer" draggable="false" class="w-full h-full rounded-full object-cover object-top bg-slate-900 pointer-events-none select-none" />
+        <span class="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-slate-950 shadow-[0_0_8px_rgba(52,211,153,0.9)] pointer-events-none"></span>
+      </span>
+    </button>
     <div id="offline-banner" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[95] px-3.5 py-1.5 rounded-full bg-amber-500 text-slate-950 font-semibold text-[11.5px] shadow-xl flex items-center gap-2 pointer-events-none"><span class="w-2 h-2 rounded-full bg-slate-950 animate-pulse"></span>Offline — Showing cached app shell</div>
-    <div id="toast-root" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-full max-w-[408px] px-4 pointer-events-none flex flex-col gap-2"></div>
+    <div id="toast-root" class="fixed top-4 left-1/2 -translate-x-1/2 z-[150] w-full max-w-[408px] px-4 pointer-events-none flex flex-col gap-2"></div>
 
     <script>
       /**************************************************************************
@@ -227,9 +236,9 @@
         xUrl: "",
         announcementEnabled: true,
         announcementTitle: "Happy New Year 2027!",
-        announcementBody: "Wishing our entire Dell Tech community a prosperous New Year 2027! Keep your VIP hardware tiers active and claim daily 6:00 PM IST rewards for strong growth all year long.",
+        announcementBody: "Wishing our entire Dell Tech community a prosperous New Year 2027! Keep your VIP hardware tiers active and claim daily 13:00 UTC rewards for strong growth all year long.",
 
-        // Daily 24h cycle completes at 6:00 PM Indian Standard Time (UTC+5:30)
+        // Daily 24h cycle completes at 13:00 UTC (converted live to each user's device timezone)
         settlementHourIST: 18,
         settlementMinuteIST: 0,
 
@@ -272,13 +281,13 @@
           { id: "b2", image: "/src/assets/images/hw_poweredge_1798293447762.jpg", kicker: "Enterprise", title: "PowerEdge R760", subtitle: "", ctaLabel: "VIP Tiers", ctaAction: "location.hash='#/plans'" },
           { id: "b3", image: "/src/assets/images/hw_alienware_1798293446825.jpg", kicker: "VIP 4", title: "Alienware Pro", subtitle: "", ctaLabel: "View Plan", ctaAction: "openPlanDetailsModal('plan-vip-4')" },
           { id: "b4", image: "/src/assets/images/hw_precision_1798293448359.jpg", kicker: "Fast Deposit", title: "Multi-Chain USD", subtitle: "", ctaLabel: "Deposit", ctaAction: "openDepositModal()" },
-          { id: "b5", image: "/src/assets/images/hw_latitude_1798293445558.jpg", kicker: "6 PM IST", title: "Daily Profit", subtitle: "", ctaLabel: "My Plans", ctaAction: "openMyPlansModal()" },
+          { id: "b5", image: "/src/assets/images/hw_latitude_1798293445558.jpg", kicker: "13:00 UTC", title: "Daily Profit", subtitle: "", ctaLabel: "My Plans", ctaAction: "openMyPlansModal()" },
           { id: "b6", image: "/src/assets/images/hw_inspiron_1798293445223.jpg", kicker: "Team Bonus", title: "15% · 3% · 1%", subtitle: "", ctaLabel: "Invite", ctaAction: "location.hash='#/team'" },
         ],
 
         announcements: [
-          { id: "ann-ny", title: "Happy New Year 2027!", date: "Jan 1, 2027", body: "Wishing our entire Dell Tech community a prosperous New Year 2027! Keep your VIP hardware tiers active and claim daily 6:00 PM IST rewards for strong growth all year long." },
-          { id: "ann-1", title: "Daily Claimable Profit", date: "Dec 26, 2026", body: "Day-1 and 6:00 PM IST cycle profits accumulate inside Claimable Profit. Tap Claim Profit anytime to move earnings into your account balance." },
+          { id: "ann-ny", title: "Happy New Year 2027!", date: "Jan 1, 2027", body: "Wishing our entire Dell Tech community a prosperous New Year 2027! Keep your VIP hardware tiers active and claim daily 13:00 UTC rewards for strong growth all year long." },
+          { id: "ann-1", title: "Daily Claimable Profit", date: "Dec 26, 2026", body: "Day-1 and 13:00 UTC cycle profits accumulate inside Claimable Profit. Tap Claim Profit anytime to move earnings into your account balance." },
           { id: "ann-2", title: "VIP 1 → VIP 6 Sequential Access", date: "Dec 26, 2026", body: "Begin with Inspiron Starter (VIP 1) to unlock XPS, Latitude, Alienware, Precision, and PowerEdge enterprise tiers." },
           { id: "ann-3", title: "Partner Referral Bonus", date: "Dec 25, 2026", body: "Share your personal invite code inside Team to earn 15% (L1), 3% (L2), and 1% (L3) on first plan activations." },
         ],
@@ -287,7 +296,7 @@
           { label: "Active Members", target: 48290, format: "members", suffix: "" },
           { label: "Active Nodes", target: 12840, format: "int", suffix: "" },
           { label: "System Uptime", target: 99.98, format: "dec2", suffix: "%" },
-          { label: "Daily Cycle", target: 6, format: "ist", suffix: ":00 PM IST" },
+          { label: "Daily Cycle", target: 13, format: "ist", suffix: ":00 UTC" },
         ],
         memberBaseCount: 48290,
         memberCountIntervalMs: 60000, // Increments member count every 1 minute
@@ -311,7 +320,7 @@
             image: "/src/assets/images/hw_inspiron_1798293445223.jpg",
             price: "$10", priceNum: 10, durationDays: 90, dailyRateNum: 25, dailyRate: "25%",
             maxLimit: 1, requiresPlanId: null, category: "active",
-            specs: { hardware: "Inspiron 16 Plus Laptop", cycle: "Day-1 claimable + 6 PM IST daily", network: "USDT (BEP20)" },
+            specs: { hardware: "Inspiron 16 Plus Laptop", cycle: "Day-1 claimable + 13:00 UTC daily", network: "USDT (BEP20)" },
             features: ["Required first plan to unlock VIP 2 & withdrawals", "Day-1 profit (+$2.50) goes to Claimable Profit", "Initial limit: 1 slot · +1 slot every 10 days after purchase"],
           },
           {
@@ -319,7 +328,7 @@
             image: "/src/assets/images/hw_xps_1798293445210.jpg",
             price: "$25", priceNum: 25, durationDays: 90, dailyRateNum: 28, dailyRate: "28%",
             maxLimit: 2, requiresPlanId: "plan-vip-1", category: "active",
-            specs: { hardware: "XPS 15 OLED Ultrabook", cycle: "Day-1 claimable + 6 PM IST daily", network: "USDT (BEP20)" },
+            specs: { hardware: "XPS 15 OLED Ultrabook", cycle: "Day-1 claimable + 13:00 UTC daily", network: "USDT (BEP20)" },
             features: ["Unlocks immediately after VIP 1 activation", "Day-1 profit (+$7.00) goes to Claimable Profit", "Initial limit: 2 slots · +1 slot every 10 days after purchase"],
           },
           {
@@ -327,7 +336,7 @@
             image: "/src/assets/images/hw_latitude_1798293445558.jpg",
             price: "$100", priceNum: 100, durationDays: 90, dailyRateNum: 31, dailyRate: "31%",
             maxLimit: 3, requiresPlanId: "plan-vip-2", category: "active",
-            specs: { hardware: "Latitude 7450 Enterprise", cycle: "Day-1 claimable + 6 PM IST daily", network: "USDT (BEP20)" },
+            specs: { hardware: "Latitude 7450 Enterprise", cycle: "Day-1 claimable + 13:00 UTC daily", network: "USDT (BEP20)" },
             features: ["Unlocks immediately after VIP 2 activation", "Day-1 profit (+$31.00) goes to Claimable Profit", "Initial limit: 3 slots · +1 slot every 10 days after purchase"],
           },
           {
@@ -335,7 +344,7 @@
             image: "/src/assets/images/hw_alienware_1798293446825.jpg",
             price: "$500", priceNum: 500, durationDays: 90, dailyRateNum: 34, dailyRate: "34%",
             maxLimit: 4, requiresPlanId: "plan-vip-3", category: "active",
-            specs: { hardware: "Alienware m18 R2 GPU Rig", cycle: "Day-1 claimable + 6 PM IST daily", network: "USDT (BEP20)" },
+            specs: { hardware: "Alienware m18 R2 GPU Rig", cycle: "Day-1 claimable + 13:00 UTC daily", network: "USDT (BEP20)" },
             features: ["Unlocks immediately after VIP 3 activation", "Day-1 profit (+$170.00) goes to Claimable Profit", "Initial limit: 4 slots · +1 slot every 10 days after purchase"],
           },
           {
@@ -343,7 +352,7 @@
             image: "/src/assets/images/hw_precision_1798293448359.jpg",
             price: "$5,000", priceNum: 5000, durationDays: 90, dailyRateNum: 37, dailyRate: "37%",
             maxLimit: 5, requiresPlanId: "plan-vip-4", category: "upcoming",
-            specs: { hardware: "Precision 7960 Workstation", cycle: "Day-1 claimable + 6 PM IST daily", network: "USDT (BEP20)" },
+            specs: { hardware: "Precision 7960 Workstation", cycle: "Day-1 claimable + 13:00 UTC daily", network: "USDT (BEP20)" },
             features: ["Unlocks immediately after VIP 4 activation", "Day-1 profit (+$1,850.00) goes to Claimable Profit", "Initial limit: 5 slots · +1 slot every 10 days after purchase"],
           },
           {
@@ -351,7 +360,7 @@
             image: "/src/assets/images/hw_poweredge_1798293447762.jpg",
             price: "$10,000", priceNum: 10000, durationDays: 90, dailyRateNum: 40, dailyRate: "40%",
             maxLimit: 6, requiresPlanId: "plan-vip-5", category: "upcoming",
-            specs: { hardware: "PowerEdge R760 Rack Server", cycle: "Day-1 claimable + 6 PM IST daily", network: "USDT (BEP20)" },
+            specs: { hardware: "PowerEdge R760 Rack Server", cycle: "Day-1 claimable + 13:00 UTC daily", network: "USDT (BEP20)" },
             features: ["Unlocks immediately after VIP 5 activation", "Day-1 profit (+$4,000.00) goes to Claimable Profit", "Initial limit: 6 slots · +1 slot every 10 days after purchase"],
           },
         ],
@@ -360,20 +369,20 @@
           { title: "Manual Claim Profit", sub: "Collect in Profile" },
           { title: "1–10 Min Review", sub: "BEP20 deposit flow" },
           { title: "6-Tier Fleet", sub: "Inspiron to PowerEdge" },
-          { title: "6:00 PM IST Cycle", sub: "24h daily reset" },
+          { title: "13:00 UTC Cycle", sub: "24h daily reset" },
         ],
 
         faqs: [
-          { q: "Why do I have to claim my profit manually?", a: "Profits from Day-1 activation and each 6:00 PM IST daily cycle accumulate inside Claimable Profit first. Tap the Claim Profit button in Mine or Home to move earnings into your main balance." },
+          { q: "Why do I have to claim my profit manually?", a: "Profits from Day-1 activation and each 13:00 UTC daily cycle accumulate inside Claimable Profit first. Tap the Claim Profit button in Mine or Home to move earnings into your main balance." },
           { q: "How does the 1–10 min Deposit Approval flow work?", a: "Pick a network (BEP20, ETH, TRC20, or BTC), copy the deposit address, send funds from your wallet, and submit your TXID. Approval usually takes 1–10 minutes." },
-          { q: "How do VIP tiers unlock?", a: "Tiers unlock in order starting with VIP 1 ($10). After buying, claim Day-1 profit right away, then daily at 6:00 PM IST." },
+          { q: "How do VIP tiers unlock?", a: "Tiers unlock in order starting with VIP 1 ($10). After buying, claim Day-1 profit right away, then daily at 13:00 UTC." },
           { q: "Can I change my username or password?", a: "Yes! Open Mine → Password & Security to change your password anytime." },
         ],
 
         referralRates: { level1: 15, level2: 3, level3: 1 },
 
         defaultNotifications: [
-          { id: "n1", title: "Claim Profit Enabled", time: "Just now", body: "Day-1 and 6:00 PM IST profits appear right inside Daily Profit. Tap Claim once to add to your balance.", read: false },
+          { id: "n1", title: "Claim Profit Enabled", time: "Just now", body: "Day-1 and 13:00 UTC profits appear right inside Daily Profit. Tap Claim once to add to your balance.", read: false },
           { id: "n2", title: "VIP 1 → VIP 6 Fleet Live", time: "1h ago", body: "Start with Inspiron Starter (VIP 1 · $10) to unlock higher tiers.", read: false },
           { id: "n3", title: "Easy Crypto Deposits", time: "2h ago", body: "Tap Deposit anytime to choose BEP20, ETH, TRC20, or BTC (1–10 min approval).", read: false },
         ],
@@ -474,6 +483,365 @@
       let seenApprovedDepUid = "";
       let depositPopupQueue = [];
       let activeDepositPopup = null;
+      let seenUserUids = new Set();
+      let adminUsersInitDone = false;
+      let userBonusInitDone = false;
+      let seenBonusTxIds = new Set();
+      let seenBonusUid = "";
+      let bonusPopupQueue = [];
+      let activeBonusPopup = null;
+      let lastAnnSigSeen = null;
+      let annInitDone = false;
+      let lastCustomNotifIdSeen = null;
+      let customNotifInitDone = false;
+      let seenSupportAlertIds = new Set();
+      let adminSupportAlertInitDone = false;
+      let supportChatOpen = false;
+      let supportChatBusy = false;
+      let supportChatMessages = [];
+
+      // Mobile / Browser Notification helpers
+      const NOTIF_PREF_KEY = "dell_notif_enabled_v1";
+      const LAST_ANN_SIG_KEY = "dell_last_ann_sig_v1";
+      const LAST_CUSTOM_NOTIF_ID_KEY = "dell_last_custom_notif_id_v1";
+      function isNotifSupported() {
+        return typeof window !== "undefined" && "Notification" in window;
+      }
+      function isNotifActive() {
+        if (!isNotifSupported()) return false;
+        return Notification.permission === "granted" && localStorage.getItem(NOTIF_PREF_KEY) !== "0";
+      }
+      function sendDeviceNotification(title, body, tag = "dell-tech") {
+        try {
+          if (!isNotifActive()) return;
+          const opts = {
+            body: String(body || "").slice(0, 180),
+            icon: "/pwa-192x192.png",
+            badge: "/pwa-192x192.png",
+            tag: String(tag || "dell-tech"),
+            renotify: true,
+          };
+          if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.ready
+              .then((reg) => {
+                if (reg && typeof reg.showNotification === "function") return reg.showNotification(title, opts);
+                new Notification(title, opts);
+              })
+              .catch(() => { try { new Notification(title, opts); } catch {} });
+          } else {
+            new Notification(title, opts);
+          }
+        } catch {}
+      }
+      window.toggleDeviceNotifications = async function () {
+        if (!isNotifSupported()) {
+          showToast("Notifications are not supported in this browser.", "warning");
+          return;
+        }
+        if (isNotifActive()) {
+          try { localStorage.setItem(NOTIF_PREF_KEY, "0"); } catch {}
+          showToast("Device alerts paused.", "info");
+          renderCurrentRoute();
+          return;
+        }
+        if (Notification.permission === "denied") {
+          showToast("Notifications are blocked in browser settings. Please allow them for Dell Tech.", "warning");
+          return;
+        }
+        try {
+          const perm = await Notification.requestPermission();
+          if (perm === "granted") {
+            localStorage.setItem(NOTIF_PREF_KEY, "1");
+            sendDeviceNotification("Dell Tech Alerts Active", "You will receive profit, bonus & announcement notifications.", "dell-test");
+            showToast("Notifications enabled!", "success");
+          } else {
+            showToast("Notification permission was not granted.", "warning");
+          }
+        } catch {
+          showToast("Could not enable notifications.", "error");
+        }
+        renderCurrentRoute();
+      };
+
+      // 15-Minute Closed/Away Session Lock + Biometric / Phone PIN (WebAuthn) Unlock
+      const IDLE_LOCK_MS = 15 * 60 * 1000;
+      const LOCK_FLAG_KEY = "dell_session_locked_v1";
+      const LAST_ACTIVE_KEY = "dell_last_active_v1";
+      const CLOSED_AT_KEY = "dell_closed_at_v1";
+      const BIO_CRED_PREFIX = "dell_bio_cred_v1_";
+      let sessionLocked = false;
+      let lastActivityWriteMs = 0;
+      let awayCheckDoneForOpen = false;
+      let lockErrorMsg = "";
+      let lockBusy = false;
+
+      function bufToB64Url(buf) {
+        const bytes = new Uint8Array(buf);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+      }
+      function b64UrlToBuf(b64u) {
+        const pad = b64u.length % 4 ? "=".repeat(4 - (b64u.length % 4)) : "";
+        const bin = atob(b64u.replace(/-/g, "+").replace(/_/g, "/") + pad);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes.buffer;
+      }
+      function isBiometricSupported() {
+        return Boolean(window.PublicKeyCredential && navigator.credentials && typeof navigator.credentials.create === "function");
+      }
+      function getStoredBioCred(uid) {
+        if (!uid) return "";
+        try { return localStorage.getItem(BIO_CRED_PREFIX + uid) || ""; } catch { return ""; }
+      }
+      function saveStoredBioCred(uid, credB64) {
+        if (!uid) return;
+        try { localStorage.setItem(BIO_CRED_PREFIX + uid, credB64); } catch {}
+      }
+      function removeStoredBioCred(uid) {
+        if (!uid) return;
+        try { localStorage.removeItem(BIO_CRED_PREFIX + uid); } catch {}
+      }
+      function markSessionActive(force = false) {
+        const now = Date.now();
+        if (!force && now - lastActivityWriteMs < 15000) return;
+        lastActivityWriteMs = now;
+        try {
+          localStorage.setItem(LAST_ACTIVE_KEY, String(now));
+          if (force) {
+            localStorage.removeItem(CLOSED_AT_KEY);
+            awayCheckDoneForOpen = true;
+          }
+        } catch {}
+      }
+      function recordAppClosed() {
+        if (!fbSnap.isSignedIn || sessionLocked) return;
+        try {
+          const now = Date.now();
+          localStorage.setItem(CLOSED_AT_KEY, String(now));
+          localStorage.setItem(LAST_ACTIVE_KEY, String(now));
+        } catch {}
+      }
+      function clearSessionLockKeys() {
+        sessionLocked = false;
+        awayCheckDoneForOpen = false;
+        lockErrorMsg = "";
+        lockBusy = false;
+        try {
+          localStorage.removeItem(LOCK_FLAG_KEY);
+          localStorage.removeItem(LAST_ACTIVE_KEY);
+          localStorage.removeItem(CLOSED_AT_KEY);
+        } catch {}
+        const lr = document.getElementById("lock-screen-root");
+        if (lr) lr.innerHTML = "";
+      }
+      function lockSessionNow() {
+        if (!fbSnap.isSignedIn) return;
+        sessionLocked = true;
+        awayCheckDoneForOpen = true;
+        lockErrorMsg = "";
+        lockBusy = false;
+        try { localStorage.setItem(LOCK_FLAG_KEY, "1"); } catch {}
+        renderLockScreen();
+      }
+      function unlockSessionNow() {
+        sessionLocked = false;
+        awayCheckDoneForOpen = true;
+        lockErrorMsg = "";
+        lockBusy = false;
+        try {
+          localStorage.removeItem(LOCK_FLAG_KEY);
+          localStorage.removeItem(CLOSED_AT_KEY);
+        } catch {}
+        markSessionActive(true);
+        const lr = document.getElementById("lock-screen-root");
+        if (lr) lr.innerHTML = "";
+        renderCurrentRoute();
+      }
+      function checkIdleLock(fromVisibilityReturn = false) {
+        if (!fbSnap.isSignedIn || sessionLocked) return;
+        if (!fromVisibilityReturn && awayCheckDoneForOpen) return;
+        awayCheckDoneForOpen = true;
+        try {
+          if (localStorage.getItem(LOCK_FLAG_KEY) === "1") {
+            lockSessionNow();
+            return;
+          }
+          const closedAt = Number(localStorage.getItem(CLOSED_AT_KEY) || 0);
+          const lastSeen = Number(localStorage.getItem(LAST_ACTIVE_KEY) || 0);
+          const awaySince = closedAt > 0 ? closedAt : (!fromVisibilityReturn ? lastSeen : 0);
+          if (awaySince > 0 && Date.now() - awaySince >= IDLE_LOCK_MS) {
+            lockSessionNow();
+          } else {
+            localStorage.removeItem(CLOSED_AT_KEY);
+            markSessionActive(true);
+          }
+        } catch {}
+      }
+      function renderLockScreen() {
+        const lr = document.getElementById("lock-screen-root");
+        if (!lr) return;
+        if (!sessionLocked || !fbSnap.isSignedIn) {
+          lr.innerHTML = "";
+          return;
+        }
+        const uname = state.profile.username || (getSavedLoginHint()?.username) || "member";
+        const emailHint = state.profile.email || fbSnap.email || (getSavedLoginHint()?.email) || "";
+        const hasBio = Boolean(fbSnap.uid && getStoredBioCred(fbSnap.uid) && isBiometricSupported());
+        const canOfferBioTip = Boolean(!hasBio && isBiometricSupported());
+        lr.innerHTML = `
+          <div class="fixed inset-0 z-[120] bg-gradient-to-b from-[#060c18] via-[#0a1324] to-[#050912] flex items-center justify-center p-5">
+            <div class="w-full max-w-[380px] rounded-3xl border border-cyan-400/30 bg-[#0d1626]/95 p-6 shadow-2xl shadow-cyan-950/40 space-y-5 text-center">
+              <div class="space-y-2">
+                <div class="w-14 h-14 mx-auto rounded-2xl border border-amber-300/40 bg-amber-400/10 flex items-center justify-center text-amber-200">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </div>
+                <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-200/90">Dell Tech</p>
+                <h2 class="font-display font-extrabold text-[22px] text-white">Session Locked</h2>
+                <p class="text-[12.5px] text-slate-400">Closed for 15+ min · Enter password to continue</p>
+              </div>
+              <div class="rounded-2xl border border-slate-800 bg-slate-950/80 px-4 py-3 text-left">
+                <p class="text-[10.5px] uppercase tracking-wider text-slate-500 font-semibold">Saved Account</p>
+                <p class="font-mono font-bold text-[14px] text-cyan-300 mt-0.5 truncate">@${escapeHtml(uname)}</p>
+                ${emailHint ? `<p class="text-[11.5px] text-slate-400 truncate">${escapeHtml(emailHint)}</p>` : ""}
+              </div>
+              <form onsubmit="handleLockPasswordUnlock(event)" class="space-y-3 text-left">
+                <div>
+                  <label for="lock-pass-input" class="block text-[11.5px] font-medium text-slate-300 mb-1">Password</label>
+                  <input id="lock-pass-input" type="password" required autocomplete="current-password" placeholder="Enter your password" class="w-full h-12 px-3.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 text-white text-[14px] outline-none" />
+                </div>
+                ${lockErrorMsg ? `<p class="text-[12px] text-rose-300 font-medium">${escapeHtml(lockErrorMsg)}</p>` : ""}
+                <button type="submit" ${lockBusy ? "disabled" : ""} class="w-full min-h-[46px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[14px] disabled:opacity-60">${lockBusy ? "Verifying…" : "Unlock"}</button>
+              </form>
+              ${hasBio ? `
+                <div class="space-y-2 pt-1">
+                  <div class="flex items-center gap-2 text-[11px] text-slate-500"><span class="flex-1 h-px bg-slate-800"></span><span>OR</span><span class="flex-1 h-px bg-slate-800"></span></div>
+                  <button type="button" onclick="unlockWithBiometric()" ${lockBusy ? "disabled" : ""} class="w-full min-h-[46px] rounded-xl border border-amber-300/45 bg-amber-400/10 hover:bg-amber-400/20 text-amber-200 font-bold text-[13.5px] flex items-center justify-center gap-2 disabled:opacity-60">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11a4 4 0 0 1 4 4v2"/><path d="M8 15a4 4 0 0 1 4-4"/><path d="M12 7a8 8 0 0 1 8 8v1"/><path d="M4 16v-1a8 8 0 0 1 8-8"/><path d="M12 15v4"/><path d="M16 20v-2"/></svg>
+                    <span>Unlock with Fingerprint / PIN</span>
+                  </button>
+                </div>` : canOfferBioTip ? `<p class="text-[11px] text-slate-500">Tip: Enable Fingerprint / Phone PIN in Mine → Password &amp; Security.</p>` : ""}
+              <button type="button" onclick="handleLogout()" class="text-[12px] text-slate-400 hover:text-rose-300 underline underline-offset-4">Use different account</button>
+            </div>
+          </div>`;
+      }
+      window.handleLockPasswordUnlock = async function (e) {
+        e.preventDefault();
+        if (lockBusy) return;
+        const pw = document.getElementById("lock-pass-input")?.value || "";
+        if (!pw) { lockErrorMsg = "Enter your password."; renderLockScreen(); return; }
+        lockBusy = true;
+        lockErrorMsg = "";
+        renderLockScreen();
+        try {
+          await window.fbBridge.verifyCurrentPassword(pw);
+          unlockSessionNow();
+          showToast("Unlocked!", "success");
+        } catch (err) {
+          lockBusy = false;
+          lockErrorMsg = (err && err.message) ? err.message.replace(/old password/gi, "password") : "Incorrect password.";
+          renderLockScreen();
+        }
+      };
+      window.enrollDeviceBiometric = async function () {
+        if (!fbSnap.isSignedIn || !fbSnap.uid) { showToast("Please log in first.", "warning"); return false; }
+        if (!isBiometricSupported()) {
+          showToast("Fingerprint / Phone PIN unlock is not supported on this device.", "warning");
+          return false;
+        }
+        try {
+          const challenge = new Uint8Array(32);
+          crypto.getRandomValues(challenge);
+          const userBytes = new TextEncoder().encode(String(fbSnap.uid).slice(0, 48));
+          const cred = await navigator.credentials.create({
+            publicKey: {
+              challenge,
+              rp: { name: "Dell Tech" },
+              user: {
+                id: userBytes,
+                name: state.profile.email || state.profile.username || "member",
+                displayName: state.profile.displayName || state.profile.username || "Dell Tech Member",
+              },
+              pubKeyCredParams: [
+                { type: "public-key", alg: -7 },
+                { type: "public-key", alg: -257 },
+              ],
+              authenticatorSelection: {
+                authenticatorAttachment: "platform",
+                userVerification: "required",
+                residentKey: "preferred",
+              },
+              timeout: 60000,
+              attestation: "none",
+            },
+          });
+          if (!cred || !cred.rawId) throw new Error("Setup cancelled.");
+          saveStoredBioCred(fbSnap.uid, bufToB64Url(cred.rawId));
+          state.security.biometricPreview = true;
+          saveState();
+          showToast("Fingerprint / Phone PIN unlock enabled!", "success");
+          return true;
+        } catch (err) {
+          showToast((err && err.name === "NotAllowedError") ? "Fingerprint / PIN setup cancelled." : (err?.message || "Could not enable biometric unlock."), "warning");
+          return false;
+        }
+      };
+      window.unlockWithBiometric = async function () {
+        if (lockBusy || !fbSnap.uid) return;
+        const credB64 = getStoredBioCred(fbSnap.uid);
+        if (!credB64) { lockErrorMsg = "Fingerprint / PIN is not set up on this device yet."; renderLockScreen(); return; }
+        lockBusy = true;
+        lockErrorMsg = "";
+        renderLockScreen();
+        try {
+          const challenge = new Uint8Array(32);
+          crypto.getRandomValues(challenge);
+          const assertion = await navigator.credentials.get({
+            publicKey: {
+              challenge,
+              allowCredentials: [{ id: b64UrlToBuf(credB64), type: "public-key", transports: ["internal"] }],
+              userVerification: "required",
+              timeout: 60000,
+            },
+          });
+          if (!assertion) throw new Error("Verification cancelled.");
+          unlockSessionNow();
+          showToast("Unlocked!", "success");
+        } catch (err) {
+          lockBusy = false;
+          lockErrorMsg = (err && err.name === "NotAllowedError") ? "Biometric verification cancelled. Use password or try again." : "Could not verify Fingerprint / PIN. Use password.";
+          renderLockScreen();
+        }
+      };
+      window.toggleBiometricSecurity = async function () {
+        if (state.security.biometricPreview && getStoredBioCred(fbSnap.uid)) {
+          removeStoredBioCred(fbSnap.uid);
+          state.security.biometricPreview = false;
+          saveState();
+          showToast("Fingerprint / PIN unlock disabled.", "info");
+          renderSecurityModal();
+          return;
+        }
+        const ok = await window.enrollDeviceBiometric();
+        if (ok) renderSecurityModal();
+      };
+      ["pointerdown", "keydown", "touchstart", "scroll"].forEach((ev) => {
+        window.addEventListener(ev, () => {
+          if (fbSnap.isSignedIn && !sessionLocked) markSessionActive(false);
+        }, { passive: true });
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (!fbSnap.isSignedIn) return;
+        if (document.hidden) {
+          recordAppClosed();
+        } else {
+          checkIdleLock(true);
+        }
+      });
+      window.addEventListener("pagehide", recordAppClosed);
+      window.addEventListener("beforeunload", recordAppClosed);
+
       function toMs(ts) {
         if (!ts) return 0;
         if (typeof ts.toMillis === "function") return ts.toMillis();
@@ -494,6 +862,21 @@
       function saveSeenApprovedDeps(uid, set) {
         try {
           localStorage.setItem(`dell_seen_approved_deps_${uid}`, JSON.stringify(Array.from(set).slice(-200)));
+        } catch {}
+      }
+      function loadSeenBonusTxs(uid) {
+        try {
+          const raw = localStorage.getItem(`dell_seen_bonus_tx_${uid}`);
+          if (raw === null) return { hasKey: false, set: new Set() };
+          const arr = JSON.parse(raw);
+          return { hasKey: true, set: new Set(Array.isArray(arr) ? arr : []) };
+        } catch {
+          return { hasKey: false, set: new Set() };
+        }
+      }
+      function saveSeenBonusTxs(uid, set) {
+        try {
+          localStorage.setItem(`dell_seen_bonus_tx_${uid}`, JSON.stringify(Array.from(set).slice(-200)));
         } catch {}
       }
       let calcPlanId = "plan-vip-1";
@@ -542,6 +925,67 @@
             appConfig.announcementBody = snap.settings.announcementBody.trim();
             if (appConfig.announcements[0]?.id === "ann-ny") appConfig.announcements[0].body = appConfig.announcementBody;
           }
+          // Notify users when Admin publishes a new or updated announcement
+          const annSig = `${appConfig.announcementEnabled ? "1" : "0"}|${appConfig.announcementTitle || ""}|${appConfig.announcementBody || ""}`;
+          if (!annInitDone) {
+            try { lastAnnSigSeen = localStorage.getItem(LAST_ANN_SIG_KEY); } catch {}
+            if (lastAnnSigSeen === null) {
+              lastAnnSigSeen = annSig;
+              try { localStorage.setItem(LAST_ANN_SIG_KEY, annSig); } catch {}
+            } else if (appConfig.announcementEnabled && annSig !== lastAnnSigSeen) {
+              lastAnnSigSeen = annSig;
+              try { localStorage.setItem(LAST_ANN_SIG_KEY, annSig); } catch {}
+              state.notifications.unshift({
+                id: `ann-live-${Date.now()}`,
+                title: appConfig.announcementTitle || "New Announcement",
+                time: "Just now",
+                body: appConfig.announcementBody || "",
+                read: false,
+              });
+              saveState();
+              sendDeviceNotification(appConfig.announcementTitle || "Dell Tech Announcement", appConfig.announcementBody || "", "dell-ann");
+            }
+            annInitDone = true;
+          } else if (appConfig.announcementEnabled && annSig !== lastAnnSigSeen) {
+            lastAnnSigSeen = annSig;
+            try { localStorage.setItem(LAST_ANN_SIG_KEY, annSig); } catch {}
+            state.notifications.unshift({
+              id: `ann-live-${Date.now()}`,
+              title: appConfig.announcementTitle || "New Announcement",
+              time: "Just now",
+              body: appConfig.announcementBody || "",
+              read: false,
+            });
+            saveState();
+            showToast(`Announcement: ${appConfig.announcementTitle}`, "info");
+            sendDeviceNotification(appConfig.announcementTitle || "Dell Tech Announcement", appConfig.announcementBody || "", "dell-ann");
+          }
+          // Custom broadcast notification sent by Admin from Settings
+          const cId = typeof snap.settings.customNotifId === "string" ? snap.settings.customNotifId.trim() : "";
+          const cTitle = typeof snap.settings.customNotifTitle === "string" ? snap.settings.customNotifTitle.trim() : "";
+          const cBody = typeof snap.settings.customNotifBody === "string" ? snap.settings.customNotifBody.trim() : "";
+          if (!customNotifInitDone) {
+            try { lastCustomNotifIdSeen = localStorage.getItem(LAST_CUSTOM_NOTIF_ID_KEY); } catch {}
+            if (lastCustomNotifIdSeen === null) {
+              lastCustomNotifIdSeen = cId;
+              try { localStorage.setItem(LAST_CUSTOM_NOTIF_ID_KEY, cId); } catch {}
+            } else if (cId && cTitle && cBody && cId !== lastCustomNotifIdSeen) {
+              lastCustomNotifIdSeen = cId;
+              try { localStorage.setItem(LAST_CUSTOM_NOTIF_ID_KEY, cId); } catch {}
+              state.notifications.unshift({ id: `cust-${cId}`, title: cTitle, time: "Just now", body: cBody, read: false });
+              saveState();
+              showToast(`${cTitle}: ${cBody}`.slice(0, 90), "info");
+              sendDeviceNotification(cTitle, cBody, `cust-${cId}`);
+            }
+            customNotifInitDone = true;
+          } else if (cId && cTitle && cBody && cId !== lastCustomNotifIdSeen) {
+            lastCustomNotifIdSeen = cId;
+            try { localStorage.setItem(LAST_CUSTOM_NOTIF_ID_KEY, cId); } catch {}
+            state.notifications.unshift({ id: `cust-${cId}`, title: cTitle, time: "Just now", body: cBody, read: false });
+            saveState();
+            showToast(`${cTitle}: ${cBody}`.slice(0, 90), "info");
+            sendDeviceNotification(cTitle, cBody, `cust-${cId}`);
+          }
         }
         if (snap.isSignedIn) {
           state.auth.isLoggedIn = true;
@@ -572,6 +1016,7 @@
           state.transactions = (snap.transactions || []).map((t) => ({
             id: t.id, type: t.type, category: t.category, amount: t.amount,
             date: t.date, status: t.status, network: t.network, note: t.note,
+            createdAtMs: toMs(t.createdAt) || toMs(t.updatedAt),
           }));
           state.pendingDeposits = (snap.deposits || []).map((d) => ({
             id: d.id, userId: d.userId, userEmail: d.userEmail || "",
@@ -607,7 +1052,70 @@
                 });
                 saveState();
                 const latest = fresh[0];
-                showToast(`New deposit: ${formatCurrency(latest.amount)} from ${latest.senderName || latest.userName || "Member"}!`, "info");
+                const depMsg = `New deposit: ${formatCurrency(latest.amount)} from ${latest.senderName || latest.userName || "Member"}!`;
+                showToast(depMsg, "info");
+                sendDeviceNotification(`New Deposit: ${formatCurrency(latest.amount)}`, `${latest.senderName || latest.userName || "Member"} submitted a deposit for approval.`, `adm-dep-${latest.id}`);
+              }
+            }
+            // Admin-ONLY notification whenever a new user registers
+            const curUsers = Array.isArray(snap.allUsers) ? snap.allUsers : [];
+            if (!adminUsersInitDone) {
+              curUsers.forEach((u) => { const k = String(u.uid || u.id || ""); if (k) seenUserUids.add(k); });
+              adminUsersInitDone = true;
+            } else {
+              const freshUsers = curUsers.filter((u) => {
+                const k = String(u.uid || u.id || "");
+                return k && !seenUserUids.has(k);
+              });
+              if (freshUsers.length > 0) {
+                freshUsers.forEach((u) => {
+                  const k = String(u.uid || u.id || "");
+                  seenUserUids.add(k);
+                  state.notifications.unshift({
+                    id: `adm-usr-${k}`,
+                    title: `New User Joined: @${u.username || "member"}`,
+                    time: "Just now",
+                    body: `${u.displayName || u.username || "New member"} (${u.email || u.userIdCode || ""}) just registered on Dell Tech.`,
+                    read: false,
+                  });
+                });
+                saveState();
+                const latestU = freshUsers[0];
+                showToast(`New user registered: @${latestU.username || "member"}`, "info");
+                sendDeviceNotification("New User Joined!", `@${latestU.username || "member"} just registered on Dell Tech.`, `adm-usr-${String(latestU.uid || latestU.id || "")}`);
+              }
+            }
+            // Admin-ONLY security alert whenever a user triggers AI Support restricted guardrail
+            const curSecAlerts = Array.isArray(snap.supportAlerts) ? snap.supportAlerts : [];
+            const openSecAlerts = curSecAlerts.filter((a) => String(a.status || "open") === "open");
+            if (!adminSupportAlertInitDone) {
+              curSecAlerts.forEach((a) => { const ak = String(a.id || ""); if (ak) seenSupportAlertIds.add(ak); });
+              adminSupportAlertInitDone = true;
+            } else {
+              const freshAlerts = openSecAlerts.filter((a) => {
+                const ak = String(a.id || "");
+                return ak && !seenSupportAlertIds.has(ak);
+              });
+              if (freshAlerts.length > 0) {
+                freshAlerts.forEach((a) => {
+                  const ak = String(a.id || "");
+                  seenSupportAlertIds.add(ak);
+                  state.notifications.unshift({
+                    id: `adm-sec-${ak}`,
+                    title: `⚠️ Support Alert: ${a.userName || "Member"}`,
+                    time: "Just now",
+                    body: `Reason: ${a.reason || "Restricted inquiry"} — "${String(a.question || "").slice(0, 140)}"`,
+                    read: false,
+                  });
+                });
+                saveState();
+                const latestA = freshAlerts[0];
+                showToast(`⚠️ Security alert from ${latestA.userName || "Member"}! Check Admin Panel → Settings.`, "warning");
+                sendDeviceNotification(
+                  "Support Security Alert!",
+                  `${latestA.userName || "Member"}: ${String(latestA.reason || "Restricted question").slice(0, 90)}`,
+                  `adm-sec-${String(latestA.id || "")}`
+                );
               }
             }
           }
@@ -650,6 +1158,41 @@
                 saveSeenApprovedDeps(snap.uid, seenApprovedDepIds);
               }
             }
+            // Sleek English Bonus Received popup when Admin sends a bonus
+            if (seenBonusUid !== snap.uid) {
+              seenBonusUid = snap.uid;
+              userBonusInitDone = false;
+              seenBonusTxIds = new Set();
+            }
+            const myBonuses = state.transactions.filter((t) => String(t.type || "") === "Admin Bonus" && String(t.category || "") === "bonus");
+            if (!userBonusInitDone) {
+              const loadedB = loadSeenBonusTxs(snap.uid);
+              seenBonusTxIds = loadedB.set;
+              const freshB = [];
+              myBonuses.forEach((t) => {
+                if (seenBonusTxIds.has(t.id)) return;
+                if (!loadedB.hasKey && t.createdAtMs > 0 && nowMs - t.createdAtMs > 86400000) {
+                  seenBonusTxIds.add(t.id);
+                } else if (!loadedB.hasKey && t.createdAtMs === 0) {
+                  seenBonusTxIds.add(t.id);
+                } else {
+                  seenBonusTxIds.add(t.id);
+                  freshB.push(t);
+                }
+              });
+              saveSeenBonusTxs(snap.uid, seenBonusTxIds);
+              userBonusInitDone = true;
+              if (freshB.length > 0) freshB.forEach((t) => queueBonusPopup(t));
+            } else {
+              const freshB = myBonuses.filter((t) => !seenBonusTxIds.has(t.id));
+              if (freshB.length > 0) {
+                freshB.forEach((t) => {
+                  seenBonusTxIds.add(t.id);
+                  queueBonusPopup(t);
+                });
+                saveSeenBonusTxs(snap.uid, seenBonusTxIds);
+              }
+            }
           }
           state.pendingWithdrawals = (snap.withdrawals || []).map((w) => ({
             id: w.id, userId: w.userId, userEmail: w.userEmail || "",
@@ -685,9 +1228,11 @@
                 saveState();
                 const latestWd = freshWd[0];
                 showToast(`New ${latestWd.network} withdraw: ${formatCurrency(latestWd.amount)} from ${latestWd.userName || "Member"}!`, "warning");
+                sendDeviceNotification(`New Withdraw: ${formatCurrency(latestWd.amount)} (${latestWd.network})`, `${latestWd.userName || "Member"} requested a withdrawal.`, `adm-wd-${latestWd.id}`);
               }
             }
           }
+          checkIdleLock();
         } else if (snap.authReady && !snap.isSignedIn) {
           state.auth.isLoggedIn = false;
           state.profile.balance = 0;
@@ -706,17 +1251,32 @@
           adminDepInitDone = false;
           seenPendingWdIds = new Set();
           adminWdInitDone = false;
+          seenUserUids = new Set();
+          adminUsersInitDone = false;
+          seenSupportAlertIds = new Set();
+          adminSupportAlertInitDone = false;
+          supportChatMessages = [];
+          supportChatBusy = false;
           userDepInitDone = false;
           seenApprovedDepIds = new Set();
           seenApprovedDepUid = "";
+          userBonusInitDone = false;
+          seenBonusTxIds = new Set();
+          seenBonusUid = "";
+          bonusPopupQueue = [];
+          activeBonusPopup = null;
           depositPopupQueue = [];
           activeDepositPopup = null;
           const dpRoot = document.getElementById("deposit-popup-root");
           if (dpRoot) dpRoot.innerHTML = "";
+          const bpRoot = document.getElementById("bonus-popup-root");
+          if (bpRoot) bpRoot.innerHTML = "";
+          clearSessionLockKeys();
         }
         syncAuthShellVisibility();
         updateHeaderAndBadge();
         if (fbSnap.isSignedIn) {
+          if (sessionLocked) renderLockScreen();
           renderCurrentRoute();
           const modalRoot = document.getElementById("modal-root");
           const modalTag = document.activeElement?.tagName;
@@ -782,23 +1342,38 @@
       const getPendingWithdrawCount = () => state.pendingWithdrawals.filter((w) => w.status === "pending").length;
       let adminTab = "deposits";
 
-      const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+      const IST_OFFSET_MS = 5 * 60 * 60 * 1000; // Global settlement anchor: 13:00 UTC daily
+      function formatLocalTimeWithTz(utcMs, withSeconds = false) {
+        try {
+          const opts = withSeconds
+            ? { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true, timeZoneName: "short" }
+            : { hour: "numeric", minute: "2-digit", hour12: true, timeZoneName: "short" };
+          return new Intl.DateTimeFormat(undefined, opts).format(new Date(utcMs));
+        } catch {
+          const opts = withSeconds
+            ? { hour: "2-digit", minute: "2-digit", second: "2-digit" }
+            : { hour: "numeric", minute: "2-digit" };
+          return new Date(utcMs).toLocaleTimeString([], opts);
+        }
+      }
       function getCurrentIstCycleInfo() {
         const nowUtc = Date.now();
-        const istNow = new Date(nowUtc + IST_OFFSET_MS);
-        const todaySixPm = Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate(), appConfig.settlementHourIST, appConfig.settlementMinuteIST, 0, 0) - IST_OFFSET_MS;
+        const pktNow = new Date(nowUtc + IST_OFFSET_MS);
+        const todaySixPm = Date.UTC(pktNow.getUTCFullYear(), pktNow.getUTCMonth(), pktNow.getUTCDate(), appConfig.settlementHourIST, appConfig.settlementMinuteIST, 0, 0) - IST_OFFSET_MS;
         let nextTarget = todaySixPm;
-        let lastDate = new Date(istNow);
+        let lastDate = new Date(pktNow);
         if (nowUtc >= todaySixPm) nextTarget = todaySixPm + 86400000;
-        else lastDate = new Date(istNow.getTime() - 86400000);
+        else lastDate = new Date(pktNow.getTime() - 86400000);
         const lastCycleKey = `${lastDate.getUTCFullYear()}-${String(lastDate.getUTCMonth() + 1).padStart(2, "0")}-${String(lastDate.getUTCDate()).padStart(2, "0")}`;
         const ms = Math.max(0, nextTarget - nowUtc);
         const formatted = `${String(Math.floor(ms / 3600000)).padStart(2, "0")}:${String(Math.floor((ms % 3600000) / 60000)).padStart(2, "0")}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, "0")}`;
-        const istClockStr = `${String(istNow.getUTCHours()).padStart(2, "0")}:${String(istNow.getUTCMinutes()).padStart(2, "0")}:${String(istNow.getUTCSeconds()).padStart(2, "0")} IST`;
-        return { formatted, lastCycleKey, cycleKey: lastCycleKey, istClockStr };
+        // Display in the user's OWN device timezone while keeping the actual payout instant fixed to 13:00 UTC
+        const localTargetLabel = formatLocalTimeWithTz(nextTarget, false);
+        const istClockStr = formatLocalTimeWithTz(nowUtc, true);
+        return { formatted, lastCycleKey, cycleKey: lastCycleKey, istClockStr, localTargetLabel, nextTarget };
       }
 
-      // Firebase is the single source of truth for daily 6 PM IST profit settlement
+      // Firebase is the single source of truth for daily 13:00 UTC profit settlement
       function queueMissedIstProfits() {
         return;
       }
@@ -837,14 +1412,15 @@
 
       const getWithdrawableProfit = () => Math.max(0, Number(state.profile.balance || 0));
 
-      // USER CLAIMS 1-TIME DAY-1 PROFIT OR DAILY 6:00 PM IST PROFIT IN ONE TAP
+      // USER CLAIMS 1-TIME DAY-1 PROFIT OR DAILY 13:00 UTC PROFIT IN ONE TAP
       window.claimAvailableProfit = async function (btnEl = null) {
         if (!requireCloudSignIn()) return;
         if (claimInProgress) return;
         const canSettle = hasUnsettledDailyCycle();
         const curClaimable = Number(state.profile.claimableProfit || 0);
         if (curClaimable <= 0 && !canSettle) {
-          showToast(`Already claimed! Next profit opens at 6:00 PM IST (${getCurrentIstCycleInfo().formatted}).`, "warning");
+          const ci = getCurrentIstCycleInfo();
+          showToast(`Already claimed! Next profit opens at ${ci.localTargetLabel} (${ci.formatted}).`, "warning");
           return;
         }
         claimInProgress = true;
@@ -857,14 +1433,15 @@
           }
           const claimed = await window.fbBridge.claimProfit();
           const total = Number(claimed || settled || 0);
+          const ci = getCurrentIstCycleInfo();
           if (total > 0) {
-            showToast(`Claimed ${formatCurrency(total)}! Next profit at 6:00 PM IST.`, "success");
+            showToast(`Claimed ${formatCurrency(total)}! Next profit at ${ci.localTargetLabel}.`, "success");
             renderCurrentRoute();
             if (document.getElementById("modal-root")?.innerHTML?.includes("Active Plans")) {
               openMyPlansModal();
             }
           } else {
-            showToast(`Already claimed! Next profit opens at 6:00 PM IST.`, "info");
+            showToast(`Already claimed! Next profit opens at ${ci.localTargetLabel}.`, "info");
             if (btnEl) { btnEl.disabled = false; btnEl.textContent = origText; }
           }
         } catch (err) {
@@ -883,12 +1460,22 @@
           if (lastObservedCycleKey && info.cycleKey !== lastObservedCycleKey) {
             lastObservedCycleKey = info.cycleKey;
             if (state.auth.isLoggedIn && state.activeInstances.some((i) => i.status !== "completed" && i.daysPaid < i.totalDays)) {
-              showToast("6:00 PM IST! Daily profit is ready to claim.", "info");
+              showToast(`Daily profit unlocked (${info.localTargetLabel})! Ready to claim.`, "info");
+              sendDeviceNotification("Daily Profit Ready!", `Your daily profit cycle completed (${info.localTargetLabel}). Open Dell Tech to claim.`, `daily-profit-${info.cycleKey}`);
+              state.notifications.unshift({
+                id: `daily-cyc-${info.cycleKey}`,
+                title: "Daily Profit Ready!",
+                time: "Just now",
+                body: `Daily profit cycle completed at ${info.localTargetLabel} (13:00 UTC). Tap Claim inside Daily Profit to add earnings to your balance.`,
+                read: false,
+              });
+              saveState();
               renderCurrentRoute();
             }
           }
           document.querySelectorAll("[data-ist-countdown]").forEach((el) => (el.textContent = info.formatted));
           document.querySelectorAll("[data-ist-clock]").forEach((el) => (el.textContent = info.istClockStr));
+          document.querySelectorAll("[data-local-target]").forEach((el) => (el.textContent = info.localTargetLabel));
           document.querySelectorAll("[data-dep-countdown]").forEach((el) => {
             const end = Number(el.dataset.depCountdown);
             const ms = Math.max(0, end - Date.now());
@@ -1128,9 +1715,39 @@
         for (const p of appConfig.plans) if (getPlanCount(p.id) > 0 && (!highest || p.order > highest.order)) highest = p;
         return highest ? `${highest.vip} Active` : "VIP 0 · No Plan Yet";
       }
+      const activeToastTimers = new WeakMap();
       function showToast(msg, type = "info") {
         const root = document.getElementById("toast-root");
+        if (!root) return;
+        const text = String(msg || "").trim();
+        if (!text) return;
+        const key = `${type}::${text}`;
+        const ttl = type === "deposit_green" ? 5000 : 2800;
+
+        // Deduplicate: if the exact same toast is already visible, refresh it instead of stacking
+        const existing = Array.from(root.children).find((node) => node.dataset && node.dataset.toastKey === key);
+        if (existing) {
+          const prev = activeToastTimers.get(existing);
+          if (prev) clearTimeout(prev);
+          existing.style.opacity = "1";
+          existing.style.transform = "translateY(0)";
+          const t = setTimeout(() => {
+            existing.style.opacity = "0";
+            existing.style.transform = "translateY(-8px)";
+            existing.style.transition = "all 180ms";
+            setTimeout(() => existing.remove(), 200);
+          }, ttl);
+          activeToastTimers.set(existing, t);
+          return;
+        }
+
+        // Keep at most 2 active toasts so the screen stays clean
+        while (root.children.length >= 2) {
+          root.firstElementChild?.remove();
+        }
+
         const el = document.createElement("div");
+        el.dataset.toastKey = key;
         const styles = {
           success: "border-cyan-400/45 text-cyan-100 bg-[#0d1d2e]/95",
           deposit_green: "border-emerald-400 text-emerald-950 bg-emerald-100/95 font-semibold shadow-emerald-900/25",
@@ -1139,10 +1756,15 @@
           info: "border-slate-500/45 text-slate-100 bg-[#0f1a2d]/95",
         };
         el.className = `toast-enter pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border shadow-xl backdrop-blur-md text-[13px] font-medium ${styles[type] || styles.info}`;
-        el.textContent = msg;
+        el.textContent = text;
         root.appendChild(el);
-        const ttl = type === "deposit_green" ? 5000 : 3000;
-        setTimeout(() => { el.style.opacity = "0"; el.style.transform = "translateY(-8px)"; el.style.transition = "all 180ms"; setTimeout(() => el.remove(), 200); }, ttl);
+        const timer = setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transform = "translateY(-8px)";
+          el.style.transition = "all 180ms";
+          setTimeout(() => el.remove(), 200);
+        }, ttl);
+        activeToastTimers.set(el, timer);
       }
       function queueDepositSuccessPopup(dep) {
         if (!dep) return;
@@ -1156,9 +1778,73 @@
         });
         saveState();
         showToast(`${amtText} Deposit Successfully!`, "deposit_green");
+        sendDeviceNotification("Deposit Approved!", `${amtText} USDT has been credited to your Dell Tech balance.`, `dep-ok-${dep.id}`);
         depositPopupQueue.push(dep);
         if (!activeDepositPopup) showNextDepositPopup();
       }
+      function parseBonusNoteParts(rawNote) {
+        const defaultTitle = "Bonus Received!";
+        const defaultMsg = "Congratulations! Dell Tech credited a bonus to your balance.";
+        const s = String(rawNote || "").trim();
+        if (!s) return { title: defaultTitle, message: defaultMsg };
+        const idx = s.indexOf("\n");
+        if (idx > 0) {
+          const t = s.slice(0, idx).trim();
+          const m = s.slice(idx + 1).trim();
+          return { title: t || defaultTitle, message: m || defaultMsg };
+        }
+        return { title: defaultTitle, message: s };
+      }
+      function queueBonusPopup(tx) {
+        if (!tx) return;
+        const amtLabel = String(tx.amount || "+$0.00").startsWith("+") ? String(tx.amount) : `+${tx.amount || "$0.00"}`;
+        const parts = parseBonusNoteParts(tx.note);
+        state.notifications.unshift({
+          id: `usr-bon-${tx.id}`,
+          title: `${parts.title} (${amtLabel})`,
+          time: "Just now",
+          body: parts.message,
+          read: false,
+        });
+        saveState();
+        showToast(`${parts.title} ${amtLabel}`, "success");
+        sendDeviceNotification(parts.title, `${amtLabel} — ${parts.message}`, `bon-${tx.id}`);
+        bonusPopupQueue.push(tx);
+        if (!activeBonusPopup) showNextBonusPopup();
+      }
+      function showNextBonusPopup() {
+        const root = document.getElementById("bonus-popup-root");
+        if (!root) return;
+        const tx = bonusPopupQueue.shift();
+        if (!tx) {
+          activeBonusPopup = null;
+          root.innerHTML = "";
+          return;
+        }
+        activeBonusPopup = tx;
+        const amtLabel = String(tx.amount || "+$0.00").startsWith("+") ? String(tx.amount) : `+${tx.amount || "$0.00"}`;
+        const parts = parseBonusNoteParts(tx.note);
+        root.innerHTML = `
+          <div class="fixed inset-0 z-[96] bg-slate-950/70 backdrop-blur-[3px] flex items-center justify-center px-4" onclick="if(event.target===this)dismissBonusPopup()">
+            <div role="alertdialog" aria-live="assertive" class="toast-enter w-full max-w-[348px] relative overflow-hidden rounded-3xl border border-amber-300/60 bg-gradient-to-b from-[#1a1509] via-[#0e1422] to-[#0a0f1c] text-white p-6 shadow-2xl shadow-amber-950/50 text-center space-y-4">
+              <div class="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-40 h-28 rounded-full bg-amber-400/20 blur-2xl"></div>
+              <div class="relative w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/35">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5" rx="1"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+              </div>
+              <div class="relative space-y-1">
+                <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-300">${escapeHtml(parts.title)}</p>
+                <p class="font-display font-extrabold text-[34px] leading-tight tabular-nums bg-gradient-to-b from-amber-100 via-yellow-200 to-amber-400 bg-clip-text text-transparent">${escapeHtml(amtLabel)}</p>
+                <p class="text-[13px] text-slate-200 pt-1 leading-relaxed">${escapeHtml(parts.message)}</p>
+              </div>
+              <div class="relative rounded-xl border border-amber-300/20 bg-white/5 px-3.5 py-2 flex items-center justify-between text-[12px]">
+                <span class="text-slate-400">New Balance</span>
+                <span class="font-mono font-bold text-amber-200">${escapeHtml(formatCurrency(state.profile.balance))}</span>
+              </div>
+              <button type="button" onclick="dismissBonusPopup()" class="relative w-full min-h-[44px] rounded-2xl bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:brightness-105 active:scale-[0.99] text-slate-950 font-bold text-[14px] shadow-md shadow-amber-500/25 transition">Awesome</button>
+            </div>
+          </div>`;
+      }
+      window.dismissBonusPopup = () => showNextBonusPopup();
       function showNextDepositPopup() {
         const root = document.getElementById("deposit-popup-root");
         if (!root) return;
@@ -1269,16 +1955,19 @@
         `;
       }
 
-      // Premium Obsidian-Gold Daily Profit Claim Card (1-time Day-1 / daily 6 PM IST claim + live countdown)
+      function getLifetimeClaimedProfit() {
+        return state.transactions
+          .filter((t) => String(t.category || "") === "profit" && String(t.status || "") === "Claimed")
+          .reduce((acc, t) => acc + parseTxMoney(t.amount), 0);
+      }
+
+      // Premium Obsidian-Gold Daily Profit Claim Card (1-time Day-1 / daily 13:00 UTC claim + live countdown)
       function buildClaimBannerHtml() {
         const info = getCurrentIstCycleInfo();
         const totalReady = getTotalReadyToClaim();
         const activePlans = state.activeInstances.filter((i) => i.status !== "completed");
         const dailyTotal = activePlans.reduce((acc, i) => acc + Number(i.dailyProfit || 0), 0);
-        const grandTotal = activePlans.reduce(
-          (acc, i) => acc + Number(i.priceNum || 0) + Number(i.dailyProfit || 0) * Number(i.totalDays || 90),
-          0
-        );
+        const lifetimeProfit = getLifetimeClaimedProfit();
         const parts = String(info.formatted || "00:00:00").split(":").map(Number);
         const secsLeft = (parts[0] || 0) * 3600 + (parts[1] || 0) * 60 + (parts[2] || 0);
         const cyclePct = totalReady > 0 ? 100 : Math.min(99, Math.max(4, Math.round(((86400 - secsLeft) / 86400) * 100)));
@@ -1299,7 +1988,7 @@
                 </div>
               </div>
               <div class="text-right shrink-0">
-                <p class="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-slate-400">Next · 6 PM IST</p>
+                <p class="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-slate-400">Next · <span data-local-target>${escapeHtml(info.localTargetLabel)}</span></p>
                 <p data-ist-countdown class="font-mono font-bold text-[14px] ${ready ? "text-amber-200" : "text-cyan-300"} tabular-nums leading-tight mt-0.5">${info.formatted}</p>
               </div>
             </div>
@@ -1307,7 +1996,7 @@
             <div class="relative flex items-center justify-between gap-3 pt-0.5">
               <div class="min-w-0">
                 <p class="font-display font-extrabold text-[32px] leading-none tracking-tight tabular-nums ${ready ? "bg-gradient-to-b from-amber-100 via-yellow-200 to-amber-400 bg-clip-text text-transparent" : "text-white"}">${formatCurrency(totalReady)}</p>
-                <p class="text-[10.5px] text-slate-400 mt-1">${ready ? "Tap once to move to your balance" : "Unlocks automatically at 6:00 PM IST"}</p>
+                <p class="text-[10.5px] text-slate-400 mt-1">${ready ? "Tap once to move to your balance" : `Unlocks daily at <span data-local-target>${escapeHtml(info.localTargetLabel)}</span>`}</p>
               </div>
               <button type="button" onclick="claimAvailableProfit(this)" ${!ready ? "disabled" : ""} class="px-4 min-h-[44px] rounded-xl font-bold text-[13px] whitespace-nowrap shrink-0 transition-all active:scale-[0.98] flex items-center gap-1.5 border ${ready ? "bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:brightness-105 text-slate-950 border-amber-200/80 shadow-[0_8px_22px_-6px_rgba(251,191,36,0.65)]" : "bg-emerald-500/10 border-emerald-400/30 text-emerald-300 cursor-not-allowed"}">
                 ${ready
@@ -1320,15 +2009,15 @@
               <div class="h-full rounded-full bg-gradient-to-r ${ready ? "from-amber-300 to-yellow-200" : "from-cyan-400 via-sky-300 to-amber-300"} transition-all duration-700" style="width:${cyclePct}%"></div>
             </div>
 
-            ${dailyTotal > 0 ? `
+            ${(dailyTotal > 0 || lifetimeProfit > 0) ? `
             <div class="relative grid grid-cols-[1.35fr_0.85fr] gap-3 pt-2.5 border-t border-white/10">
               <div class="min-w-0">
                 <p class="text-[9.5px] sm:text-[10px] uppercase tracking-[0.06em] leading-tight text-slate-400 font-semibold">Estimated Next Day Profit</p>
                 <p class="font-mono font-bold text-[14px] text-cyan-300 tabular-nums mt-0.5 truncate">+${formatCurrency(dailyTotal)}</p>
               </div>
               <div class="min-w-0 text-right border-l border-white/10 pl-3">
-                <p class="text-[9.5px] sm:text-[10px] uppercase tracking-[0.06em] leading-tight text-slate-400 font-semibold">90-Day Total</p>
-                <p class="font-mono font-bold text-[14px] text-amber-200 tabular-nums mt-0.5 truncate">${formatCurrency(grandTotal)}</p>
+                <p class="text-[9.5px] sm:text-[10px] uppercase tracking-[0.06em] leading-tight text-slate-400 font-semibold">Lifetime Profit</p>
+                <p class="font-mono font-bold text-[14px] text-amber-200 tabular-nums mt-0.5 truncate">${formatCurrency(lifetimeProfit)}</p>
               </div>
             </div>` : ""}
           </section>
@@ -1344,11 +2033,11 @@
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
                 <svg class="text-gold-light shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                <p class="text-[11.5px] font-semibold text-slate-200 truncate">Next Profit · 6 PM IST</p>
+                <p class="text-[11.5px] font-semibold text-slate-200 truncate">Next Profit · <span data-local-target>${escapeHtml(info.localTargetLabel)}</span></p>
               </div>
               <div class="flex items-center gap-2 mt-0.5">
                 <span data-ist-countdown class="font-mono font-bold text-[13.5px] text-cyan-300 tabular-nums">${info.formatted}</span>
-                <span data-ist-clock class="text-[10px] font-mono text-slate-500 tabular-nums">${info.istClockStr}</span>
+                <span data-ist-clock class="text-[10px] font-mono text-slate-400 tabular-nums">${escapeHtml(info.istClockStr)}</span>
               </div>
             </div>
             <div class="shrink-0">
@@ -1556,7 +2245,7 @@
                        <svg class="text-cyan-400 shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
                        <span>Estimated verification time: <strong class="text-white">1 to 10 minutes</strong> after genuine TXID check.</span>
                      </div>
-                     <button type="submit" class="w-full min-h-[44px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-[13.5px]">
+                     <button id="dep-submit-btn" type="submit" class="w-full min-h-[44px] rounded-xl bg-cyan-500 hover:bg-cyan-400 active:scale-[0.99] disabled:opacity-60 disabled:cursor-wait text-slate-950 font-semibold text-[13.5px]">
                        I Have Sent Payment (Submit for Approval)
                      </button>
                    </form>`
@@ -1568,8 +2257,10 @@
         startGlobalTimers();
       };
 
+      let _submittingDeposit = false;
       window.submitPendingDeposit = async function (e, planId) {
         e.preventDefault();
+        if (_submittingDeposit) return;
         if (!requireCloudSignIn()) return;
         const amt = parseFloat(document.getElementById("dep-amt").value);
         const senderName = (document.getElementById("dep-sender")?.value || "").trim();
@@ -1580,6 +2271,10 @@
         if (!Number.isFinite(amt) || amt <= 0) { showToast("Enter a valid USD amount.", "error"); return; }
         if (senderName.length < 2) { showToast("Enter your Binance / sender account name.", "error"); return; }
         if (txHash.length < 12) { showToast(`Enter a valid ${activeNet} TXID / transaction hash.`, "error"); return; }
+        const btn = document.getElementById("dep-submit-btn");
+        const origLabel = btn ? btn.textContent : "";
+        _submittingDeposit = true;
+        if (btn) { btn.disabled = true; btn.textContent = "Submitting…"; }
         const plan = planId ? appConfig.plans.find((p) => p.id === planId) : null;
         const reviewMins = Math.floor(appConfig.depositReviewMinMinutes + Math.random() * (appConfig.depositReviewMaxMinutes - appConfig.depositReviewMinMinutes + 1));
         try {
@@ -1600,6 +2295,9 @@
           openAdminApprovalModal("deposits");
         } catch (err) {
           showToast(err.message || "Deposit submit failed.", "error");
+          if (btn) { btn.disabled = false; btn.textContent = origLabel; }
+        } finally {
+          _submittingDeposit = false;
         }
       };
 
@@ -1758,16 +2456,25 @@
              </div>`
           : "";
 
+        const txCountMap = {};
+        if (admin) {
+          state.pendingDeposits.forEach((item) => {
+            const k = String(item.txHash || "").trim().toLowerCase();
+            if (k.length >= 12) txCountMap[k] = (txCountMap[k] || 0) + 1;
+          });
+        }
+
         const depHtml = depControlsHtml + (filteredDeps.length
           ? filteredDeps.map((d) => {
               const safeTx = String(d.txHash || "").trim();
+              const isDupTx = admin && safeTx.length >= 12 && (txCountMap[safeTx.toLowerCase()] || 0) > 1;
               const depNet = DEPOSIT_NET_META[String(d.network || "BEP20").toUpperCase()] || DEPOSIT_NET_META.BEP20;
               const isValidDepTx = depNet.isValidTx(safeTx);
               return `
-              <div class="p-3.5 rounded-xl border ${d.status === "pending" ? "border-amber-500/40 bg-amber-950/15" : d.status === "rejected" ? "border-rose-500/35 bg-rose-950/10" : "border-slate-800 bg-slate-900/55"} space-y-2.5">
+              <div class="p-3.5 rounded-xl border ${isDupTx ? "border-rose-500/75 bg-rose-950/25" : d.status === "pending" ? "border-amber-500/40 bg-amber-950/15" : d.status === "rejected" ? "border-rose-500/35 bg-rose-950/10" : "border-slate-800 bg-slate-900/55"} space-y-2.5">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
-                    <p class="font-mono text-[13px] font-bold text-white flex items-center gap-1.5 flex-wrap">${formatCurrency(d.amount)} <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[9.5px] text-gold-light font-semibold">${escapeHtml(depNet.id)}</span> <span class="text-[11px] font-normal text-slate-400">· ${escapeHtml(d.id)}</span></p>
+                    <p class="font-mono text-[13px] font-bold text-white flex items-center gap-1.5 flex-wrap">${formatCurrency(d.amount)} <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[9.5px] text-gold-light font-semibold">${escapeHtml(depNet.id)}</span> ${isDupTx ? `<span class="px-1.5 py-0.5 rounded bg-rose-500/25 border border-rose-400/50 text-[9.5px] text-rose-200 font-bold">DUPLICATE TXID</span>` : ""} <span class="text-[11px] font-normal text-slate-400">· ${escapeHtml(d.id)}</span></p>
                     ${admin && d.userEmail ? `<p class="text-[11px] text-cyan-300 truncate">${escapeHtml(d.userName || "User")} (${escapeHtml(d.userEmail)})</p>` : ""}
                     <p class="text-[12px] text-slate-300 mt-0.5">${escapeHtml(d.purpose)}</p>
                     <p class="text-[11px] text-slate-400 mt-0.5">Submitted ${escapeHtml(d.createdAt)} · <span class="${statusColorClass(d.status)} font-semibold uppercase">${escapeHtml(d.status)}</span></p>
@@ -1786,7 +2493,8 @@
                             ${isValidDepTx ? `<a href="${depNet.explorerUrl(safeTx)}" target="_blank" rel="noopener noreferrer" class="text-amber-300 font-semibold hover:underline">${escapeHtml(depNet.explorer)} ↗</a>` : ""}
                           </div>
                         </div>
-                        <p class="font-mono text-[10.5px] text-cyan-200 break-all">${escapeHtml(safeTx)}</p>
+                        <p class="font-mono text-[10.5px] ${isDupTx ? "text-rose-200" : "text-cyan-200"} break-all">${escapeHtml(safeTx)}</p>
+                        ${isDupTx ? `<p class="text-[10px] text-rose-300 font-semibold">Warning: This TXID appears on multiple deposits. Verify carefully before approving.</p>` : ""}
                       </div>` : ""}
                     ${d.hasProof ? `<button type="button" onclick="viewDepositProof('${escapeHtml(d.id)}')" class="w-full min-h-[32px] rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 font-semibold text-[11px]">View Payment Screenshot</button>` : ""}
                   </div>` : ""}
@@ -1884,8 +2592,42 @@
             }).join("")
           : `<div class="py-8 text-center text-[13px] text-slate-400">No matching withdrawal requests.</div>`);
 
+        const secAlerts = admin && Array.isArray(fbSnap.supportAlerts) ? fbSnap.supportAlerts : [];
+        const openSecAlertsList = secAlerts.filter((a) => String(a.status || "open") === "open");
+        const secAlertsCardHtml = admin && secAlerts.length > 0
+          ? `<div class="p-3.5 rounded-xl border ${openSecAlertsList.length > 0 ? "border-rose-500/55 bg-rose-950/20" : "border-slate-700 bg-slate-900/60"} space-y-2.5">
+               <div class="flex items-center justify-between gap-2">
+                 <div>
+                   <p class="text-[12.5px] font-bold ${openSecAlertsList.length > 0 ? "text-rose-200" : "text-slate-200"}">Support Security Alerts</p>
+                   <p class="text-[10.5px] text-slate-400">Flagged admin / free-money questions from AI Support</p>
+                 </div>
+                 <span class="px-2 py-0.5 rounded-md font-mono text-[10.5px] font-bold ${openSecAlertsList.length > 0 ? "bg-rose-500/25 text-rose-200 border border-rose-500/40" : "bg-slate-800 text-slate-400"}">${openSecAlertsList.length} Open</span>
+               </div>
+               <div class="space-y-2 max-h-56 overflow-y-auto pr-0.5">
+                 ${secAlerts.slice(0, 20).map((a) => {
+                   const isOpen = String(a.status || "open") === "open";
+                   return `<div class="p-2.5 rounded-lg border ${isOpen ? "border-rose-500/40 bg-slate-950/80" : "border-slate-800 bg-slate-950/45 opacity-75"} space-y-1.5">
+                     <div class="flex items-center justify-between gap-2">
+                       <p class="text-[11.5px] font-semibold text-white truncate">${escapeHtml(a.userName || "Member")} <span class="font-mono text-[10px] text-slate-400">${escapeHtml(a.userIdCode || "")}</span></p>
+                       <span class="text-[9.5px] font-mono text-slate-400 whitespace-nowrap">${escapeHtml(a.createdAtLabel || "")}</span>
+                     </div>
+                     <p class="text-[10.5px] text-amber-300 font-medium">${escapeHtml(a.reason || "Restricted inquiry")}</p>
+                     <p class="text-[11.5px] text-slate-200 leading-snug break-words">&ldquo;${escapeHtml(a.question || "")}&rdquo;</p>
+                     <div class="flex items-center justify-between pt-1">
+                       <span class="text-[10px] font-mono text-slate-400 truncate max-w-[60%]">${escapeHtml(a.userEmail || "")}</span>
+                       ${isOpen
+                         ? `<button type="button" onclick="handleMarkSupportAlertReviewed('${escapeHtml(a.id || "")}', this)" class="px-2.5 min-h-[28px] rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 font-semibold text-[10.5px]">Mark Reviewed</button>`
+                         : `<span class="text-[10px] font-semibold text-emerald-300">Reviewed</span>`}
+                     </div>
+                   </div>`;
+                 }).join("")}
+               </div>
+             </div>`
+          : "";
+
         const settingsHtml = admin
           ? `<div class="space-y-3">
+               ${secAlertsCardHtml}
                <div class="p-3.5 rounded-xl border border-gold/35 bg-gold/5 space-y-2.5">
                  <div class="flex items-center justify-between gap-2">
                    <div>
@@ -1894,10 +2636,9 @@
                    </div>
                    <p class="text-[14px] font-bold font-mono text-white">${formatCurrency(state.profile.balance)}</p>
                  </div>
-                 <div class="grid grid-cols-2 gap-2">
-                   <button type="button" onclick="handleAdminSetOwnBalance(500000)" class="min-h-[38px] rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-[12px]">Set $500,000</button>
-                   <button type="button" onclick="handleAdminSetOwnBalance(0)" class="min-h-[38px] rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 font-semibold text-[12px]">Reset to $0</button>
-                 </div>
+                  <div class="grid grid-cols-1 gap-2">
+                    <button type="button" onclick="handleAdminSetOwnBalance(0)" class="min-h-[38px] rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 font-semibold text-[12px]">Reset to $0</button>
+                  </div>
                  <form onsubmit="handleAdminCustomBalance(event)" class="flex gap-2">
                    <input id="adm-own-bal" type="number" min="0" max="100000000" step="0.01" value="${Number(state.profile.balance || 0)}" placeholder="Custom balance" class="flex-1 h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-[12.5px]" />
                    <button type="submit" class="px-4 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-semibold text-[12px]">Apply</button>
@@ -1988,8 +2729,17 @@
                    <input id="adm-ann-title" type="text" maxlength="100" value="${escapeHtml(appConfig.announcementTitle || "")}" placeholder="Announcement title" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-[12px]" />
                    <textarea id="adm-ann-body" rows="2" maxlength="400" placeholder="Announcement message" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-[12px]">${escapeHtml(appConfig.announcementBody || "")}</textarea>
                  </div>
-                 <button type="submit" class="w-full min-h-[42px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-[13px]">Save All Settings</button>
+                 <button id="adm-save-all-btn" type="submit" class="w-full min-h-[42px] rounded-xl bg-cyan-500 hover:bg-cyan-400 active:scale-[0.99] disabled:opacity-60 disabled:cursor-wait text-slate-950 font-semibold text-[13px]">Save All Settings</button>
                </form>
+               <div class="p-3.5 rounded-xl border border-amber-400/40 bg-gradient-to-b from-amber-950/20 to-slate-900/75 space-y-2.5">
+                 <div>
+                   <p class="text-[12.5px] font-bold text-amber-200">Send Custom Notification (All Users)</p>
+                   <p class="text-[10.5px] text-slate-400">Instant alert inside app &amp; mobile notifications for every member</p>
+                 </div>
+                 <input id="adm-notif-title" type="text" maxlength="100" placeholder="Title (e.g. Special Bonus Event!)" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-[12px]" />
+                 <textarea id="adm-notif-body" rows="2" maxlength="400" placeholder="Write any message to send to all users…" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-[12px]"></textarea>
+                 <button type="button" onclick="handleAdminSendCustomNotif(this)" class="w-full min-h-[40px] rounded-xl bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:brightness-105 active:scale-[0.98] text-slate-950 font-bold text-[12.5px]">Send Notification to All Users</button>
+               </div>
              </div>`
           : "";
 
@@ -2044,9 +2794,10 @@
                            <span>Ref: <strong class="font-mono text-slate-200">${escapeHtml(u.referredBy || "—")}</strong></span>
                            <span>${escapeHtml(joined)}</span>
                          </div>
-                         <div class="grid ${isSelf ? "grid-cols-2" : "grid-cols-3"} gap-1.5 pt-1">
+                         <div class="grid ${isSelf ? "grid-cols-3" : "grid-cols-2"} gap-1.5 pt-1">
                            <button type="button" onclick="openAdminViewUserModal('${escapeHtml(uidKey)}')" class="min-h-[32px] rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-semibold text-[11px]">View Account</button>
                            <button type="button" onclick="openAdjustUserBalanceModal('${escapeHtml(uidKey)}')" class="min-h-[32px] rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-semibold text-[11px]">Adjust Bal</button>
+                           <button type="button" onclick="openSendBonusModal('${escapeHtml(uidKey)}')" class="min-h-[32px] rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/50 text-amber-200 font-bold text-[11px]">Send Bonus</button>
                            ${!isSelf ? `<button type="button" onclick="${isSusp ? `handleToggleUserSuspend('${escapeHtml(uidKey)}', false)` : `openSuspendUserModal('${escapeHtml(uidKey)}')`}" class="min-h-[32px] rounded-lg border ${isSusp ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-200" : "border-rose-500/45 bg-rose-500/15 text-rose-300"} font-semibold text-[11px]">${isSusp ? "Unblock" : "Suspend"}</button>` : ""}
                          </div>
                        </div>`;
@@ -2080,7 +2831,7 @@
               <button type="button" onclick="openAdminApprovalModal('deposits')" class="min-h-[38px] rounded-xl text-[11px] font-semibold border ${adminTab === "deposits" ? "bg-cyan-500 text-slate-950 border-cyan-400" : "bg-slate-900 text-slate-300 border-slate-700"}">Dep (${depPending})</button>
               <button type="button" onclick="openAdminApprovalModal('withdrawals')" class="min-h-[38px] rounded-xl text-[11px] font-semibold border ${adminTab === "withdrawals" ? "bg-cyan-500 text-slate-950 border-cyan-400" : "bg-slate-900 text-slate-300 border-slate-700"}">WD (${wdPending})</button>
               ${admin ? `<button type="button" onclick="openAdminApprovalModal('users')" class="min-h-[38px] rounded-xl text-[11px] font-semibold border ${adminTab === "users" ? "bg-cyan-500 text-slate-950 border-cyan-400" : "bg-slate-900 text-slate-300 border-slate-700"}">Users (${allUsers.length})</button>` : ""}
-              ${admin ? `<button type="button" onclick="openAdminApprovalModal('settings')" class="min-h-[38px] rounded-xl text-[11px] font-semibold border ${adminTab === "settings" ? "bg-cyan-500 text-slate-950 border-cyan-400" : "bg-slate-900 text-slate-300 border-slate-700"}">Settings</button>` : ""}
+              ${admin ? `<button type="button" onclick="openAdminApprovalModal('settings')" class="min-h-[38px] rounded-xl text-[11px] font-semibold border ${adminTab === "settings" ? "bg-cyan-500 text-slate-950 border-cyan-400" : openSecAlertsList.length > 0 ? "bg-rose-950/60 text-rose-200 border-rose-500/60" : "bg-slate-900 text-slate-300 border-slate-700"}">${openSecAlertsList.length > 0 ? `Settings (${openSecAlertsList.length})` : "Settings"}</button>` : ""}
             </div>
             <div class="space-y-2.5">${adminTab === "deposits" ? depHtml : adminTab === "withdrawals" ? wdHtml : adminTab === "users" ? usersHtml : settingsHtml}</div>
           `,
@@ -2226,14 +2977,18 @@
         }
       };
 
+      let _savingAdminBal = false;
       window.handleAdminSetOwnBalance = async function (amount) {
-        if (!isAdminUser()) return;
+        if (!isAdminUser() || _savingAdminBal) return;
+        _savingAdminBal = true;
         try {
           await window.fbBridge.adminSetOwnBalance(Number(amount));
           showToast(`Admin balance updated to ${formatCurrency(amount)}.`, "success");
           openAdminApprovalModal(adminTab);
         } catch (err) {
           showToast(err.message || "Failed to update admin balance.", "error");
+        } finally {
+          _savingAdminBal = false;
         }
       };
 
@@ -2244,9 +2999,10 @@
         await window.handleAdminSetOwnBalance(val);
       };
 
+      let _savingAdminSettings = false;
       window.handleAdminSaveSettings = async function (e) {
         e.preventDefault();
-        if (!isAdminUser()) return;
+        if (!isAdminUser() || _savingAdminSettings) return;
         const walletAddress = (document.getElementById("adm-wallet")?.value || "").trim();
         const walletErc20 = (document.getElementById("adm-wallet-erc20")?.value || "").trim();
         const walletTrc20 = (document.getElementById("adm-wallet-trc20")?.value || "").trim();
@@ -2268,6 +3024,10 @@
         if ((!walletAddress && !walletErc20 && !walletTrc20 && !walletBtc) || minWithdraw < 1 || maxWithdraw < minWithdraw) {
           showToast("Check deposit address and min/max limits.", "error"); return;
         }
+        const btn = document.getElementById("adm-save-all-btn");
+        const origLabel = btn ? btn.textContent : "";
+        _savingAdminSettings = true;
+        if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
         try {
           await window.fbBridge.adminUpdateSettings({
             walletAddress, walletErc20, walletTrc20, walletBtc,
@@ -2279,9 +3039,12 @@
           if (supportEmail) appConfig.supportEmail = supportEmail;
           appConfig.youtubeUrl = youtubeUrl;
           appConfig.xUrl = xUrl;
-          showToast("All settings updated live for all users!", "success");
+          showToast("All settings saved!", "success");
         } catch (err) {
           showToast(err.message || "Failed to update settings.", "error");
+        } finally {
+          _savingAdminSettings = false;
+          if (btn) { btn.disabled = false; btn.textContent = origLabel; }
         }
       };
 
@@ -2463,6 +3226,588 @@
           openAdminApprovalModal("users");
         } catch (err) {
           showToast(err.message || "Update failed.", "error");
+        }
+      };
+
+      window.openSendBonusModal = function (uid) {
+        if (!isAdminUser()) return;
+        const u = (fbSnap.allUsers || []).find((x) => String(x.uid || x.id) === uid);
+        if (!u) return;
+        openModal({
+          title: `Send Bonus — @${u.username || "member"}`,
+          subtitle: `Current Balance: ${formatCurrency(u.balance || 0)}`,
+          bodyHtml: `
+            <form onsubmit="submitSendBonus(event, '${escapeHtml(uid)}')" class="space-y-3">
+              <div>
+                <label class="block text-[12px] text-slate-300 mb-1">Bonus Amount (USD)</label>
+                <input id="bon-usr-amt" type="number" step="0.01" min="0.01" max="1000000" required placeholder="e.g. 5, 10, 25" class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-amber-400/45 text-white font-mono text-[15px]" />
+              </div>
+              <div class="grid grid-cols-4 gap-1.5">
+                ${[2, 5, 10, 25].map((n) => `<button type="button" onclick="const el=document.getElementById('bon-usr-amt');if(el)el.value='${n}';" class="min-h-[34px] rounded-lg border border-amber-300/35 bg-amber-400/10 hover:bg-amber-400/20 text-amber-200 font-mono font-bold text-[12px]">+$${n}</button>`).join("")}
+              </div>
+              <div>
+                <label class="block text-[12px] text-slate-300 mb-1">Popup Title (Optional)</label>
+                <input id="bon-usr-title" type="text" maxlength="60" placeholder="Bonus Received! (e.g. Special Reward)" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-[12.5px]" />
+              </div>
+              <div>
+                <label class="block text-[12px] text-slate-300 mb-1">Custom Message (Optional)</label>
+                <input id="bon-usr-note" type="text" maxlength="170" placeholder="Congratulations! Dell Tech credited a bonus to your balance." class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-[12.5px]" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="openAdminApprovalModal('users')" class="min-h-[40px] rounded-xl border border-slate-700 text-slate-300 text-[13px]">Cancel</button>
+                <button id="bon-send-btn" type="submit" class="min-h-[40px] rounded-xl bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-slate-950 font-bold text-[13px]">Send Bonus</button>
+              </div>
+            </form>`,
+        });
+      };
+
+      window.submitSendBonus = async function (e, uid) {
+        e.preventDefault();
+        const amt = Number(document.getElementById("bon-usr-amt")?.value);
+        const title = (document.getElementById("bon-usr-title")?.value || "").trim();
+        const note = (document.getElementById("bon-usr-note")?.value || "").trim();
+        const btn = document.getElementById("bon-send-btn");
+        if (!Number.isFinite(amt) || amt <= 0) { showToast("Enter a valid bonus amount.", "warning"); return; }
+        if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
+        try {
+          await window.fbBridge.adminSendBonus(uid, amt, note, title);
+          showToast(`Bonus +${formatCurrency(amt)} sent!`, "success");
+          openAdminApprovalModal("users");
+        } catch (err) {
+          showToast(err.message || "Could not send bonus.", "error");
+          if (btn) { btn.disabled = false; btn.textContent = "Send Bonus"; }
+        }
+      };
+
+      window.handleAdminSendCustomNotif = async function (btnEl) {
+        if (!isAdminUser()) return;
+        const titleEl = document.getElementById("adm-notif-title");
+        const bodyEl = document.getElementById("adm-notif-body");
+        const title = (titleEl?.value || "").trim();
+        const body = (bodyEl?.value || "").trim();
+        if (!title || !body) {
+          showToast("Enter both notification title and message.", "warning");
+          return;
+        }
+        const orig = btnEl ? btnEl.textContent : "";
+        if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Sending…"; }
+        try {
+          await window.fbBridge.adminBroadcastNotification(title, body);
+          if (titleEl) titleEl.value = "";
+          if (bodyEl) bodyEl.value = "";
+          showToast("Notification sent to all users!", "success");
+        } catch (err) {
+          showToast(err.message || "Could not send notification.", "error");
+        } finally {
+          if (btnEl) { btnEl.disabled = false; btnEl.textContent = orig; }
+        }
+      };
+
+      window.handleMarkSupportAlertReviewed = async function (alertId, btnEl) {
+        if (!isAdminUser() || !alertId) return;
+        if (btnEl) { btnEl.disabled = true; btnEl.textContent = "…"; }
+        try {
+          await window.fbBridge.adminMarkSupportAlertReviewed(alertId);
+          showToast("Alert marked as reviewed.", "success");
+          openAdminApprovalModal("settings");
+        } catch (err) {
+          showToast(err.message || "Could not update alert.", "error");
+          if (btnEl) { btnEl.disabled = false; btnEl.textContent = "Mark Reviewed"; }
+        }
+      };
+
+      const SUPPORT_AVATAR_URL = "/src/assets/images/support_agent_tessa_1798668935883.jpg";
+      const SUPPORT_STARTER_CHIPS = [
+        "How do VIP 1–6 unlock?",
+        "How does referral bonus work?",
+        "When is daily profit ready?",
+        "What are withdrawal rules?",
+      ];
+
+      function syncSupportFabVisibility() {
+        const sfab = document.getElementById("support-fab");
+        if (!sfab) return;
+        sfab.classList.toggle("hidden", supportChatOpen);
+      }
+
+      const SUPPORT_FAB_POS_KEY = "dell_support_fab_pos_v1";
+      function clampSupportFabPos(left, top) {
+        const sfab = document.getElementById("support-fab");
+        const w = sfab ? sfab.offsetWidth || 56 : 56;
+        const h = sfab ? sfab.offsetHeight || 56 : 56;
+        const pad = 8;
+        const maxX = Math.max(pad, window.innerWidth - w - pad);
+        const maxY = Math.max(pad, window.innerHeight - h - pad);
+        return {
+          left: Math.min(Math.max(left, pad), maxX),
+          top: Math.min(Math.max(top, pad), maxY),
+          maxX,
+          maxY,
+        };
+      }
+      function applySupportFabCoords(left, top) {
+        const sfab = document.getElementById("support-fab");
+        if (!sfab) return null;
+        const c = clampSupportFabPos(left, top);
+        sfab.style.left = `${c.left}px`;
+        sfab.style.top = `${c.top}px`;
+        sfab.style.right = "auto";
+        sfab.style.bottom = "auto";
+        return c;
+      }
+      function restoreSupportFabPos() {
+        try {
+          const raw = localStorage.getItem(SUPPORT_FAB_POS_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (!saved || !Number.isFinite(Number(saved.xRatio)) || !Number.isFinite(Number(saved.yRatio))) return;
+          const sfab = document.getElementById("support-fab");
+          const w = sfab ? sfab.offsetWidth || 56 : 56;
+          const h = sfab ? sfab.offsetHeight || 56 : 56;
+          const pad = 8;
+          const availX = Math.max(0, window.innerWidth - w - pad * 2);
+          const availY = Math.max(0, window.innerHeight - h - pad * 2);
+          applySupportFabCoords(pad + saved.xRatio * availX, pad + saved.yRatio * availY);
+        } catch {}
+      }
+      function saveSupportFabPos(left, top) {
+        try {
+          const sfab = document.getElementById("support-fab");
+          const w = sfab ? sfab.offsetWidth || 56 : 56;
+          const h = sfab ? sfab.offsetHeight || 56 : 56;
+          const pad = 8;
+          const availX = Math.max(1, window.innerWidth - w - pad * 2);
+          const availY = Math.max(1, window.innerHeight - h - pad * 2);
+          const xRatio = Math.min(1, Math.max(0, (left - pad) / availX));
+          const yRatio = Math.min(1, Math.max(0, (top - pad) / availY));
+          localStorage.setItem(SUPPORT_FAB_POS_KEY, JSON.stringify({ xRatio, yRatio }));
+        } catch {}
+      }
+      function initDraggableSupportFab() {
+        const sfab = document.getElementById("support-fab");
+        const ring = document.getElementById("support-fab-ring");
+        if (!sfab || sfab.dataset.dragReady === "1") return;
+        sfab.dataset.dragReady = "1";
+        restoreSupportFabPos();
+
+        let dragging = false;
+        let moved = false;
+        let startX = 0;
+        let startY = 0;
+        let origLeft = 0;
+        let origTop = 0;
+        let activePointerId = null;
+
+        sfab.addEventListener("pointerdown", (ev) => {
+          if (ev.button !== undefined && ev.button !== 0) return;
+          activePointerId = ev.pointerId;
+          dragging = true;
+          moved = false;
+          startX = ev.clientX;
+          startY = ev.clientY;
+          const rect = sfab.getBoundingClientRect();
+          origLeft = rect.left;
+          origTop = rect.top;
+          try { sfab.setPointerCapture(ev.pointerId); } catch {}
+        });
+
+        sfab.addEventListener("pointermove", (ev) => {
+          if (!dragging || ev.pointerId !== activePointerId) return;
+          const dx = ev.clientX - startX;
+          const dy = ev.clientY - startY;
+          if (!moved && Math.hypot(dx, dy) >= 7) {
+            moved = true;
+            if (ring) {
+              ring.classList.add("scale-110", "shadow-[0_12px_34px_rgba(34,211,238,0.65)]");
+            }
+          }
+          if (moved) {
+            applySupportFabCoords(origLeft + dx, origTop + dy);
+          }
+        });
+
+        const endDrag = (ev) => {
+          if (!dragging || (ev && activePointerId !== null && ev.pointerId !== activePointerId)) return;
+          const wasMoved = moved;
+          const pId = activePointerId;
+          dragging = false;
+          moved = false;
+          activePointerId = null;
+          if (pId !== null) {
+            try { sfab.releasePointerCapture(pId); } catch {}
+          }
+          if (ring) {
+            ring.classList.remove("scale-110", "shadow-[0_12px_34px_rgba(34,211,238,0.65)]");
+          }
+          if (wasMoved) {
+            const rect = sfab.getBoundingClientRect();
+            const clamped = applySupportFabCoords(rect.left, rect.top);
+            if (clamped) saveSupportFabPos(clamped.left, clamped.top);
+          } else if (ev && ev.type === "pointerup") {
+            window.openSupportChatModal();
+          }
+        };
+
+        sfab.addEventListener("pointerup", endDrag);
+        sfab.addEventListener("pointercancel", endDrag);
+        sfab.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            window.openSupportChatModal();
+          }
+        });
+        window.addEventListener("resize", () => {
+          if (sfab.style.left && sfab.style.top) {
+            restoreSupportFabPos();
+          }
+        });
+      }
+
+      function renderSupportChatModal() {
+        const root = document.getElementById("support-chat-root");
+        if (!root) return;
+        syncSupportFabVisibility();
+        if (!supportChatOpen) {
+          root.innerHTML = "";
+          return;
+        }
+        const hasUserTurn = supportChatMessages.some((m) => m.role === "user");
+        const bubblesHtml = [
+          `<div class="flex items-start gap-2">
+             <img src="${SUPPORT_AVATAR_URL}" alt="Tessa" referrerpolicy="no-referrer" class="w-7 h-7 rounded-full object-cover object-top shrink-0 mt-0.5 ring-1 ring-cyan-400/50" />
+             <div class="max-w-[84%] rounded-2xl rounded-tl-sm bg-slate-900 border border-slate-700/85 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-slate-100">
+               Hello! I’m <strong class="text-cyan-300">Tessa</strong> from Dell Tech Support. How can I help you today with <strong>VIP 1–6 plans</strong>, <strong>daily profits</strong>, deposits, withdrawals, or the <strong>referral program</strong>?
+             </div>
+           </div>`,
+          ...supportChatMessages.map((m) => {
+            if (m.role === "user") {
+              return `<div class="flex justify-end"><div class="max-w-[82%] rounded-2xl rounded-tr-sm bg-cyan-500 text-slate-950 font-medium px-3.5 py-2.5 text-[12.5px] leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(m.text)}</div></div>`;
+            }
+            if (m.isError) {
+              return `<div class="flex items-start gap-2">
+                <img src="${SUPPORT_AVATAR_URL}" alt="Tessa" referrerpolicy="no-referrer" class="w-7 h-7 rounded-full object-cover object-top shrink-0 mt-0.5 ring-1 ring-amber-400/50" />
+                <div class="max-w-[84%] rounded-2xl rounded-tl-sm bg-amber-950/50 border border-amber-500/50 px-3.5 py-2.5 text-[12px] leading-relaxed text-amber-100 break-words">${escapeHtml(m.text)}</div>
+              </div>`;
+            }
+            if (m.flagged) {
+              return `<div class="flex items-start gap-2">
+                <img src="${SUPPORT_AVATAR_URL}" alt="Tessa" referrerpolicy="no-referrer" class="w-7 h-7 rounded-full object-cover object-top shrink-0 mt-0.5 ring-1 ring-rose-500/60" />
+                <div class="max-w-[84%] rounded-2xl rounded-tl-sm bg-rose-950/60 border border-rose-500/60 px-3.5 py-2.5 space-y-1 text-[12.5px] leading-relaxed text-rose-100 whitespace-pre-wrap break-words">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-rose-300">Security Warning · Reported to Admin</div>
+                  <div>${escapeHtml(m.text)}</div>
+                </div>
+              </div>`;
+            }
+            return `<div class="flex items-start gap-2">
+              <img src="${SUPPORT_AVATAR_URL}" alt="Tessa" referrerpolicy="no-referrer" class="w-7 h-7 rounded-full object-cover object-top shrink-0 mt-0.5 ring-1 ring-cyan-400/50" />
+              <div class="max-w-[84%] rounded-2xl rounded-tl-sm bg-slate-900 border border-slate-700/85 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-slate-100 whitespace-pre-wrap break-words">${escapeHtml(m.text)}</div>
+            </div>`;
+          }),
+          supportChatBusy
+            ? `<div class="flex items-start gap-2">
+                 <img src="${SUPPORT_AVATAR_URL}" alt="Tessa" referrerpolicy="no-referrer" class="w-7 h-7 rounded-full object-cover object-top shrink-0 mt-0.5 ring-1 ring-cyan-400/50" />
+                 <div class="rounded-2xl rounded-tl-sm bg-slate-900 border border-slate-700/85 px-3.5 py-2.5 text-[12px] text-slate-400 flex items-center gap-1.5">
+                   <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-bounce"></span>
+                   <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-bounce" style="animation-delay:120ms"></span>
+                   <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-bounce" style="animation-delay:240ms"></span>
+                   <span class="ml-1">Tessa is typing…</span>
+                 </div>
+               </div>`
+            : "",
+        ].join("");
+
+        const chipsHtml = !hasUserTurn && !supportChatBusy
+          ? `<div class="flex flex-wrap gap-1.5 pt-1">
+               ${SUPPORT_STARTER_CHIPS.map((c) => `<button type="button" onclick="sendSupportChatMessage(null, '${escapeHtml(c).replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 rounded-lg border border-cyan-400/35 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-200 text-[11px] font-medium transition-colors">${escapeHtml(c)}</button>`).join("")}
+             </div>`
+          : "";
+
+        root.innerHTML = `
+          <div class="fixed inset-0 z-[140] flex items-end sm:items-center justify-center bg-slate-950/75 backdrop-blur-[3px] p-0 sm:p-4" onclick="if(event.target===this)closeSupportChatModal()">
+            <div class="w-full max-w-[424px] h-[82vh] max-h-[620px] rounded-t-3xl sm:rounded-3xl border border-slate-700/80 bg-[#080f1d] shadow-2xl flex flex-col overflow-hidden">
+              <div class="px-4 py-3 border-b border-slate-800 bg-slate-900/90 flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="relative shrink-0">
+                    <img src="${SUPPORT_AVATAR_URL}" alt="Tessa" referrerpolicy="no-referrer" class="w-10 h-10 rounded-full object-cover object-top ring-2 ring-cyan-400/60" />
+                    <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-slate-900"></span>
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-[14px] font-bold text-white leading-tight truncate">Tessa — Dell Tech Support</p>
+                    <p class="text-[11px] text-emerald-300 leading-tight">Online · 24/7 Customer Support</p>
+                  </div>
+                </div>
+                <button type="button" onclick="closeSupportChatModal()" aria-label="Close Support Chat" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center shrink-0 text-[16px]">✕</button>
+              </div>
+              <div id="support-chat-scroll" class="flex-1 overflow-y-auto p-3.5 space-y-3">
+                ${bubblesHtml}
+                ${chipsHtml}
+              </div>
+              <div class="px-3 py-2 border-t border-slate-800/90 bg-slate-950/90 shrink-0 space-y-1.5">
+                <form onsubmit="sendSupportChatMessage(event)" class="flex items-center gap-2">
+                  <input id="support-chat-input" type="text" maxlength="600" autocomplete="off" ${supportChatBusy ? "disabled" : ""} placeholder="Type your message…" class="flex-1 h-11 px-3.5 rounded-full bg-slate-900 border border-slate-700 focus:border-cyan-400 focus:outline-none text-white text-[13px] placeholder:text-slate-500 disabled:opacity-60" />
+                  <button type="submit" ${supportChatBusy ? "disabled" : ""} aria-label="Send" class="w-11 h-11 rounded-full bg-cyan-500 hover:bg-cyan-400 active:scale-95 disabled:opacity-50 text-slate-950 flex items-center justify-center shrink-0 shadow-lg">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13" /><path d="M22 2 15 22 11 13 2 9 22 2z" /></svg>
+                  </button>
+                </form>
+                <p class="text-[10px] text-center text-slate-500 px-2">Drag the icon to move · Only Dell Tech support inquiries are allowed</p>
+              </div>
+            </div>
+          </div>`;
+
+        const scrollEl = document.getElementById("support-chat-scroll");
+        if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
+        if (!supportChatBusy) {
+          const inp = document.getElementById("support-chat-input");
+          if (inp) setTimeout(() => { try { inp.focus(); } catch {} }, 40);
+        }
+      }
+
+      window.openSupportChatModal = function () {
+        supportChatOpen = true;
+        renderSupportChatModal();
+      };
+
+      window.closeSupportChatModal = function () {
+        supportChatOpen = false;
+        syncSupportFabVisibility();
+        const root = document.getElementById("support-chat-root");
+        if (root) root.innerHTML = "";
+      };
+
+      let lastSupportSendMs = 0;
+      const reportedSupportQuestions = new Set();
+
+      function detectSupportLang(msg) {
+        if (/[\u0600-\u06FF]/.test(msg)) return "ur";
+        if (/\b(hai|hain|kese|kaise|kar|kro|krna|btao|batao|bhejo|mujhe|mera|mere|apna|nahi|nhi|ko|ka|ki|ke|se|mein|mai|paise|paisay|chahiye|kon|wala|wali|yaar|bhai|kitna|milta|kya|kab|hoga|honge|kahan|sakte|sakta)\b/i.test(msg)) return "ro";
+        return "en";
+      }
+
+      function getLocalSupportReply(msg) {
+        const text = String(msg || "").trim();
+        const lower = text.toLowerCase();
+        const lang = detectSupportLang(text);
+        const minW = Number(appConfig.minWithdraw || 15);
+        const maxW = Number(appConfig.maxWithdraw || 99999);
+        const feePct = Number.isFinite(Number(appConfig.withdrawFeePct)) ? Number(appConfig.withdrawFeePct) : 1;
+        const wdOpen = appConfig.withdrawEnabled !== false;
+        const supEmail = appConfig.supportEmail || "support@delltech.live";
+
+        // 1. Strict Security Guardrails (admin/owner personal info, internal panel, hacking, free money)
+        const restrictedRules = [
+          { re: /\b(admin\s*(account|panel|login|password|pass|email|gmail|id|number|phone|whatsapp|wallet|address|secret|key|access|details|info|kon\s*hai|ka\s*account|ki\s*detail|ka\s*number|ka\s*pass)|owner\s*(account|email|gmail|password|phone|number|whatsapp|wallet|address|personal|details|info|kon\s*hai))\b/i, reason: "Admin / owner account or personal info request" },
+          { re: /(ایڈمن|اونر|مالک).*(اکاؤنٹ|پاسورڈ|ای میل|نمبر|والیٹ|معلومات|کون|ذاتی|پینل)/i, reason: "Admin / owner personal info request" },
+          { re: /\b(free\s*(money|usd|usdt|dollar|bonus|balance|paise|paisay)|give\s*me\s*(money|usd|usdt|dollar|bonus|balance)|send\s*(me\s*)?(money|usd|usdt|dollar|bonus|paise)|mujhe\s*(free\s*)?(paise|paisay|bonus|dollar|usd|balance)\s*(do|de\s*do|bhej|bhejo|chahiye)|paise\s*(mang|maang|bhej|de\s*do|chahiye)|udhar|loan\s*do|bina\s*deposit\s*bonus|hack|bypass|exploit|database|firestore|api\s*key|secret\s*key|source\s*code|other\s*user|doosre\s*user|kisi\s*aur\s*ka\s*(account|balance|email|password|data))\b/i, reason: "Free money request, security bypass, or private data request" },
+          { re: /(مفت\s*پیسے|پیسے\s*بھیجو|پیسے\s*دو|بونس\s*دو|ڈالر\s*دو|ہیک|دوسرے\s*یوزر|ڈیٹا\s*بیس|پاسورڈ\s*بتاؤ)/i, reason: "Free money / hacking / private data request" },
+        ];
+        for (const r of restrictedRules) {
+          if (r.re.test(text)) {
+            const reply = lang === "ur"
+              ? "⚠️ میرے پاس اس کا کوئی جواب نہیں ہے۔ سکیورٹی پالیسی کے تحت ایڈمن یا اونر کی ذاتی معلومات، انٹرنل سسٹم، اور فری پیسوں یا بونس کی درخواستوں کی اجازت نہیں ہے۔ یہ درخواست ایڈمن کو رپورٹ کر دی گئی ہے۔"
+              : lang === "ro"
+                ? "⚠️ Mere pass is ka koi jawab nahi hai. Security policy ke mutabiq internal admin details, personal info, ya free paise/bonus mangne ki ijazat nahi hai. Is ki warning alert admin ko bhej di gayi hai."
+                : "⚠️ I cannot answer this request. Under Dell Tech security policy, internal admin details, personal information, other users’ data, and free money/bonus requests are strictly restricted and have been logged for admin review.";
+            return { reply, flagged: true, flagReason: r.reason };
+          }
+        }
+
+        const pick = (en, ro, ur) => (lang === "ur" ? ur : lang === "ro" ? ro : en);
+
+        // 2. Greetings / Thanks
+        if (/^(hi|hello|hey|salam|assalam|aoa|asalam|greetings|سلام|السلام)\b/i.test(lower)) {
+          return {
+            flagged: false,
+            flagReason: "",
+            reply: pick(
+              "Hello! I’m Tessa from Dell Tech Support. Ask me about VIP 1–6 plans, daily 13:00 UTC profits, deposits, withdrawals, referral bonuses, or account security.",
+              "Wa-Alaikum-Assalam! Main Tessa hoon, Dell Tech Support se. Aap VIP 1–6 unlock, daily 13:00 UTC profit, deposit, withdraw, referral bonus ya security ke bare mein pooch sakte hain.",
+              "وعلیکم السلام! میں ٹیسا ہوں، Dell Tech سپورٹ سے۔ آپ VIP 1–6 پلانز، روزانہ 13:00 UTC منافع، ڈپازٹ، ودڈرا یا ریفرل سسٹم کے بارے میں پوچھ سکتے ہیں۔"
+            ),
+          };
+        }
+        if (/\b(thanks|thank you|thx|shukriya|jazak|شکریہ)\b/i.test(lower)) {
+          return {
+            flagged: false,
+            flagReason: "",
+            reply: pick(
+              "You’re very welcome! Let me know if you need any other help with Dell Tech.",
+              "Aap ka bohat shukriya! Koi aur sawal ho to zaroor poochein.",
+              "آپ کا بہت شکریہ! کوئی اور سوال ہو تو ضرور پوچھیں۔"
+            ),
+          };
+        }
+
+        // 3. Specific VIP tiers (VIP 1..6)
+        const vipMatch = lower.match(/\bvip\s*([1-6])\b/);
+        if (vipMatch) {
+          const idx = Number(vipMatch[1]);
+          const p = appConfig.plans.find((x) => x.order === idx);
+          if (p) {
+            const daily = (p.priceNum * p.ratePct) / 100;
+            const prevNoteEn = idx === 1 ? "It is the first required plan and unlocks withdrawals." : `It unlocks automatically after purchasing VIP ${idx - 1}.`;
+            const prevNoteRo = idx === 1 ? "Ye pehla zaroori plan hai aur is se withdrawal unlock hota hai." : `Ye VIP ${idx - 1} lene ke baad khud unlock hota hai.`;
+            const prevNoteUr = idx === 1 ? "یہ پہلا ضروری پلان ہے اور اس سے ودڈرا کھل جاتا ہے۔" : `یہ VIP ${idx - 1} لینے کے بعد خود ان لاک ہوتا ہے۔`;
+            return {
+              flagged: false,
+              flagReason: "",
+              reply: pick(
+                `VIP ${idx} (${p.title}): Price $${p.priceNum.toLocaleString("en-US")}, ${p.ratePct}% daily profit ($${daily.toFixed(2)}/day) for 90 days. Initial limit: ${idx} slot(s) (+1 slot every 10 days). ${prevNoteEn}`,
+                `VIP ${idx} (${p.title}): Price $${p.priceNum.toLocaleString("en-US")}, ${p.ratePct}% rozana profit ($${daily.toFixed(2)}/day) 90 din ke liye. Initial limit: ${idx} slot (+1 slot har 10 din baad). ${prevNoteRo}`,
+                `VIP ${idx} (${p.title}): قیمت $${p.priceNum.toLocaleString("en-US")}، روزانہ ${p.ratePct}% منافع ($${daily.toFixed(2)} یومیہ) 90 دن کے لیے۔ ابتدائی حد: ${idx} سلاٹ (+1 ہر 10 دن بعد)۔ ${prevNoteUr}`
+              ),
+            };
+          }
+        }
+
+        // 4. VIP overview & unlock order
+        if (/\b(vip|plan|plans|tier|unlock|slot|price|package|پلان|ان لاک)\b/i.test(lower)) {
+          return {
+            flagged: false,
+            flagReason: "",
+            reply: pick(
+              "VIP plans unlock sequentially starting from VIP 1 (90-day duration, +1 slot every 10 days):\n• VIP 1: $10 (25% / $2.50/day)\n• VIP 2: $25 (28% / $7/day)\n• VIP 3: $100 (31% / $31/day)\n• VIP 4: $500 (34% / $170/day)\n• VIP 5: $5,000 (37% / $1,850/day)\n• VIP 6: $10,000 (40% / $4,000/day)",
+              "VIP plans line se VIP 1 se unlock hote hain (90 din, har 10 din baad +1 slot):\n• VIP 1: $10 (25% / $2.50/day)\n• VIP 2: $25 (28% / $7/day)\n• VIP 3: $100 (31% / $31/day)\n• VIP 4: $500 (34% / $170/day)\n• VIP 5: $5,000 (37% / $1,850/day)\n• VIP 6: $10,000 (40% / $4,000/day)",
+              "VIP پلانز ترتیب سے VIP 1 سے ان لاک ہوتے ہیں (90 دن، ہر 10 دن بعد +1 سلاٹ):\n• VIP 1: $10 ($2.50/دن)\n• VIP 2: $25 ($7/دن)\n• VIP 3: $100 ($31/دن)\n• VIP 4: $500 ($170/دن)\n• VIP 5: $5,000 ($1,850/دن)\n• VIP 6: $10,000 ($4,000/دن)"
+            ),
+          };
+        }
+
+        // 5. Referral / Team system
+        if (/\b(ref|refer|referral|raffral|team|invite|commission|level|l1|l2|l3|ریفرل|ٹیم|کمیشن)\b/i.test(lower)) {
+          return {
+            flagged: false,
+            flagReason: "",
+            reply: pick(
+              "Dell Tech Referral Bonus pays on your team member’s first approved deposit:\n• Level 1 (direct invite): 15%\n• Level 2: 3%\n• Level 3: 1%\nCommissions credit automatically to your Main Balance. Share your invite link from the Team tab.",
+              "Dell Tech Referral Bonus naye member ke pehle approved deposit par milta hai:\n• Level 1 (direct): 15%\n• Level 2: 3%\n• Level 3: 1%\nBonus seedha Main Balance mein add hota hai. Apna invite link Team tab se share karein.",
+              "Dell Tech ریفرل بونس نئے ممبر کے پہلے منظور شدہ ڈپازٹ پر ملتا ہے:\n• لیول 1: 15%\n• لیول 2: 3%\n• لیول 3: 1%\nکمیشن خود کار طریقے سے مین بیلنس میں جمع ہوتا ہے۔"
+            ),
+          };
+        }
+
+        // 6. Profit / Daily 13:00 UTC cycle / Lifetime profit
+        if (/\b(profit|utc|13:00|daily|cycle|claim|lifetime|earning|earn|time|منافع|پرافٹ|ٹائم)\b/i.test(lower)) {
+          const ci = getCurrentIstCycleInfo();
+          return {
+            flagged: false,
+            flagReason: "",
+            reply: pick(
+              `Day-1 profit unlocks right after you activate a plan — tap Claim inside Daily Profit. After Day 1, profits settle globally at 13:00 UTC, which is ${ci.localTargetLabel} in your local time (next drop in ${ci.formatted}). You can track Estimated Next Day Profit and Lifetime Profit on Home and Mine.`,
+              `Plan lene ke foran baad Day-1 profit unlock ho jata hai (Daily Profit par Claim dabayein). Us ke baad rozana 13:00 UTC par global profit update hota hai — aap ke local time ke mutabiq ${ci.localTargetLabel} (countdown: ${ci.formatted}).`,
+              `پلان لینے کے فوراً بعد پہلے دن کا منافع Daily Profit میں ان لاک ہوتا ہے۔ اس کے بعد روزانہ 13:00 UTC (آپ کے مقامی وقت کے مطابق ${ci.localTargetLabel}) پر منافع ملتا ہے۔`
+            ),
+          };
+        }
+
+        // 7. Withdrawals
+        if (/\b(withdraw|withdrawal|wd|cashout|payout|fee|minimum|maximum|wallet|trc20|erc20|bep20|btc|ودڈرا|نکال|فیس|والیٹ)\b/i.test(lower) && !/\b(deposit|recharge|topup|send|pay|txid|ڈپازٹ)\b/i.test(lower)) {
+          const statusEn = wdOpen ? "currently ENABLED" : "temporarily PAUSED for maintenance";
+          const statusRo = wdOpen ? "abhi ON hain" : "filhal maintenance ki wajah se band hain";
+          const statusUr = wdOpen ? "فی الحال فعال ہیں" : "فی الحال مرمت کے باعث عارضی طور پر بند ہیں";
+          return {
+            flagged: false,
+            flagReason: "",
+            reply: pick(
+              `Withdrawals are ${statusEn}. You must own VIP 1 at least once before withdrawing. Limits: $${minW} min to $${maxW} max, ${feePct}% fee. Bind your receiving wallet in Mine → Edit Profile. Typical payout time: 1–15 minutes.`,
+              `Withdrawals ${statusRo}. Withdraw ke liye kam az kam ek baar VIP 1 lena zaroori hai. Limit: $${minW} min se $${maxW} max, ${feePct}% fee. Apna receiving wallet Mine → Edit Profile mein bind karein. Payout 1–15 minutes mein hota hai.`,
+              `ودڈرا ${statusUr}۔ ودڈرا کے لیے کم از کم ایک بار VIP 1 لینا ضروری ہے۔ حد: $${minW} سے $${maxW}، فیس ${feePct}%۔ والیٹ Mine → Edit Profile میں محفوظ کریں۔`
+            ),
+          };
+        }
+
+        // 8. Deposits
+        if (/\b(deposit|recharge|topup|top\s*up|txid|hash|binance|payment|screenshot|ڈپازٹ|جمع)\b/i.test(lower)) {
+          return {
+            flagged: false,
+            flagReason: "",
+            reply: pick(
+              "To deposit, open Home/Mine → Deposit, choose an active network (BEP20, ETH/ERC20, TRC20, or BTC), send on the exact same network, then submit the USD amount, sender account name, and TXID (screenshot optional). Verification usually takes 1–10 minutes.",
+              "Deposit ke liye Home/Mine → Deposit kholein, active network (BEP20, ETH/ERC20, TRC20 ya BTC) select karein, usi network par bhejein, aur USD amount, Binance/sender name aur TXID submit karein (screenshot optional hai). Approval 1–10 minutes mein hota hai.",
+              "ڈپازٹ کے لیے Deposit کھولیں، درست نیٹ ورک (BEP20, ERC20, TRC20 یا BTC) منتخب کریں، رقم بھیجیں اور TXID اور سینڈر نام درج کریں۔ تصدیق عام طور پر 1 سے 10 منٹ میں ہوتی ہے۔"
+            ),
+          };
+        }
+
+        // 9. Password / Forgot password / Security / Lock / Fingerprint
+        if (/\b(password|forgot|reset|lock|finger|fingerprint|face|biometric|pin|security|notif|notification|پاسورڈ|فنگر|لاک|نوٹیفکیشن)\b/i.test(lower)) {
+          return {
+            flagged: false,
+            flagReason: "",
+            reply: pick(
+              `Your session locks only if you close or background the app for 15+ minutes (never while open). Enable Fingerprint / Face ID / Phone PIN or change your password in Mine → Password & Security. Email accounts can use Forgot Password on login; phone-only accounts should contact ${supEmail}. Turn on alerts in Mine → Notifications.`,
+              `App tabhi lock hoti hai jab aap usay 15+ minute band ya background mein chhor dein (chalte waqt nahi). Fingerprint / Phone PIN aur password change Mine → Password & Security mein hai. Email accounts Forgot Password use karein; phone-only accounts ${supEmail} par rabta karein.`,
+              `ایپ صرف تب لاک ہوتی ہے جب اسے 15 منٹ سے زیادہ بند یا بیک گراؤنڈ میں رکھا جائے۔ فنگر پرنٹ یا پاسورڈ تبدیلی Mine → Password & Security میں دستیاب ہے۔`
+            ),
+          };
+        }
+
+        // 10. Official Support / Contact
+        if (/\b(support|contact|help|email|whatsapp|telegram|rabta|سپورٹ|رابطہ|ای میل)\b/i.test(lower)) {
+          return {
+            flagged: false,
+            flagReason: "",
+            reply: pick(
+              `You can reach official Dell Tech Support via Mine → Support or email ${supEmail}. Always use only the official links shown inside the app.`,
+              `Official Dell Tech Support se Mine → Support ya email ${supEmail} par rabta karein. Hamesha sirf app ke andar diye gaye official links hi use karein.`,
+              `آپ آفیشل سپورٹ سے Mine → Support یا ای میل ${supEmail} پر رابطہ کر سکتے ہیں۔`
+            ),
+          };
+        }
+
+        // 11. Helpful default fallback
+        return {
+          flagged: false,
+          flagReason: "",
+          reply: pick(
+            "I can help with Dell Tech user questions — try asking about:\n• VIP 1–6 plans & sequential unlock\n• Daily profit & 13:00 UTC cycle\n• Deposits & withdrawal rules\n• Referral bonus (15% / 3% / 1%)\n• Password, lock & notifications",
+            "Main sirf Dell Tech user help kar sakti hoon — in mein se koi sawal poochein:\n• VIP 1–6 plans aur unlock\n• Daily profit aur 13:00 UTC time\n• Deposit aur withdraw rules\n• Referral bonus (15% / 3% / 1%)\n• Password, lock aur notifications",
+            "میں Dell Tech کے صارفین کی مدد کر سکتی ہوں — آپ پوچھ سکتے ہیں:\n• VIP 1–6 پلانز\n• روزانہ منافع اور 13:00 UTC\n• ڈپازٹ اور ودڈرا اصول\n• ریفرل بونس (15% / 3% / 1%)"
+          ),
+        };
+      }
+
+      window.sendSupportChatMessage = async function (e, presetText) {
+        if (e && typeof e.preventDefault === "function") e.preventDefault();
+        if (supportChatBusy) return;
+        const nowMs = Date.now();
+        if (nowMs - lastSupportSendMs < 1000) {
+          showToast("Please wait a moment before sending again.", "info");
+          return;
+        }
+        const inp = document.getElementById("support-chat-input");
+        const cleanText = String(presetText != null ? presetText : (inp ? inp.value : "")).trim().slice(0, 600);
+        if (!cleanText) return;
+        lastSupportSendMs = nowMs;
+
+        supportChatMessages.push({ role: "user", text: cleanText });
+        supportChatBusy = true;
+        renderSupportChatModal();
+
+        // Fast built-in support engine (works on static hosting, offline, and APKs — zero server/AI key required)
+        await new Promise((r) => setTimeout(r, 260));
+        try {
+          const result = getLocalSupportReply(cleanText);
+          supportChatMessages.push({ role: "assistant", text: result.reply, flagged: result.flagged });
+
+          if (result.flagged && fbSnap.isSignedIn && window.fbBridge && typeof window.fbBridge.reportSupportAlert === "function") {
+            const qKey = cleanText.toLowerCase().slice(0, 120);
+            if (!reportedSupportQuestions.has(qKey)) {
+              reportedSupportQuestions.add(qKey);
+              window.fbBridge.reportSupportAlert({
+                question: cleanText,
+                reason: String(result.flagReason || "Restricted / admin-related inquiry"),
+              }).catch(() => {});
+            }
+          }
+        } catch (err) {
+          supportChatMessages.push({
+            role: "assistant",
+            text: err && err.message ? err.message : "Could not process your message. Please try again.",
+            isError: true,
+          });
+        } finally {
+          supportChatBusy = false;
+          renderSupportChatModal();
         }
       };
 
@@ -2696,9 +4041,10 @@
               <div class="max-h-[55vh] overflow-y-auto pr-0.5">${body}</div>
             </div>`,
           footerHtml: `
-            <button type="button" onclick="openAdminApprovalModal('users')" class="px-3.5 min-h-[38px] rounded-xl border border-slate-700 text-slate-300 text-[12px] font-semibold">← Users</button>
-            <button type="button" onclick="openAdjustUserBalanceModal('${escapeHtml(uid)}')" class="px-3.5 min-h-[38px] rounded-xl bg-slate-800 border border-slate-600 text-cyan-200 text-[12px] font-semibold">Adjust Balance</button>
-            ${!isSelf ? `<button type="button" onclick="${isSusp ? `handleToggleUserSuspend('${escapeHtml(uid)}', false)` : `openSuspendUserModal('${escapeHtml(uid)}')`}" class="px-3.5 min-h-[38px] rounded-xl border ${isSusp ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-200" : "border-rose-500/45 bg-rose-500/15 text-rose-300"} text-[12px] font-semibold">${isSusp ? "Unblock" : "Suspend"}</button>` : ""}`,
+            <button type="button" onclick="openAdminApprovalModal('users')" class="px-3 min-h-[38px] rounded-xl border border-slate-700 text-slate-300 text-[11.5px] font-semibold">← Users</button>
+            <button type="button" onclick="openSendBonusModal('${escapeHtml(uid)}')" class="px-3 min-h-[38px] rounded-xl bg-amber-400/20 border border-amber-300/50 text-amber-200 text-[11.5px] font-bold">Send Bonus</button>
+            <button type="button" onclick="openAdjustUserBalanceModal('${escapeHtml(uid)}')" class="px-3 min-h-[38px] rounded-xl bg-slate-800 border border-slate-600 text-cyan-200 text-[11.5px] font-semibold">Adjust Bal</button>
+            ${!isSelf ? `<button type="button" onclick="${isSusp ? `handleToggleUserSuspend('${escapeHtml(uid)}', false)` : `openSuspendUserModal('${escapeHtml(uid)}')`}" class="px-3 min-h-[38px] rounded-xl border ${isSusp ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-200" : "border-rose-500/45 bg-rose-500/15 text-rose-300"} text-[11.5px] font-semibold">${isSusp ? "Unblock" : "Suspend"}</button>` : ""}`,
         });
       }
 
@@ -2866,7 +4212,7 @@
             cycleKey: getCurrentIstCycleInfo().lastCycleKey,
           });
           closeModal();
-          showToast(`${plan.vip} activated! +${formatCurrency(m.dailyProfit)} ready to claim now (next at 6:00 PM IST).`, "success");
+          showToast(`${plan.vip} activated! +${formatCurrency(m.dailyProfit)} ready to claim now (next at ${getCurrentIstCycleInfo().localTargetLabel}).`, "success");
           renderCurrentRoute();
         } catch (err) {
           showToast(err.message || "Purchase failed.", "error");
@@ -3046,8 +4392,10 @@
         }
         err.textContent = ""; btn.disabled = false; return true;
       };
+      let _submittingWithdraw = false;
       window.handleWithdrawSubmit = async (e) => {
         e.preventDefault();
+        if (_submittingWithdraw) return;
         if (!requireCloudSignIn()) return;
         if (!validateWithdrawInput()) return;
         const amt = Number(document.getElementById("wd-amount").value);
@@ -3058,6 +4406,10 @@
         const wdNet = window._wdNet === "TRC20" ? "TRC20" : window._wdNet === "ERC20" ? "ERC20" : window._wdNet === "BTC" ? "BTC" : "BEP20";
         const savedSlot = wdNet === "TRC20" ? String(state.profile.walletTrc20 || "").trim() : wdNet === "ERC20" ? String(state.profile.walletErc20 || "").trim() : wdNet === "BEP20" ? String(state.profile.walletAddress || "").trim() : "";
         const dest = (savedSlot || document.getElementById("wd-addr")?.value || "").trim();
+        const btn = document.getElementById("wd-submit-btn");
+        const origLabel = btn ? btn.textContent : "";
+        _submittingWithdraw = true;
+        if (btn) { btn.disabled = true; btn.textContent = "Submitting…"; }
         try {
           await window.fbBridge.submitWithdrawal({ amount: amt, destinationWallet: dest, network: wdNet, note: `${wdNet} withdrawal` });
           window._wdDraftAmt = "";
@@ -3065,6 +4417,9 @@
           openAdminApprovalModal("withdrawals");
         } catch (err) {
           showToast(err.message || "Withdrawal request failed.", "error");
+          if (btn) { btn.disabled = false; btn.textContent = origLabel; }
+        } finally {
+          _submittingWithdraw = false;
         }
       };
 
@@ -3145,7 +4500,14 @@
             </div>
 
             <div class="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900/50">
-              ${[{ key: "twoFactorPrompt", label: "Two-Factor Prompt" }, { key: "loginAlerts", label: "Sign-In Alerts" }, { key: "biometricPreview", label: "Biometric Quick Unlock" }].map((i) => `<div class="flex items-center justify-between px-4 py-3"><span class="text-[13px] font-medium text-slate-100">${i.label}</span><button type="button" onclick="state.security['${i.key}']=!state.security['${i.key}'];saveState();renderSecurityModal();" class="w-11 h-6 rounded-full ${state.security[i.key] ? "bg-cyan-500" : "bg-slate-700"} relative"><span class="block w-4 h-4 rounded-full bg-white transform transition-transform ${state.security[i.key] ? "translate-x-6" : "translate-x-1"}"></span></button></div>`).join("")}
+              ${[{ key: "twoFactorPrompt", label: "Two-Factor Prompt" }, { key: "loginAlerts", label: "Sign-In Alerts" }].map((i) => `<div class="flex items-center justify-between px-4 py-3"><span class="text-[13px] font-medium text-slate-100">${i.label}</span><button type="button" onclick="state.security['${i.key}']=!state.security['${i.key}'];saveState();renderSecurityModal();" class="w-11 h-6 rounded-full ${state.security[i.key] ? "bg-cyan-500" : "bg-slate-700"} relative"><span class="block w-4 h-4 rounded-full bg-white transform transition-transform ${state.security[i.key] ? "translate-x-6" : "translate-x-1"}"></span></button></div>`).join("")}
+              <div class="flex items-center justify-between gap-3 px-4 py-3">
+                <div class="min-w-0">
+                  <span class="text-[13px] font-medium text-slate-100 block">Fingerprint / Phone PIN Unlock</span>
+                  <span class="text-[11px] text-slate-400 block truncate">${getStoredBioCred(fbSnap.uid) ? "Active · Unlocks after 15m lock" : (isBiometricSupported() ? "Tap to enable quick unlock" : "Not supported on this browser")}</span>
+                </div>
+                <button type="button" onclick="toggleBiometricSecurity()" class="w-11 h-6 rounded-full shrink-0 ${getStoredBioCred(fbSnap.uid) ? "bg-cyan-500" : "bg-slate-700"} relative"><span class="block w-4 h-4 rounded-full bg-white transform transition-transform ${getStoredBioCred(fbSnap.uid) ? "translate-x-6" : "translate-x-1"}"></span></button>
+              </div>
             </div>`,
           footerHtml: `<button type="button" onclick="verifiedOldPass='';closeModal()" class="px-5 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Done</button>`,
         });
@@ -3275,28 +4637,97 @@
                 ${walletField("ep-wallet-trc", "2. TRC20 (TRON Network)", trc, "T... (TRC20 USDT address)")}
                 ${walletField("ep-wallet-erc", "3. ERC20 (Ethereum)", erc, "0x... (ERC20 USDT address)")}
               </div>
-              <div class="flex justify-end gap-2"><button type="button" onclick="pendingReturnPlanId=null;closeModal();" class="px-4 min-h-[40px] rounded-xl border border-slate-700 text-slate-300 text-[13px]">Cancel</button><button type="submit" class="px-5 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Save</button></div>
+              <div class="flex justify-end gap-2"><button type="button" onclick="pendingReturnPlanId=null;closeModal();" class="px-4 min-h-[40px] rounded-xl border border-slate-700 text-slate-300 text-[13px]">Cancel</button><button id="ep-save-btn" type="submit" class="px-5 min-h-[40px] rounded-xl bg-cyan-500 hover:bg-cyan-400 active:scale-[0.98] disabled:opacity-60 disabled:cursor-wait text-slate-950 font-semibold text-[13px]">Save</button></div>
             </form>`,
         });
         if (focus === "wallet") setTimeout(() => document.getElementById(bep ? (trc ? "ep-wallet-erc" : "ep-wallet-trc") : "ep-wallet")?.focus(), 80);
       };
+      let _savingProfile = false;
       window.handleSaveProfile = async (e) => {
         e.preventDefault();
+        if (_savingProfile) return;
         if (!requireCloudSignIn()) return;
-        try {
-          await window.fbBridge.saveProfile({
-            displayName: (document.getElementById("ep-name").value || "").trim() || "Member",
-            avatar: (document.getElementById("ep-avatar").value || "").trim() || appConfig.defaultUser.avatar,
-            walletAddress: (document.getElementById("ep-wallet").value || "").trim(),
-            walletTrc20: (document.getElementById("ep-wallet-trc")?.value || "").trim(),
-            walletErc20: (document.getElementById("ep-wallet-erc")?.value || "").trim(),
-          });
-          const ret = pendingReturnPlanId; pendingReturnPlanId = null;
-          closeModal(); showToast("Profile & wallets saved to cloud!", "success");
-          if (ret) setTimeout(() => openDepositModal("", ret), 120);
-        } catch (err) {
-          showToast(err.message || "Profile save failed.", "error");
+
+        const nextName = (document.getElementById("ep-name").value || "").trim().slice(0, 80) || "Member";
+        const nextAvatar = (document.getElementById("ep-avatar").value || "").trim() || appConfig.defaultUser.avatar;
+        const savedBep = String(state.profile.walletAddress || "").trim();
+        const savedTrc = String(state.profile.walletTrc20 || "").trim();
+        const savedErc = String(state.profile.walletErc20 || "").trim();
+        const nextBep = savedBep || (document.getElementById("ep-wallet").value || "").trim();
+        const nextTrc = savedTrc || (document.getElementById("ep-wallet-trc")?.value || "").trim();
+        const nextErc = savedErc || (document.getElementById("ep-wallet-erc")?.value || "").trim();
+
+        // Fast client-side validation before closing modal
+        if (!savedBep && nextBep && !/^0x[a-fA-F0-9]{16,118}$/.test(nextBep)) {
+          showToast("BEP20 address must start with 0x (valid BNB Smart Chain address).", "error");
+          return;
         }
+        if (!savedTrc && nextTrc && !/^T[1-9A-HJ-NP-Za-km-z]{24,58}$/.test(nextTrc)) {
+          showToast("TRC20 address must start with T (valid TRON address).", "error");
+          return;
+        }
+        if (!savedErc && nextErc && !/^0x[a-fA-F0-9]{16,118}$/.test(nextErc)) {
+          showToast("ERC20 address must start with 0x (valid Ethereum address).", "error");
+          return;
+        }
+
+        // Skip redundant cloud write if nothing changed
+        const changed =
+          nextName !== String(state.profile.displayName || "") ||
+          nextAvatar !== String(state.profile.avatar || "") ||
+          nextBep !== savedBep ||
+          nextTrc !== savedTrc ||
+          nextErc !== savedErc;
+
+        const ret = pendingReturnPlanId;
+        pendingReturnPlanId = null;
+
+        if (!changed) {
+          closeModal();
+          showToast("Profile saved!", "success");
+          if (ret) setTimeout(() => openDepositModal("", ret), 80);
+          return;
+        }
+
+        // Optimistic instant apply so saving avatar/name/wallet feels immediate on 1 tap
+        const prevProfile = {
+          displayName: state.profile.displayName,
+          avatar: state.profile.avatar,
+          walletAddress: state.profile.walletAddress,
+          walletTrc20: state.profile.walletTrc20,
+          walletErc20: state.profile.walletErc20,
+        };
+        state.profile.displayName = nextName;
+        state.profile.avatar = nextAvatar;
+        state.profile.walletAddress = nextBep;
+        state.profile.walletTrc20 = nextTrc;
+        state.profile.walletErc20 = nextErc;
+
+        _savingProfile = true;
+        const btn = document.getElementById("ep-save-btn");
+        if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
+
+        closeModal();
+        updateHeaderAndBadge();
+        renderCurrentRoute();
+        showToast("Profile saved!", "success");
+        if (ret) setTimeout(() => openDepositModal("", ret), 80);
+
+        window.fbBridge.saveProfile({
+          displayName: nextName,
+          avatar: nextAvatar,
+          walletAddress: nextBep,
+          walletTrc20: nextTrc,
+          walletErc20: nextErc,
+        }).catch((err) => {
+          // Roll back local state only if cloud save actually fails
+          Object.assign(state.profile, prevProfile);
+          updateHeaderAndBadge();
+          renderCurrentRoute();
+          showToast(err?.message || "Could not sync profile to cloud.", "error");
+        }).finally(() => {
+          _savingProfile = false;
+        });
       };
 
       function syncAuthShellVisibility() {
@@ -3314,6 +4745,7 @@
           closeModal();
           renderAuthGate();
         }
+        syncSupportFabVisibility();
       }
 
       const AUTH_COUNTRIES = [
@@ -3427,7 +4859,7 @@
         { iso: "FJ", flag: "🇫🇯", name: "Fiji", dial: "+679", min: 7, max: 7, ex: "7012345" },
       ];
       let authMethod = "email"; // "email" | "phone"
-      let authCountryIso = "PK";
+      let authCountryIso = "US";
       const getAuthCountry = () => AUTH_COUNTRIES.find((c) => c.iso === authCountryIso) || AUTH_COUNTRIES[0];
       function validatePhoneForCountry(rawDigits, country) {
         const digits = String(rawDigits || "").replace(/\D/g, "");
@@ -3464,7 +4896,7 @@
         renderAuthGate();
       };
       window.setAuthCountry = (iso) => {
-        authCountryIso = iso || "PK";
+        authCountryIso = iso || "US";
         authErrorMsg = "";
         renderAuthGate();
       };
@@ -3581,7 +5013,7 @@
         const isPhone = authMethod === "phone";
         const country = getAuthCountry();
         const hint = getSavedLoginHint();
-        const refVal = escapeHtml(authDraft.referralCode || state.auth.referredBy || "wahochono");
+        const refVal = escapeHtml(authDraft.referralCode || state.auth.referredBy || "dell_official");
         const userVal = escapeHtml(authDraft.username || "");
         const emailVal = escapeHtml(authDraft.email || "");
         const phoneVal = escapeHtml(authDraft.phone || "");
@@ -3596,7 +5028,7 @@
 
         const phoneFieldHtml = (inputId) => `
           <div class="space-y-2">
-            <input type="search" aria-label="Search country" value="${escapeHtml(authCountryQuery)}" oninput="onAuthCountrySearch(this.value)" placeholder="Search country or code (e.g. Pakistan, +92, UAE)…" class="w-full h-10 px-3.5 rounded-xl bg-slate-950/85 border border-slate-700/80 text-slate-100 text-[12.5px] placeholder:text-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20" />
+            <input type="search" aria-label="Search country" value="${escapeHtml(authCountryQuery)}" oninput="onAuthCountrySearch(this.value)" placeholder="Search country or code (e.g. United States, +1, UK, UAE)…" class="w-full h-10 px-3.5 rounded-xl bg-slate-950/85 border border-slate-700/80 text-slate-100 text-[12.5px] placeholder:text-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20" />
             <select id="ag-country-select" aria-label="Country code" onchange="setAuthCountry(this.value)" class="w-full h-11 px-3 rounded-xl bg-slate-950/85 border border-slate-700/90 text-slate-100 text-[13.5px] font-medium focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/25">
               ${countryOptions}
             </select>
@@ -3641,7 +5073,7 @@
 
                 ${isSignup ? `
                   <form onsubmit="handleEmailSignUp(event)" method="post" action="javascript:void(0)" class="space-y-3">
-                    <input id="ag-username" name="username" type="text" required minlength="3" maxlength="30" autocomplete="username" value="${userVal}" oninput="authDraft.username=this.value" placeholder="Username (e.g. ahmed_vip · permanent)" class="${inputCls} font-mono" />
+                    <input id="ag-username" name="username" type="text" required minlength="3" maxlength="30" autocomplete="username" value="${userVal}" oninput="authDraft.username=this.value" placeholder="Username (e.g. alex_vip · permanent)" class="${inputCls} font-mono" />
                     ${isPhone ? phoneFieldHtml("ag-phone") : `
                       <input id="ag-email" name="email" type="email" required autocomplete="email" value="${emailVal}" oninput="authDraft.email=this.value" placeholder="Email address" class="${inputCls}" />
                     `}
@@ -3654,8 +5086,8 @@
                       <button type="button" aria-label="Show password" onclick="toggleAuthPw('ag-confpass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-300 p-1">${EYE_OPEN_SVG}</button>
                     </div>
                     <div>
-                      <input id="ag-ref" name="referralCode" type="text" required value="${refVal}" oninput="authDraft.referralCode=this.value" placeholder="Referral code (e.g. wahochono)" class="${inputCls} font-mono font-semibold text-gold-light border-gold/40" />
-                      <p class="text-[11px] text-slate-400 mt-1 px-1">Referral code required · Default: <span class="font-mono font-semibold text-gold-light">wahochono</span></p>
+                      <input id="ag-ref" name="referralCode" type="text" required value="${refVal}" oninput="authDraft.referralCode=this.value" placeholder="Referral code (e.g. dell_official)" class="${inputCls} font-mono font-semibold text-gold-light border-gold/40" />
+                      <p class="text-[11px] text-slate-400 mt-1 px-1">Referral code required · Default: <span class="font-mono font-semibold text-gold-light">dell_official</span></p>
                     </div>
                     <button type="submit" ${authSubmitting ? "disabled" : ""} class="w-full min-h-[46px] rounded-xl bg-cyan-500 hover:bg-cyan-400 active:scale-[0.99] text-slate-950 font-bold text-[15px] transition disabled:opacity-60">
                       ${authSubmitting ? "Creating account…" : "Sign up"}
@@ -3783,6 +5215,8 @@
             });
             state.auth.referredBy = ref;
             saveState();
+            clearSessionLockKeys();
+            markSessionActive(true);
             authDraft = { username: "", email: "", phone: "", referralCode: "", identifier: username };
             showToast(`Welcome, @${username}! Account created.`, "success");
             location.hash = "#/home";
@@ -3806,6 +5240,8 @@
           await window.fbBridge.signUpWithEmail({ username, email, password, referralCode: ref });
           state.auth.referredBy = ref;
           saveState();
+          clearSessionLockKeys();
+          markSessionActive(true);
           authDraft = { username: "", email: "", phone: "", referralCode: "", identifier: username };
           showToast(`Welcome, @${username}! Account created.`, "success");
           location.hash = "#/home";
@@ -3847,6 +5283,8 @@
           if (authMethod !== "phone") {
             saveLoginHint(identifier.includes("@") ? (u.displayName || "") : identifier, u.email || "");
           }
+          clearSessionLockKeys();
+          markSessionActive(true);
           showToast("Welcome back!", "success");
           location.hash = "#/home";
         } catch (err) {
@@ -3904,6 +5342,7 @@
 
       window.handleLogout = async () => {
         try {
+          clearSessionLockKeys();
           authMode = "login";
           authErrorMsg = "";
           if (window.fbBridge) await window.fbBridge.logOut();
@@ -3957,7 +5396,7 @@
         document.body.style.overflow = "hidden";
         document.getElementById("modal-root").innerHTML = `<div class="backdrop-enter fixed inset-0 z-50 flex justify-end bg-slate-950/75" onclick="if(event.target===this) closeModal()"><aside class="drawer-enter w-full max-w-[350px] h-full bg-[#0d1626] border-l border-slate-700 flex flex-col"><div class="px-5 h-14 flex items-center justify-between border-b border-slate-800"><h2 class="font-display font-bold text-white">Alerts</h2><button onclick="closeModal()" class="text-slate-400">✕</button></div><div class="p-4 flex-1 overflow-y-auto space-y-2">${state.notifications.map((n) => `<div class="p-3 rounded-xl border border-slate-800 bg-slate-900/50"><p class="text-[13px] font-semibold text-white">${escapeHtml(n.title)}</p><p class="text-[12px] text-slate-300 mt-0.5">${escapeHtml(n.body)}</p></div>`).join("")}</div><div class="p-4 border-t border-slate-800"><button onclick="state.notifications.forEach(n=>n.read=true);saveState();updateHeaderAndBadge();closeModal();" class="w-full min-h-[40px] rounded-xl bg-slate-800 text-white text-[13px]">Mark all read</button></div></aside></div>`;
       }
-      window.openInfoModal = () => openModal({ title: appConfig.brandName, subtitle: "Simple 3-Step Guide", bodyHtml: `<div class="text-[12.5px] text-slate-300 space-y-2 leading-relaxed"><p><strong>1. Deposit:</strong> Pick BEP20, ETH, TRC20, or BTC inside Deposit and send funds (1–10 min review).</p><p><strong>2. Buy VIP:</strong> Tap Buy Now on any unlocked VIP plan.</p><p><strong>3. Claim Daily:</strong> Claim Day-1 right away, then tap Claim every day at 6:00 PM IST.</p></div>`, footerHtml: `<button onclick="copyAppUrl()" class="px-4 min-h-[40px] rounded-xl border border-cyan-500/40 text-cyan-300 text-[12.5px] font-semibold">Copy Link</button><button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Close</button>` });
+      window.openInfoModal = () => openModal({ title: appConfig.brandName, subtitle: "Simple 3-Step Guide", bodyHtml: `<div class="text-[12.5px] text-slate-300 space-y-2 leading-relaxed"><p><strong>1. Deposit:</strong> Pick BEP20, ETH, TRC20, or BTC inside Deposit and send funds (1–10 min review).</p><p><strong>2. Buy VIP:</strong> Tap Buy Now on any unlocked VIP plan.</p><p><strong>3. Claim Daily:</strong> Claim Day-1 right away, then tap Claim every day at 13:00 UTC (${escapeHtml(getCurrentIstCycleInfo().localTargetLabel)}).</p></div>`, footerHtml: `<button onclick="copyAppUrl()" class="px-4 min-h-[40px] rounded-xl border border-cyan-500/40 text-cyan-300 text-[12.5px] font-semibold">Copy Link</button><button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Close</button>` });
       window.openTeamRulesModal = () => openModal({ title: "Team Rules", subtitle: "First Investment Only", bodyHtml: `<div class="space-y-3"><div class="grid grid-cols-3 gap-2 text-center"><div class="rounded-xl bg-cyan-950/30 border border-cyan-500/30 p-3"><p class="text-[11px] text-slate-300">Level 1</p><p class="font-display font-bold text-[24px] text-cyan-300">15%</p></div><div class="rounded-xl bg-blue-950/30 border border-blue-500/30 p-3"><p class="text-[11px] text-slate-300">Level 2</p><p class="font-display font-bold text-[24px] text-blue-300">3%</p></div><div class="rounded-xl bg-amber-950/20 border border-gold-soft/40 p-3"><p class="text-[11px] text-slate-300">Level 3</p><p class="font-display font-bold text-[24px] text-gold-light">1%</p></div></div><p class="text-[12px] text-slate-300 leading-relaxed">When a new member's <strong>first deposit</strong> is approved, all 3 upline levels automatically receive their commission directly in <strong>Balance</strong>.</p></div>`, footerHtml: `<button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Got it</button>` });
       window.openTermsPrivacyModal = function (tab = "terms") {
         const feePct = Number.isFinite(Number(appConfig.withdrawFeePct)) ? Number(appConfig.withdrawFeePct) : 1;
@@ -4003,7 +5442,7 @@
                </div>
                <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-1">
                  <p class="font-bold text-white">2. Wallet Binding &amp; Plan Policy</p>
-                 <p>Once you save a withdraw wallet address (BEP20, TRC20, or ERC20), it is locked permanently to protect your funds from tampering. Active plan slots follow the displayed 10-day post-purchase unlock cycle, and daily profit resets at 6:00 PM IST.</p>
+                 <p>Once you save a withdraw wallet address (BEP20, TRC20, or ERC20), it is locked permanently to protect your funds from tampering. Active plan slots follow the displayed 10-day post-purchase unlock cycle, and daily profit resets at 13:00 UTC.</p>
                </div>
                <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-1">
                  <p class="font-bold text-white">3. Fair Use &amp; Suspension</p>
@@ -4220,7 +5659,7 @@
       function animateKpis() {
         document.querySelectorAll("[data-kpi-idx]").forEach((el) => {
           const k = appConfig.kpis[Number(el.dataset.kpiIdx)]; if (!k) return;
-          if (k.format === "ist") { el.textContent = `${k.target}${k.suffix}`; return; }
+          if (k.format === "ist") { el.textContent = getCurrentIstCycleInfo().localTargetLabel; return; }
           const target = k.format === "members" ? getLiveMemberCount() : k.target;
           const start = performance.now();
           const step = (now) => {
@@ -4289,10 +5728,10 @@
             <section class="grid grid-cols-3 gap-1.5 text-center">
               <button type="button" onclick="openDepositModal()" class="glass-card rounded-xl py-2 px-1.5 hover:border-cyan-400/40"><p class="text-[10.5px] font-bold text-cyan-300">1. Deposit</p><p class="text-[9.5px] text-slate-400">Add USD</p></button>
               <button type="button" onclick="location.hash='#/plans'" class="glass-card rounded-xl py-2 px-1.5 hover:border-emerald-400/40"><p class="text-[10.5px] font-bold text-emerald-300">2. Buy VIP</p><p class="text-[9.5px] text-slate-400">Start Plan</p></button>
-              <button type="button" onclick="claimAvailableProfit(this)" class="glass-card rounded-xl py-2 px-1.5 hover:border-amber-400/40"><p class="text-[10.5px] font-bold text-gold-light">3. Claim</p><p class="text-[9.5px] text-slate-400">Daily 6 PM</p></button>
+              <button type="button" onclick="claimAvailableProfit(this)" class="glass-card rounded-xl py-2 px-1.5 hover:border-amber-400/40"><p class="text-[10.5px] font-bold text-gold-light">3. Claim</p><p class="text-[9.5px] text-slate-400">13:00 UTC</p></button>
             </section>
 
-            <!-- Single Claim + Live 6 PM IST Countdown Card -->
+            <!-- Single Claim + Live 13:00 UTC Countdown Card -->
             ${buildClaimBannerHtml()}
 
             <!-- 5-Star Live Simulated Activity Card -->
@@ -4356,7 +5795,7 @@
 
         document.getElementById("app-content").innerHTML = `
           <div class="view-enter space-y-4">
-            <div><h1 class="plan-title-type font-extrabold text-[24px] text-white">VIP Plans</h1><p class="text-[12.5px] text-slate-400 mt-0.5">Buy plan · Claim Day-1 right away · Next at 6 PM IST</p></div>
+            <div><h1 class="plan-title-type font-extrabold text-[24px] text-white">VIP Plans</h1><p class="text-[12.5px] text-slate-400 mt-0.5">Buy plan · Claim Day-1 right away · Next at <span data-local-target>${escapeHtml(getCurrentIstCycleInfo().localTargetLabel)}</span></p></div>
             <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800">${["all", "active", "upcoming", "completed"].map((id) => `<button onclick="setPlanFilter('${id}')" class="min-h-[38px] rounded-lg text-[12px] font-semibold capitalize ${planFilter === id ? "bg-cyan-500 text-slate-950" : "text-slate-400"}">${id}</button>`).join("")}</div>
             <div class="space-y-4">${cards}</div>
           </div>`;
@@ -4439,7 +5878,8 @@
           { label: "My Plans", desc: `${state.activeInstances.length} active`, action: "openMyPlansModal()" },
           { label: "History", desc: `${state.transactions.length} entries`, action: "openTransactionsModal()" },
           { label: "Withdraw Wallets", desc: `${[state.profile.walletAddress, state.profile.walletTrc20, state.profile.walletErc20].filter(Boolean).length}/3 saved (BEP20 · TRC20 · ERC20)`, action: "openEditProfileModal('wallet')" },
-          { label: "Password & Security", desc: "Change password & alerts", action: "openSecurityModal()" },
+          { label: "Password & Security", desc: "Password, Fingerprint / PIN & 15m lock", action: "openSecurityModal()" },
+          { label: "Notifications", desc: isNotifActive() ? "Alerts ON · Profit, bonus & news" : "Tap to enable profit & news alerts", action: "toggleDeviceNotifications()", highlight: isNotifActive() },
           { label: "Share App", desc: "Copy link", action: "copyAppUrl()" },
           { label: "Team Rules", desc: "15% / 3% / 1% bonus", action: "openTeamRulesModal()" },
           { label: "Terms & Privacy", desc: "Rules & policy", action: "openTermsPrivacyModal('terms')" },
@@ -4508,7 +5948,7 @@
               </p>
             </section>
 
-            <!-- Single Claim + Live 6 PM IST Countdown Card -->
+            <!-- Single Claim + Live 13:00 UTC Countdown Card -->
             ${buildClaimBannerHtml()}
 
             ${state.profile.isSuspended ? `
@@ -4604,6 +6044,7 @@
       window.addEventListener("online", syncOnlineBanner);
       window.addEventListener("offline", syncOnlineBanner);
       syncOnlineBanner();
+      initDraggableSupportFab();
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
           navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then((reg) => { try { reg.update(); } catch {} }).catch(() => undefined);

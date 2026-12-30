@@ -122,6 +122,7 @@ export interface BridgeSnapshot {
   withdrawals: Record<string, unknown>[];
   allUsers: Record<string, unknown>[];
   teamNodes: Record<string, unknown>[];
+  supportAlerts: Record<string, unknown>[];
   settings: {
     walletAddress: string;
     walletErc20: string;
@@ -140,6 +141,9 @@ export interface BridgeSnapshot {
     announcementEnabled: boolean;
     announcementTitle: string;
     announcementBody: string;
+    customNotifId: string;
+    customNotifTitle: string;
+    customNotifBody: string;
   };
 }
 
@@ -175,13 +179,13 @@ const formatDateLabel = () =>
     })
     .slice(0, 40);
 
-const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+const PKT_OFFSET_MS = 5 * 60 * 60 * 1000;
 const getIstCycleKey = (nowUtc = Date.now()) => {
-  const istNow = new Date(nowUtc + IST_OFFSET_MS);
+  const pktNow = new Date(nowUtc + PKT_OFFSET_MS);
   const todaySixPmUtc =
-    Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate(), 18, 0, 0, 0) -
-    IST_OFFSET_MS;
-  const cycleDate = nowUtc >= todaySixPmUtc ? istNow : new Date(istNow.getTime() - 86400000);
+    Date.UTC(pktNow.getUTCFullYear(), pktNow.getUTCMonth(), pktNow.getUTCDate(), 18, 0, 0, 0) -
+    PKT_OFFSET_MS;
+  const cycleDate = nowUtc >= todaySixPmUtc ? pktNow : new Date(pktNow.getTime() - 86400000);
   const y = cycleDate.getUTCFullYear();
   const m = String(cycleDate.getUTCMonth() + 1).padStart(2, '0');
   const d = String(cycleDate.getUTCDate()).padStart(2, '0');
@@ -203,7 +207,13 @@ let unsubs: Unsubscribe[] = [];
 
 const DEFAULT_ANNOUNCEMENT_TITLE = 'Happy New Year 2027!';
 const DEFAULT_ANNOUNCEMENT_BODY =
-  'Wishing our entire Dell Tech community a prosperous New Year 2027! Keep your VIP hardware tiers active and claim daily 6:00 PM IST rewards for strong growth all year long.';
+  'Wishing our entire Dell Tech community a prosperous New Year 2027! Keep your VIP hardware tiers active and claim daily 13:00 UTC rewards for strong growth all year long.';
+
+const normalizeCycleCopy = (text: string): string =>
+  text
+    .replace(/\b6(?::00)?\s*PM\s*PKT\b/gi, '13:00 UTC')
+    .replace(/\bPakistan\s+Standard\s+Time\s*\(UTC\+5(?::00)?\)/gi, 'UTC')
+    .replace(/\bPakistan\s+time\b/gi, 'UTC');
 
 const snapState: BridgeSnapshot = {
   authReady: false,
@@ -219,6 +229,7 @@ const snapState: BridgeSnapshot = {
   withdrawals: [],
   allUsers: [],
   teamNodes: [],
+  supportAlerts: [],
   settings: {
     walletAddress: DEFAULT_WALLET,
     walletErc20: '',
@@ -237,6 +248,9 @@ const snapState: BridgeSnapshot = {
     announcementEnabled: true,
     announcementTitle: DEFAULT_ANNOUNCEMENT_TITLE,
     announcementBody: DEFAULT_ANNOUNCEMENT_BODY,
+    customNotifId: '',
+    customNotifTitle: '',
+    customNotifBody: '',
   },
 };
 
@@ -250,6 +264,7 @@ function emitSync() {
       withdrawals: [...snapState.withdrawals],
       allUsers: [...snapState.allUsers],
       teamNodes: [...snapState.teamNodes],
+      supportAlerts: [...snapState.supportAlerts],
       settings: { ...snapState.settings },
     });
   }
@@ -594,7 +609,13 @@ function attachUserListeners(user: User) {
             supportEmail: typeof d.supportEmail === 'string' && d.supportEmail.trim() ? d.supportEmail.trim() : 'support@delltech.live',
             announcementEnabled: typeof d.announcementEnabled === 'boolean' ? d.announcementEnabled : true,
             announcementTitle: typeof d.announcementTitle === 'string' && d.announcementTitle.trim() ? d.announcementTitle.trim() : DEFAULT_ANNOUNCEMENT_TITLE,
-            announcementBody: typeof d.announcementBody === 'string' && d.announcementBody.trim() ? d.announcementBody.trim() : DEFAULT_ANNOUNCEMENT_BODY,
+            announcementBody:
+              typeof d.announcementBody === 'string' && d.announcementBody.trim()
+                ? normalizeCycleCopy(d.announcementBody.trim())
+                : DEFAULT_ANNOUNCEMENT_BODY,
+            customNotifId: typeof d.customNotifId === 'string' ? d.customNotifId.trim() : '',
+            customNotifTitle: typeof d.customNotifTitle === 'string' ? d.customNotifTitle.trim() : '',
+            customNotifBody: typeof d.customNotifBody === 'string' ? normalizeCycleCopy(d.customNotifBody.trim()) : '',
           };
           emitSync();
         }
@@ -669,8 +690,19 @@ function attachUserListeners(user: User) {
         (err) => console.warn('Admin users listener skipped:', err.message),
       ),
     );
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'supportAlerts'), limit(100)),
+        (qs) => {
+          snapState.supportAlerts = sortByCreatedDesc(qs.docs.map((d) => ({ ...d.data(), id: d.id })));
+          emitSync();
+        },
+        (err) => console.warn('Admin supportAlerts listener skipped:', err.message),
+      ),
+    );
   } else {
     snapState.allUsers = [];
+    snapState.supportAlerts = [];
   }
 
   // 8. Non-PII team referral nodes (for real L1/L2/L3 tree)
@@ -703,6 +735,7 @@ onAuthStateChanged(auth, async (user) => {
     snapState.withdrawals = [];
     snapState.allUsers = [];
     snapState.teamNodes = [];
+    snapState.supportAlerts = [];
     emitSync();
     return;
   }
@@ -1053,6 +1086,16 @@ const bridge = {
     if (txHash.length < 12) {
       throw new Error(`Please enter a valid ${network} Transaction Hash / TXID (at least 12 characters).`);
     }
+    const txLower = txHash.toLowerCase();
+    const dupTx = snapState.deposits.some(
+      (d) =>
+        String(d.userId) === user.uid &&
+        String(d.status || '').toLowerCase() !== 'rejected' &&
+        String(d.txHash || '').trim().toLowerCase() === txLower,
+    );
+    if (dupTx) {
+      throw new Error('This TXID has already been submitted. Please enter a new transaction hash.');
+    }
     const rawProof = typeof payload.proofImage === 'string' ? payload.proofImage.trim() : '';
     const hasProof = Boolean(
       rawProof &&
@@ -1312,7 +1355,7 @@ const bridge = {
         date: dateLabel,
         status: 'Active',
         network: 'Internal',
-        note: `${payload.title} · Day-1 claim (+$${safeDay1Profit.toFixed(2)}) ready; next profit at 6:00 PM IST`.slice(0, 240),
+        note: `${payload.title} · Day-1 claim (+$${safeDay1Profit.toFixed(2)}) ready; next profit at 13:00 UTC`.slice(0, 240),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -1326,7 +1369,7 @@ const bridge = {
           date: dateLabel,
           status: 'Claimable',
           network: 'Internal',
-          note: `1-time claim unlocked on activation · Next profit at 6:00 PM IST`.slice(0, 240),
+          note: `1-time claim unlocked on activation · Next profit at 13:00 UTC`.slice(0, 240),
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
@@ -1444,7 +1487,7 @@ const bridge = {
       batch.set(doc(db, 'users', user.uid, 'transactions', txId), {
         id: txId,
         userId: user.uid,
-        type: '6 PM IST Daily Profit',
+        type: 'Daily Profit (13:00 UTC)',
         category: 'profit',
         amount: `+$${totalAdded.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
         date: formatDateLabel(),
@@ -1852,6 +1895,48 @@ const bridge = {
     }
   },
 
+  async adminSendBonus(targetUid: string, amount: number, bonusNote = '', bonusTitle = '') {
+    if (!snapState.isAdmin) throw new Error('Admin access required.');
+    const cleanUid = String(targetUid || '').trim();
+    const cleanAmt = Number(amount);
+    if (!cleanUid || !/^[a-zA-Z0-9_-]{1,128}$/.test(cleanUid)) {
+      throw new Error('Invalid user.');
+    }
+    if (!Number.isFinite(cleanAmt) || cleanAmt <= 0 || cleanAmt > 1000000) {
+      throw new Error('Bonus amount must be between $0.01 and $1,000,000.');
+    }
+    const finalAmt = Number(cleanAmt.toFixed(2));
+    const txId = safeId('BON');
+    const safeTitle = String(bonusTitle || '').replace(/\r?\n/g, ' ').trim().slice(0, 60);
+    const safeBody = String(bonusNote || 'Congratulations! Dell Tech credited a bonus to your balance.').replace(/\r?\n/g, ' ').trim().slice(0, 175);
+    const cleanNote = (safeTitle ? `${safeTitle}\n${safeBody}` : safeBody).slice(0, 240);
+    const batch = writeBatch(db);
+    try {
+      batch.update(doc(db, 'users', cleanUid), {
+        balance: increment(finalAmt),
+        withdrawableProfit: increment(finalAmt),
+        updatedAt: serverTimestamp(),
+      });
+      batch.set(doc(db, 'users', cleanUid, 'transactions', txId), {
+        id: txId,
+        userId: cleanUid,
+        type: 'Admin Bonus',
+        category: 'bonus',
+        amount: `+$${finalAmt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        date: formatDateLabel(),
+        status: 'Completed',
+        network: 'Internal',
+        note: cleanNote,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      await batch.commit();
+      return { txId, amount: finalAmt };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `users/${cleanUid}`);
+    }
+  },
+
   async adminGetUserDetails(targetUid: string) {
     if (!snapState.isAdmin) throw new Error('Admin access required.');
     const cleanUid = String(targetUid || '').trim();
@@ -1949,9 +2034,50 @@ const bridge = {
         supportEmail: cleanSupportEmail,
         announcementEnabled: typeof payload.announcementEnabled === 'boolean' ? payload.announcementEnabled : snapState.settings.announcementEnabled,
         announcementTitle: String(payload.announcementTitle ?? snapState.settings.announcementTitle ?? DEFAULT_ANNOUNCEMENT_TITLE).trim().slice(0, 100),
-        announcementBody: String(payload.announcementBody ?? snapState.settings.announcementBody ?? DEFAULT_ANNOUNCEMENT_BODY).trim().slice(0, 400),
+        announcementBody: normalizeCycleCopy(String(payload.announcementBody ?? snapState.settings.announcementBody ?? DEFAULT_ANNOUNCEMENT_BODY).trim()).slice(0, 400),
+        customNotifId: String(snapState.settings.customNotifId || '').trim().slice(0, 60),
+        customNotifTitle: String(snapState.settings.customNotifTitle || '').trim().slice(0, 100),
+        customNotifBody: String(snapState.settings.customNotifBody || '').trim().slice(0, 400),
         updatedAt: serverTimestamp(),
       });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'settings/app');
+    }
+  },
+
+  async adminBroadcastNotification(title: string, body: string) {
+    if (!snapState.isAdmin) throw new Error('Admin access required.');
+    const cleanTitle = String(title || '').trim().slice(0, 100);
+    const cleanBody = String(body || '').trim().slice(0, 400);
+    if (!cleanTitle || !cleanBody) {
+      throw new Error('Enter both notification title and message.');
+    }
+    const notifId = safeId('NTF').slice(0, 60);
+    try {
+      await setDoc(doc(db, 'settings', 'app'), {
+        walletAddress: String(snapState.settings.walletAddress || '').trim().slice(0, 120),
+        walletErc20: String(snapState.settings.walletErc20 || '').trim().slice(0, 120),
+        walletTrc20: String(snapState.settings.walletTrc20 || '').trim().slice(0, 120),
+        walletBtc: String(snapState.settings.walletBtc || '').trim().slice(0, 120),
+        minWithdraw: Number(snapState.settings.minWithdraw || 15),
+        maxWithdraw: Number(snapState.settings.maxWithdraw || 99999),
+        siteDomain: String(snapState.settings.siteDomain || '').trim().slice(0, 160),
+        withdrawFeePct: Number.isFinite(Number(snapState.settings.withdrawFeePct)) ? Number(snapState.settings.withdrawFeePct) : 1,
+        withdrawEnabled: snapState.settings.withdrawEnabled !== false,
+        telegramUrl: String(snapState.settings.telegramUrl || '').trim().slice(0, 200),
+        whatsappUrl: String(snapState.settings.whatsappUrl || '').trim().slice(0, 200),
+        youtubeUrl: String(snapState.settings.youtubeUrl || '').trim().slice(0, 200),
+        xUrl: String(snapState.settings.xUrl || '').trim().slice(0, 200),
+        supportEmail: String(snapState.settings.supportEmail || '').trim().slice(0, 160),
+        announcementEnabled: snapState.settings.announcementEnabled !== false,
+        announcementTitle: String(snapState.settings.announcementTitle || DEFAULT_ANNOUNCEMENT_TITLE).trim().slice(0, 100),
+        announcementBody: String(snapState.settings.announcementBody || DEFAULT_ANNOUNCEMENT_BODY).trim().slice(0, 400),
+        customNotifId: notifId,
+        customNotifTitle: cleanTitle,
+        customNotifBody: cleanBody,
+        updatedAt: serverTimestamp(),
+      });
+      return { notifId, title: cleanTitle, body: cleanBody };
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, 'settings/app');
     }
@@ -1972,6 +2098,51 @@ const bridge = {
       });
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
+    }
+  },
+
+  async reportSupportAlert(payload: { question: string; reason: string }) {
+    const user = requireUser();
+    const cleanQuestion = String(payload.question || '').trim().slice(0, 400);
+    if (!cleanQuestion) return null;
+    const cleanReason = String(payload.reason || 'Restricted / admin-related inquiry').trim().slice(0, 120);
+    const prof = snapState.profile || {};
+    const alertId = safeId('ALT');
+    const userName = String(prof.displayName || prof.username || user.displayName || 'Member').trim().slice(0, 80);
+    const userEmail = String(prof.email || user.email || '').trim().slice(0, 200);
+    const userIdCode = String(prof.userIdCode || user.uid.slice(0, 8)).trim().slice(0, 30);
+    try {
+      await setDoc(doc(db, 'supportAlerts', alertId), {
+        id: alertId,
+        userId: user.uid,
+        userName: userName || 'Member',
+        userEmail,
+        userIdCode: userIdCode || 'DT-MEMBER',
+        question: cleanQuestion,
+        reason: cleanReason,
+        status: 'open',
+        createdAtLabel: formatDateLabel(),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      return { alertId };
+    } catch (err) {
+      console.warn('Could not log support alert:', err);
+      return null;
+    }
+  },
+
+  async adminMarkSupportAlertReviewed(alertId: string) {
+    if (!snapState.isAdmin) throw new Error('Admin access required.');
+    const cleanId = String(alertId || '').trim();
+    if (!cleanId) throw new Error('Alert ID is required.');
+    try {
+      await updateDoc(doc(db, 'supportAlerts', cleanId), {
+        status: 'reviewed',
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `supportAlerts/${cleanId}`);
     }
   },
 };

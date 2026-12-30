@@ -541,6 +541,18 @@
           "type": "string",
           "maxLength": 400
         },
+        "customNotifId": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "customNotifTitle": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "customNotifBody": {
+          "type": "string",
+          "maxLength": 400
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time"
@@ -615,6 +627,25 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "username", "userIdCode", "referredBy", "hasActivePlan", "joinedLabel", "createdAt", "updatedAt"]
+    },
+    "SupportAlert": {
+      "title": "SupportAlert",
+      "description": "Security alert logged when a user asks the AI support assistant restricted admin-only, personal info, or money-request questions (admin read/list only).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "maxLength": 80 },
+        "userEmail": { "type": "string", "maxLength": 200 },
+        "userIdCode": { "type": "string", "maxLength": 30 },
+        "question": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "reason": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["open", "reviewed"] },
+        "createdAtLabel": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "userName", "userEmail", "userIdCode", "question", "reason", "status", "createdAtLabel", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -661,6 +692,10 @@
     "/teamNodes/{uid}": {
       "schema": { "$ref": "#/entities/TeamNode" },
       "description": "Non-PII referral tree edges for real Level 1/2/3 team calculation."
+    },
+    "/supportAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/SupportAlert" },
+      "description": "Admin-only security alerts from flagged AI support chat questions."
     }
   }
 }

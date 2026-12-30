@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dell-tech-shell-v3';
+const CACHE_NAME = 'dell-tech-shell-v7';
 const SHELL_ASSETS = [
   '/',
   '/index.html',

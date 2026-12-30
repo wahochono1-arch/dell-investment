@@ -233,6 +233,7 @@ service cloud.firestore {
           'withdrawFeePct', 'withdrawEnabled',
           'telegramUrl', 'whatsappUrl', 'youtubeUrl', 'xUrl', 'supportEmail',
           'announcementEnabled', 'announcementTitle', 'announcementBody',
+          'customNotifId', 'customNotifTitle', 'customNotifBody',
           'updatedAt'
         ])
         && data.walletAddress is string && data.walletAddress.size() <= 120
@@ -252,6 +253,9 @@ service cloud.firestore {
         && (!('announcementEnabled' in data) || data.announcementEnabled is bool)
         && (!('announcementTitle' in data) || (data.announcementTitle is string && data.announcementTitle.size() <= 100))
         && (!('announcementBody' in data) || (data.announcementBody is string && data.announcementBody.size() <= 400))
+        && (!('customNotifId' in data) || (data.customNotifId is string && data.customNotifId.size() <= 60))
+        && (!('customNotifTitle' in data) || (data.customNotifTitle is string && data.customNotifTitle.size() <= 100))
+        && (!('customNotifBody' in data) || (data.customNotifBody is string && data.customNotifBody.size() <= 400))
         && data.updatedAt is timestamp;
     }
 
@@ -564,6 +568,43 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'payoutTxHash', 'rejectReason', 'updatedAt']);
 
       allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // AI Support Security Alerts (Users create own alert; ONLY Admin reads/manages)
+    // -------------------------------------------------------------------------
+    match /supportAlerts/{alertId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isValidId(alertId)
+        && isSignedIn()
+        && incoming().keys().hasAll([
+          'id', 'userId', 'userName', 'userEmail', 'userIdCode',
+          'question', 'reason', 'status', 'createdAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'id', 'userId', 'userName', 'userEmail', 'userIdCode',
+          'question', 'reason', 'status', 'createdAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && incoming().id is string && incoming().id == alertId
+        && incoming().userId is string && incoming().userId == request.auth.uid
+        && incoming().userName is string && incoming().userName.size() <= 80
+        && incoming().userEmail is string && incoming().userEmail.size() <= 200
+        && incoming().userIdCode is string && incoming().userIdCode.size() <= 30
+        && incoming().question is string && incoming().question.size() >= 1 && incoming().question.size() <= 400
+        && incoming().reason is string && incoming().reason.size() <= 120
+        && incoming().status is string && incoming().status == 'open'
+        && incoming().createdAtLabel is string && incoming().createdAtLabel.size() <= 40
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(alertId)
+        && isAdmin()
+        && incoming().status is string && (incoming().status == 'open' || incoming().status == 'reviewed')
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isValidId(alertId) && isAdmin();
     }
   }
 }
