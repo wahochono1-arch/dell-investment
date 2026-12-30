@@ -67,6 +67,17 @@
           radial-gradient(circle at 92% 18%, rgba(212, 175, 55, 0.06), transparent 34%),
           linear-gradient(180deg, #0b1220 0%, #0a101d 55%, #080e1a 100%);
       }
+      @media (min-width: 1024px) {
+        .app-frame { background: transparent; }
+        body {
+          background-attachment: fixed;
+          background-image:
+            radial-gradient(ellipse 75% 50% at 15% -5%, rgba(14, 165, 233, 0.16), transparent 55%),
+            radial-gradient(ellipse 65% 45% at 88% 8%, rgba(212, 175, 55, 0.08), transparent 55%),
+            radial-gradient(ellipse 70% 55% at 50% 105%, rgba(30, 64, 175, 0.16), transparent 60%),
+            linear-gradient(180deg, #070d19 0%, #091121 50%, #060b16 100%);
+        }
+      }
       .glass-card {
         background: linear-gradient(145deg, rgba(19, 30, 52, 0.85), rgba(12, 20, 36, 0.76));
         backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -130,24 +141,32 @@
   </head>
   <body>
     <!-- Full-Screen Auth Gate (shown until user signs up / logs in) -->
-    <div id="auth-gate" class="min-h-screen w-full flex items-center justify-center bg-[#050912]"></div>
+    <div id="auth-gate" class="min-h-screen w-full flex items-center justify-center"></div>
 
-    <div id="app-shell" class="hidden app-frame max-w-[440px] mx-auto min-h-screen shadow-2xl border-x border-slate-800/80 relative flex flex-col">
+    <div id="app-shell" class="hidden app-frame max-w-[440px] md:max-w-[760px] lg:max-w-[1280px] xl:max-w-[1360px] mx-auto min-h-screen shadow-2xl border-x border-slate-800/80 lg:border-x-0 lg:shadow-none relative flex flex-col">
 
       <!-- Sticky Top Header -->
-      <header class="glass-header sticky top-0 z-30 h-14 px-3.5 flex items-center justify-between gap-2">
-        <a href="#/home" class="flex items-center gap-2 min-w-0 whitespace-nowrap shrink-0" aria-label="Dell Tech Home">
-          <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500/20 to-blue-600/25 border border-cyan-400/35 flex items-center justify-center shrink-0">
+      <header class="glass-header sticky top-0 z-30 h-14 lg:h-16 px-3.5 lg:px-8 flex items-center justify-between gap-2 lg:rounded-b-2xl lg:border-x lg:border-slate-800/70">
+        <a href="#/home" class="flex items-center gap-2.5 min-w-0 whitespace-nowrap shrink-0" aria-label="Dell Tech Home">
+          <span class="w-8 h-8 lg:w-9 lg:h-9 rounded-lg bg-gradient-to-br from-cyan-500/20 to-blue-600/25 border border-cyan-400/35 flex items-center justify-center shrink-0">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M12 2.5L21 7.6V16.4L12 21.5L3 16.4V7.6L12 2.5Z" stroke="#22d3ee" stroke-width="1.8" stroke-linejoin="round" />
               <path d="M12 7L16.5 9.6V14.4L12 17L7.5 14.4V9.6L12 7Z" fill="#d4af37" fill-opacity="0.92" />
             </svg>
           </span>
-          <span id="header-brand-name" class="font-display font-bold text-[15.5px] tracking-tight text-slate-50 truncate">Dell Tech</span>
+          <span id="header-brand-name" class="font-display font-bold text-[15.5px] lg:text-[17px] tracking-tight text-slate-50 truncate">Dell Tech</span>
         </a>
 
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" onclick="openInfoModal()" aria-label="Platform info" class="w-8 h-8 rounded-lg bg-slate-900/70 border border-slate-700/70 hover:border-cyan-400/40 flex items-center justify-center text-slate-300 hover:text-cyan-300 transition-colors">
+        <!-- Desktop Top Navigation Tabs (hidden on mobile/tablet) -->
+        <nav aria-label="Desktop Navigation" class="hidden lg:flex items-center gap-1 p-1 rounded-xl bg-slate-950/65 border border-slate-800/80">
+          <a href="#/home" data-nav="home" class="desktop-nav-tab px-4 h-9 rounded-lg text-[13px] font-semibold flex items-center gap-2 text-slate-400 hover:text-slate-100 transition-colors">Home</a>
+          <a href="#/plans" data-nav="plans" class="desktop-nav-tab px-4 h-9 rounded-lg text-[13px] font-semibold flex items-center gap-2 text-slate-400 hover:text-slate-100 transition-colors">VIP Plans</a>
+          <a href="#/team" data-nav="team" class="desktop-nav-tab px-4 h-9 rounded-lg text-[13px] font-semibold flex items-center gap-2 text-slate-400 hover:text-slate-100 transition-colors">Team</a>
+          <a href="#/mine" data-nav="mine" class="desktop-nav-tab px-4 h-9 rounded-lg text-[13px] font-semibold flex items-center gap-2 text-slate-400 hover:text-slate-100 transition-colors">Mine</a>
+        </nav>
+
+        <div class="flex items-center gap-1.5 lg:gap-2 shrink-0">
+          <button type="button" onclick="openInfoModal()" aria-label="Platform info" class="w-8 h-8 lg:w-9 lg:h-9 rounded-lg bg-slate-900/70 border border-slate-700/70 hover:border-cyan-400/40 flex items-center justify-center text-slate-300 hover:text-cyan-300 transition-colors">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
           </button>
 
@@ -156,14 +175,14 @@
             <span id="notif-count-badge" class="hidden absolute top-1 right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-cyan-400 text-slate-950 text-[9.5px] font-bold flex items-center justify-center leading-none tabular-nums">3</span>
           </button>
 
-          <button id="btn-header-auth" type="button" onclick="handleHeaderAuthClick()" class="h-8 px-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-[12px] font-semibold whitespace-nowrap shrink-0 transition-colors">Sign Up</button>
+          <button id="btn-header-auth" type="button" onclick="handleHeaderAuthClick()" class="h-8 lg:h-9 px-2.5 lg:px-3.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-[12px] lg:text-[12.5px] font-semibold whitespace-nowrap shrink-0 transition-colors">Sign Up</button>
         </div>
       </header>
 
-      <main id="app-content" class="flex-1 pb-24 px-4 pt-4"></main>
+      <main id="app-content" class="flex-1 pb-24 lg:pb-12 px-4 md:px-6 lg:px-8 pt-4 lg:pt-6"></main>
 
-      <!-- Bottom Navigation -->
-      <nav aria-label="Primary Navigation" class="glass-nav fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-30 h-16 pb-safe">
+      <!-- Bottom Navigation (mobile & tablet) -->
+      <nav aria-label="Primary Navigation" class="glass-nav lg:hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] md:max-w-[760px] z-30 h-16 pb-safe">
         <div class="grid grid-cols-4 h-full items-center px-2">
           <a href="#/home" data-nav="home" class="nav-tab relative flex flex-col items-center justify-center h-full min-h-[44px] rounded-xl text-slate-400 hover:text-slate-200 transition-colors">
             <span class="nav-indicator nav-active-glow absolute top-0 left-1/2 -translate-x-1/2 w-9 h-[2.5px] rounded-full bg-cyan-400 opacity-0 transition-opacity"></span>
@@ -194,7 +213,7 @@
     <div id="bonus-popup-root"></div>
     <div id="support-chat-root"></div>
     <div id="lock-screen-root"></div>
-    <button id="support-fab" type="button" aria-label="AI Support — Tessa (Drag to move)" title="Tessa — AI Support (Drag to move)" class="fixed bottom-[82px] right-[max(14px,calc(50%-206px))] z-[130] group focus:outline-none touch-none select-none cursor-grab active:cursor-grabbing">
+    <button id="support-fab" type="button" aria-label="AI Support — Tessa (Drag to move)" title="Tessa — AI Support (Drag to move)" class="fixed bottom-[82px] right-4 lg:bottom-7 lg:right-7 z-[130] group focus:outline-none touch-none select-none cursor-grab active:cursor-grabbing">
       <span id="support-fab-ring" class="relative block w-14 h-14 rounded-full p-[2.5px] bg-gradient-to-tr from-cyan-400 via-sky-300 to-emerald-400 shadow-[0_8px_28px_rgba(34,211,238,0.38)] transition-transform duration-150 group-hover:scale-105">
         <img src="/src/assets/images/support_agent_tessa_1798668935883.jpg" alt="Tessa AI Support" referrerpolicy="no-referrer" draggable="false" class="w-full h-full rounded-full object-cover object-top bg-slate-900 pointer-events-none select-none" />
         <span class="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-slate-950 shadow-[0_0_8px_rgba(52,211,153,0.9)] pointer-events-none"></span>
@@ -448,6 +467,9 @@
       }
 
       function saveState() {
+        if (Array.isArray(state.notifications) && state.notifications.length > 40) {
+          state.notifications = state.notifications.slice(0, 40);
+        }
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
         catch (e) { showToast("Browser storage limit reached.", "error"); }
       }
@@ -3523,7 +3545,7 @@
           : "";
 
         root.innerHTML = `
-          <div class="fixed inset-0 z-[140] flex items-end sm:items-center justify-center bg-slate-950/75 backdrop-blur-[3px] p-0 sm:p-4" onclick="if(event.target===this)closeSupportChatModal()">
+          <div class="fixed inset-0 z-[140] flex items-end sm:justify-end bg-slate-950/65 lg:bg-slate-950/35 backdrop-blur-[2px] p-0 sm:p-5 lg:p-6" onclick="if(event.target===this)closeSupportChatModal()">
             <div class="w-full max-w-[424px] h-[82vh] max-h-[620px] rounded-t-3xl sm:rounded-3xl border border-slate-700/80 bg-[#080f1d] shadow-2xl flex flex-col overflow-hidden">
               <div class="px-4 py-3 border-b border-slate-800 bg-slate-900/90 flex items-center justify-between gap-3 shrink-0">
                 <div class="flex items-center gap-3 min-w-0">
@@ -5041,10 +5063,44 @@
           </div>`;
 
         gate.innerHTML = `
-          <div class="w-full max-w-[440px] min-h-screen mx-auto app-frame border-x border-slate-800/70 flex flex-col justify-center px-5 py-10 shadow-2xl">
-            <div class="w-full space-y-6">
-              <!-- Minimal Brand Header matching inner app -->
-              <div class="flex flex-col items-center text-center space-y-2.5">
+          <div class="w-full max-w-[440px] lg:max-w-[1040px] min-h-screen mx-auto app-frame border-x border-slate-800/70 lg:border-x-0 flex flex-col justify-center px-5 lg:px-8 py-10 shadow-2xl lg:shadow-none">
+            <div class="w-full lg:grid lg:grid-cols-12 lg:gap-12 lg:items-center">
+              <!-- Desktop Brand Showcase (hidden on mobile/tablet) -->
+              <div class="hidden lg:flex lg:col-span-6 flex-col space-y-6 pr-4">
+                <div class="flex items-center gap-3.5">
+                  <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/25 border border-cyan-400/35 flex items-center justify-center shrink-0">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M12 2.5L21 7.6V16.4L12 21.5L3 16.4V7.6L12 2.5Z" stroke="#22d3ee" stroke-width="1.9" stroke-linejoin="round" />
+                      <path d="M12 7L16.5 9.6V14.4L12 17L7.5 14.4V9.6L12 7Z" fill="#d4af37" fill-opacity="0.92" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p class="font-display font-extrabold text-[28px] tracking-tight text-white leading-none">${escapeHtml(appConfig.brandName)}</p>
+                    <p class="text-[12.5px] text-cyan-300/90 mt-1">Next-Gen Hardware Leasing &amp; Asset Plans</p>
+                  </div>
+                </div>
+                <h2 class="plan-title-type font-extrabold text-[38px] leading-[1.12] text-white">Manage your VIP hardware portfolio from any screen.</h2>
+                <p class="text-[14.5px] leading-relaxed text-slate-300/90 max-w-[460px]">Track daily 13:00 UTC profit cycles in your local timezone, handle multi-chain deposits and withdrawals, and grow your 3-level team network in real time.</p>
+                <div class="grid grid-cols-3 gap-3 pt-2 max-w-[480px]">
+                  <div class="glass-card rounded-2xl p-3.5">
+                    <p class="plan-price-type text-[18px] text-cyan-300">VIP 1–6</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Hardware tiers</p>
+                  </div>
+                  <div class="glass-card rounded-2xl p-3.5">
+                    <p class="plan-price-type text-[18px] text-gold-light">13:00 UTC</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Daily reset</p>
+                  </div>
+                  <div class="glass-card rounded-2xl p-3.5">
+                    <p class="plan-price-type text-[18px] text-emerald-300">15/3/1%</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Team rewards</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Auth Form Column -->
+              <div class="w-full max-w-[440px] mx-auto lg:mx-0 lg:ml-auto lg:col-span-6 space-y-6">
+              <!-- Minimal Brand Header matching inner app (mobile/tablet only) -->
+              <div class="flex lg:hidden flex-col items-center text-center space-y-2.5">
                 <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/25 border border-cyan-400/35 flex items-center justify-center">
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path d="M12 2.5L21 7.6V16.4L12 21.5L3 16.4V7.6L12 2.5Z" stroke="#22d3ee" stroke-width="1.9" stroke-linejoin="round" />
@@ -5058,7 +5114,11 @@
               </div>
 
               <!-- Clean Simple Glass Card -->
-              <div class="glass-card rounded-2xl p-5 space-y-4">
+              <div class="glass-card rounded-2xl p-5 lg:p-6 space-y-4">
+                <div class="hidden lg:block">
+                  <h1 class="font-display font-bold text-[21px] tracking-tight text-slate-50">${isSignup ? "Create Account" : "Welcome Back"}</h1>
+                  <p class="text-[12.5px] text-slate-400 mt-0.5">${isSignup ? "Create your account to get started" : "Sign in to your account"}</p>
+                </div>
                 <!-- Email / Phone Tabs -->
                 <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-950/80 border border-slate-800">
                   <button type="button" onclick="switchAuthMethod('email')" class="min-h-[40px] rounded-lg text-[13px] font-semibold transition ${!isPhone ? "bg-cyan-500 text-slate-950" : "text-slate-400 hover:text-slate-200"}">
@@ -5120,6 +5180,7 @@
                   <span aria-hidden="true"> · </span>
                   <button type="button" onclick="openTermsPrivacyModal('privacy')" class="hover:text-slate-300 hover:underline">Privacy Policy</button>
                 </p>
+              </div>
               </div>
             </div>
           </div>`;
@@ -5392,9 +5453,73 @@
         });
       };
 
+      window.markAllNotificationsRead = function () {
+        state.notifications.forEach((n) => { n.read = true; });
+        saveState();
+        updateHeaderAndBadge();
+        renderNotificationsDrawerInner();
+        showToast("All alerts marked as read.", "info");
+      };
+      window.clearAllNotifications = function () {
+        state.notifications = [];
+        saveState();
+        updateHeaderAndBadge();
+        renderNotificationsDrawerInner();
+        showToast("All alerts cleared.", "info");
+      };
+      window.dismissNotification = function (id) {
+        state.notifications = state.notifications.filter((n) => String(n.id) !== String(id));
+        saveState();
+        updateHeaderAndBadge();
+        renderNotificationsDrawerInner();
+      };
+      function renderNotificationsDrawerInner() {
+        const root = document.getElementById("modal-root");
+        if (!root) return;
+        const list = Array.isArray(state.notifications) ? state.notifications : [];
+        const unread = list.filter((n) => !n.read).length;
+        const itemsHtml = list.length
+          ? list.map((n) => {
+              const isRead = Boolean(n.read);
+              const safeId = escapeHtml(String(n.id || "")).replace(/'/g, "\\'");
+              return `<div class="p-3 rounded-xl border transition-colors ${isRead ? "border-slate-800/80 bg-slate-900/30 opacity-75" : "border-cyan-500/40 bg-cyan-950/20"}">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-start gap-2 min-w-0">
+                    ${isRead ? `<span class="mt-1.5 w-2 h-2 rounded-full bg-slate-600 shrink-0"></span>` : `<span class="mt-1.5 w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.85)] shrink-0"></span>`}
+                    <div class="min-w-0">
+                      <p class="text-[13px] font-semibold ${isRead ? "text-slate-300" : "text-white"} break-words">${escapeHtml(n.title)}</p>
+                      <p class="text-[12px] ${isRead ? "text-slate-500" : "text-slate-300"} mt-0.5 leading-relaxed break-words">${escapeHtml(n.body)}</p>
+                      <p class="text-[10.5px] text-slate-500 mt-1">${escapeHtml(n.time || "")}${isRead ? " · Read" : " · Unread"}</p>
+                    </div>
+                  </div>
+                  <button type="button" aria-label="Dismiss alert" onclick="dismissNotification('${safeId}')" class="w-6 h-6 rounded-lg text-slate-500 hover:text-rose-300 hover:bg-slate-800 flex items-center justify-center shrink-0 text-[13px]">×</button>
+                </div>
+              </div>`;
+            }).join("")
+          : `<div class="py-14 text-center space-y-1.5">
+               <p class="text-[14px] font-semibold text-slate-300">All caught up</p>
+               <p class="text-[12px] text-slate-500">No alerts right now.</p>
+             </div>`;
+        root.innerHTML = `<div class="backdrop-enter fixed inset-0 z-50 flex justify-end bg-slate-950/70" onclick="if(event.target===this) closeModal()">
+          <aside class="drawer-enter w-full max-w-[380px] h-full bg-[#0d1626] border-l border-slate-700/80 flex flex-col">
+            <div class="px-5 h-14 flex items-center justify-between border-b border-slate-800 shrink-0">
+              <div class="flex items-center gap-2 min-w-0">
+                <h2 class="font-display font-bold text-white">Alerts</h2>
+                <span class="px-2 py-0.5 rounded-md text-[10.5px] font-semibold ${unread > 0 ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/35" : "bg-slate-800 text-slate-400"}">${unread > 0 ? `${unread} unread` : "All read"}</span>
+              </div>
+              <button type="button" onclick="closeModal()" aria-label="Close alerts" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-4 flex-1 overflow-y-auto space-y-2">${itemsHtml}</div>
+            <div class="p-4 border-t border-slate-800 grid grid-cols-2 gap-2 shrink-0">
+              <button type="button" onclick="markAllNotificationsRead()" ${unread === 0 ? "disabled" : ""} class="min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-[12.5px] font-semibold disabled:opacity-45">Mark all read</button>
+              <button type="button" onclick="clearAllNotifications()" ${list.length === 0 ? "disabled" : ""} class="min-h-[40px] rounded-xl border border-rose-500/40 bg-rose-950/25 hover:bg-rose-950/45 text-rose-200 text-[12.5px] font-semibold disabled:opacity-40">Clear all</button>
+            </div>
+          </aside>
+        </div>`;
+      }
       function openNotificationsDrawer() {
         document.body.style.overflow = "hidden";
-        document.getElementById("modal-root").innerHTML = `<div class="backdrop-enter fixed inset-0 z-50 flex justify-end bg-slate-950/75" onclick="if(event.target===this) closeModal()"><aside class="drawer-enter w-full max-w-[350px] h-full bg-[#0d1626] border-l border-slate-700 flex flex-col"><div class="px-5 h-14 flex items-center justify-between border-b border-slate-800"><h2 class="font-display font-bold text-white">Alerts</h2><button onclick="closeModal()" class="text-slate-400">✕</button></div><div class="p-4 flex-1 overflow-y-auto space-y-2">${state.notifications.map((n) => `<div class="p-3 rounded-xl border border-slate-800 bg-slate-900/50"><p class="text-[13px] font-semibold text-white">${escapeHtml(n.title)}</p><p class="text-[12px] text-slate-300 mt-0.5">${escapeHtml(n.body)}</p></div>`).join("")}</div><div class="p-4 border-t border-slate-800"><button onclick="state.notifications.forEach(n=>n.read=true);saveState();updateHeaderAndBadge();closeModal();" class="w-full min-h-[40px] rounded-xl bg-slate-800 text-white text-[13px]">Mark all read</button></div></aside></div>`;
+        renderNotificationsDrawerInner();
       }
       window.openInfoModal = () => openModal({ title: appConfig.brandName, subtitle: "Simple 3-Step Guide", bodyHtml: `<div class="text-[12.5px] text-slate-300 space-y-2 leading-relaxed"><p><strong>1. Deposit:</strong> Pick BEP20, ETH, TRC20, or BTC inside Deposit and send funds (1–10 min review).</p><p><strong>2. Buy VIP:</strong> Tap Buy Now on any unlocked VIP plan.</p><p><strong>3. Claim Daily:</strong> Claim Day-1 right away, then tap Claim every day at 13:00 UTC (${escapeHtml(getCurrentIstCycleInfo().localTargetLabel)}).</p></div>`, footerHtml: `<button onclick="copyAppUrl()" class="px-4 min-h-[40px] rounded-xl border border-cyan-500/40 text-cyan-300 text-[12.5px] font-semibold">Copy Link</button><button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Close</button>` });
       window.openTeamRulesModal = () => openModal({ title: "Team Rules", subtitle: "First Investment Only", bodyHtml: `<div class="space-y-3"><div class="grid grid-cols-3 gap-2 text-center"><div class="rounded-xl bg-cyan-950/30 border border-cyan-500/30 p-3"><p class="text-[11px] text-slate-300">Level 1</p><p class="font-display font-bold text-[24px] text-cyan-300">15%</p></div><div class="rounded-xl bg-blue-950/30 border border-blue-500/30 p-3"><p class="text-[11px] text-slate-300">Level 2</p><p class="font-display font-bold text-[24px] text-blue-300">3%</p></div><div class="rounded-xl bg-amber-950/20 border border-gold-soft/40 p-3"><p class="text-[11px] text-slate-300">Level 3</p><p class="font-display font-bold text-[24px] text-gold-light">1%</p></div></div><p class="text-[12px] text-slate-300 leading-relaxed">When a new member's <strong>first deposit</strong> is approved, all 3 upline levels automatically receive their commission directly in <strong>Balance</strong>.</p></div>`, footerHtml: `<button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Got it</button>` });
@@ -5689,64 +5814,71 @@
       function renderHome() {
         const marquee = [...appConfig.announcements, ...appConfig.announcements];
         document.getElementById("app-content").innerHTML = `
-          <div class="view-enter space-y-4">
-            <section id="hero-carousel-wrap" class="relative rounded-2xl overflow-hidden border border-white/10 shadow-[0_14px_34px_-14px_rgba(0,0,0,0.8)] bg-slate-950">
-              <div id="hero-carousel-track" class="relative w-full aspect-[16/9]">
-                ${appConfig.banners.map((b, i) => {
-                  const active = i === bannerIndex;
-                  return `<div data-banner-slide="${i}" class="absolute inset-0 transition-opacity duration-500 ease-out ${active ? "opacity-100 pointer-events-auto z-10" : "opacity-0 pointer-events-none z-0"}">
-                    <img src="${escapeHtml(b.image)}" alt="${escapeHtml(b.title)}" data-fallback-label="${escapeHtml(b.title)}" onerror="handleImgError(this)" class="w-full h-full object-cover" />
-                    <div class="absolute inset-0 bg-gradient-to-t from-[#050a14]/92 via-[#050a14]/25 to-transparent"></div>
-                    <div class="absolute inset-x-0 bottom-0 px-4 pb-6 pt-6 flex items-end justify-between gap-3">
-                      <div class="min-w-0">
-                        <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-cyan-300/95 leading-none">${escapeHtml(b.kicker)}</p>
-                        <h1 class="plan-title-type font-bold text-[19px] sm:text-[21px] text-white leading-tight mt-1 truncate">${escapeHtml(b.title)}</h1>
-                      </div>
-                      ${b.ctaLabel ? `<button type="button" onclick="${b.ctaAction}" class="shrink-0 px-3 min-h-[30px] rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-[11px] whitespace-nowrap shadow-[0_4px_14px_rgba(34,211,238,0.35)] transition-colors">${escapeHtml(b.ctaLabel)} ›</button>` : ""}
-                    </div>
-                  </div>`;
-                }).join("")}
+          <div class="view-enter space-y-4 lg:space-y-5">
+            <div class="space-y-4 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0 lg:items-start">
+              <!-- Primary Left Column -->
+              <div class="space-y-4 lg:col-span-7">
+                <section id="hero-carousel-wrap" class="relative rounded-2xl overflow-hidden border border-white/10 shadow-[0_14px_34px_-14px_rgba(0,0,0,0.8)] bg-slate-950">
+                  <div id="hero-carousel-track" class="relative w-full aspect-[16/9] lg:aspect-[16/8.2]">
+                    ${appConfig.banners.map((b, i) => {
+                      const active = i === bannerIndex;
+                      return `<div data-banner-slide="${i}" class="absolute inset-0 transition-opacity duration-500 ease-out ${active ? "opacity-100 pointer-events-auto z-10" : "opacity-0 pointer-events-none z-0"}">
+                        <img src="${escapeHtml(b.image)}" alt="${escapeHtml(b.title)}" data-fallback-label="${escapeHtml(b.title)}" onerror="handleImgError(this)" class="w-full h-full object-cover" />
+                        <div class="absolute inset-0 bg-gradient-to-t from-[#050a14]/92 via-[#050a14]/25 to-transparent"></div>
+                        <div class="absolute inset-x-0 bottom-0 px-4 lg:px-6 pb-6 pt-6 flex items-end justify-between gap-3">
+                          <div class="min-w-0">
+                            <p class="text-[10px] lg:text-[11px] font-bold uppercase tracking-[0.14em] text-cyan-300/95 leading-none">${escapeHtml(b.kicker)}</p>
+                            <h1 class="plan-title-type font-bold text-[19px] sm:text-[21px] lg:text-[26px] text-white leading-tight mt-1 truncate">${escapeHtml(b.title)}</h1>
+                          </div>
+                          ${b.ctaLabel ? `<button type="button" onclick="${b.ctaAction}" class="shrink-0 px-3 lg:px-4 min-h-[30px] lg:min-h-[34px] rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-[11px] lg:text-[12px] whitespace-nowrap shadow-[0_4px_14px_rgba(34,211,238,0.35)] transition-colors">${escapeHtml(b.ctaLabel)} ›</button>` : ""}
+                        </div>
+                      </div>`;
+                    }).join("")}
+                  </div>
+                  <span id="hero-slide-counter" class="absolute top-2.5 right-3 z-20 font-mono text-[10px] font-medium text-white/75 tracking-wider tabular-nums drop-shadow">${String(bannerIndex + 1).padStart(2, "0")} / ${String(appConfig.banners.length).padStart(2, "0")}</span>
+                  <button type="button" onclick="stepBanner(-1)" aria-label="Previous slide" class="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 lg:w-9 lg:h-9 rounded-full bg-slate-950/35 hover:bg-slate-950/70 text-white/75 hover:text-white text-[17px] lg:text-[20px] flex items-center justify-center backdrop-blur-sm transition-colors">‹</button>
+                  <button type="button" onclick="stepBanner(1)" aria-label="Next slide" class="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 lg:w-9 lg:h-9 rounded-full bg-slate-950/35 hover:bg-slate-950/70 text-white/75 hover:text-white text-[17px] lg:text-[20px] flex items-center justify-center backdrop-blur-sm transition-colors">›</button>
+                  <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5">${appConfig.banners.map((_, i) => `<button aria-label="Slide ${i + 1}" data-banner-dot="${i}" onclick="goBanner(${i})" class="${i === bannerIndex ? "h-1 w-5 rounded-full bg-cyan-400 transition-all" : "h-1 w-1 rounded-full bg-white/40 transition-all"}"></button>`).join("")}</div>
+                </section>
+
+                <div class="lg:hidden">${buildNewYearBannerHtml()}</div>
+
+                <!-- Quick 4-Button Bar (most-used actions first) -->
+                <section class="grid grid-cols-4 gap-2.5 lg:gap-3">
+                  <button onclick="openDepositModal()" class="glass-card rounded-2xl py-3 min-h-[72px] flex flex-col items-center justify-center gap-1.5 hover:border-cyan-400/35 transition-colors"><span class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-300 flex items-center justify-center font-bold">↓</span><span class="text-[11.5px] font-semibold text-slate-200">Deposit</span></button>
+                  <button onclick="location.hash='#/plans'" class="glass-card rounded-2xl py-3 min-h-[72px] flex flex-col items-center justify-center gap-1.5 hover:border-blue-400/35 transition-colors"><span class="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-300 flex items-center justify-center font-bold">◆</span><span class="text-[11.5px] font-semibold text-slate-200">Plans</span></button>
+                  <button onclick="openInviteModal()" class="glass-card rounded-2xl py-3 min-h-[72px] flex flex-col items-center justify-center gap-1.5 hover:border-amber-400/35 transition-colors"><span class="w-9 h-9 rounded-xl bg-amber-500/15 text-gold-light flex items-center justify-center font-bold">+</span><span class="text-[11.5px] font-semibold text-slate-200">Invite</span></button>
+                  <button onclick="openSupportModal()" class="glass-card rounded-2xl py-3 min-h-[72px] flex flex-col items-center justify-center gap-1.5 hover:border-slate-500/45 transition-colors"><span class="w-9 h-9 rounded-xl bg-slate-700/50 text-slate-200 flex items-center justify-center font-bold">?</span><span class="text-[11.5px] font-semibold text-slate-200">Support</span></button>
+                </section>
+
+                <!-- Ultra-simple clickable 3-step guide for beginners -->
+                <section class="grid grid-cols-3 gap-1.5 lg:gap-2.5 text-center">
+                  <button type="button" onclick="openDepositModal()" class="glass-card rounded-xl py-2.5 px-1.5 hover:border-cyan-400/40"><p class="text-[10.5px] lg:text-[11.5px] font-bold text-cyan-300">1. Deposit</p><p class="text-[9.5px] lg:text-[10.5px] text-slate-400">Add USD</p></button>
+                  <button type="button" onclick="location.hash='#/plans'" class="glass-card rounded-xl py-2.5 px-1.5 hover:border-emerald-400/40"><p class="text-[10.5px] lg:text-[11.5px] font-bold text-emerald-300">2. Buy VIP</p><p class="text-[9.5px] lg:text-[10.5px] text-slate-400">Start Plan</p></button>
+                  <button type="button" onclick="claimAvailableProfit(this)" class="glass-card rounded-xl py-2.5 px-1.5 hover:border-amber-400/40"><p class="text-[10.5px] lg:text-[11.5px] font-bold text-gold-light">3. Claim</p><p class="text-[9.5px] lg:text-[10.5px] text-slate-400">13:00 UTC</p></button>
+                </section>
+
+                <div class="lg:hidden">${buildClaimBannerHtml()}</div>
+
+                <!-- 5-Star Live Simulated Activity Card -->
+                ${buildStarActivityCardHtml()}
+
+                <div class="glass-card rounded-xl h-10 px-3 flex items-center gap-2 overflow-hidden"><span class="text-gold-light">•</span><div class="marquee-wrap flex-1 overflow-hidden"><div class="marquee-track items-center gap-8">${marquee.map((a) => `<button onclick="openAnnouncementModal('${a.id}')" class="text-[12px] text-slate-300 whitespace-nowrap"><strong class="text-white">${escapeHtml(a.title)}:</strong> ${escapeHtml(a.body)}</button>`).join("")}</div></div></div>
               </div>
-              <span id="hero-slide-counter" class="absolute top-2.5 right-3 z-20 font-mono text-[10px] font-medium text-white/75 tracking-wider tabular-nums drop-shadow">${String(bannerIndex + 1).padStart(2, "0")} / ${String(appConfig.banners.length).padStart(2, "0")}</span>
-              <button type="button" onclick="stepBanner(-1)" aria-label="Previous slide" class="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-slate-950/35 hover:bg-slate-950/70 text-white/75 hover:text-white text-[17px] flex items-center justify-center backdrop-blur-sm transition-colors">‹</button>
-              <button type="button" onclick="stepBanner(1)" aria-label="Next slide" class="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-slate-950/35 hover:bg-slate-950/70 text-white/75 hover:text-white text-[17px] flex items-center justify-center backdrop-blur-sm transition-colors">›</button>
-              <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5">${appConfig.banners.map((_, i) => `<button aria-label="Slide ${i + 1}" data-banner-dot="${i}" onclick="goBanner(${i})" class="${i === bannerIndex ? "h-1 w-5 rounded-full bg-cyan-400 transition-all" : "h-1 w-1 rounded-full bg-white/40 transition-all"}"></button>`).join("")}</div>
-            </section>
 
-            <!-- New Year Announcement Banner -->
-            ${buildNewYearBannerHtml()}
+              <!-- Secondary Right Column on Desktop -->
+              <div class="space-y-4 lg:col-span-5">
+                <div class="hidden lg:block">${buildNewYearBannerHtml()}</div>
+                <div class="hidden lg:block">${buildClaimBannerHtml()}</div>
+                <section class="grid grid-cols-2 gap-2.5 lg:gap-3">${appConfig.kpis.map((k, i) => `<div class="glass-card rounded-2xl px-3.5 py-3 lg:py-4"><p class="text-[11px] text-slate-400">${escapeHtml(k.label)}</p><p data-kpi-idx="${i}" data-kpi-format="${escapeHtml(k.format)}" class="plan-price-type text-[19px] lg:text-[21px] text-white tabular-nums mt-0.5 transition-colors duration-300">0</p></div>`).join("")}</section>
+                <section class="glass-card rounded-2xl p-4 space-y-2.5">
+                  <div class="flex items-center justify-between"><h2 class="plan-title-type font-bold text-[15px] text-white">Community</h2><span class="text-[10.5px] text-slate-500">Official</span></div>
+                  ${buildSocialLinksHtml()}
+                </section>
+              </div>
+            </div>
 
-            <!-- Quick 4-Button Bar (most-used actions first) -->
-            <section class="grid grid-cols-4 gap-2.5">
-              <button onclick="openDepositModal()" class="glass-card rounded-2xl py-3 min-h-[72px] flex flex-col items-center justify-center gap-1.5 hover:border-cyan-400/35 transition-colors"><span class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-300 flex items-center justify-center font-bold">↓</span><span class="text-[11.5px] font-semibold text-slate-200">Deposit</span></button>
-              <button onclick="location.hash='#/plans'" class="glass-card rounded-2xl py-3 min-h-[72px] flex flex-col items-center justify-center gap-1.5 hover:border-blue-400/35 transition-colors"><span class="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-300 flex items-center justify-center font-bold">◆</span><span class="text-[11.5px] font-semibold text-slate-200">Plans</span></button>
-              <button onclick="openInviteModal()" class="glass-card rounded-2xl py-3 min-h-[72px] flex flex-col items-center justify-center gap-1.5 hover:border-amber-400/35 transition-colors"><span class="w-9 h-9 rounded-xl bg-amber-500/15 text-gold-light flex items-center justify-center font-bold">+</span><span class="text-[11.5px] font-semibold text-slate-200">Invite</span></button>
-              <button onclick="openSupportModal()" class="glass-card rounded-2xl py-3 min-h-[72px] flex flex-col items-center justify-center gap-1.5 hover:border-slate-500/45 transition-colors"><span class="w-9 h-9 rounded-xl bg-slate-700/50 text-slate-200 flex items-center justify-center font-bold">?</span><span class="text-[11.5px] font-semibold text-slate-200">Support</span></button>
-            </section>
-
-            <!-- Ultra-simple clickable 3-step guide for beginners -->
-            <section class="grid grid-cols-3 gap-1.5 text-center">
-              <button type="button" onclick="openDepositModal()" class="glass-card rounded-xl py-2 px-1.5 hover:border-cyan-400/40"><p class="text-[10.5px] font-bold text-cyan-300">1. Deposit</p><p class="text-[9.5px] text-slate-400">Add USD</p></button>
-              <button type="button" onclick="location.hash='#/plans'" class="glass-card rounded-xl py-2 px-1.5 hover:border-emerald-400/40"><p class="text-[10.5px] font-bold text-emerald-300">2. Buy VIP</p><p class="text-[9.5px] text-slate-400">Start Plan</p></button>
-              <button type="button" onclick="claimAvailableProfit(this)" class="glass-card rounded-xl py-2 px-1.5 hover:border-amber-400/40"><p class="text-[10.5px] font-bold text-gold-light">3. Claim</p><p class="text-[9.5px] text-slate-400">13:00 UTC</p></button>
-            </section>
-
-            <!-- Single Claim + Live 13:00 UTC Countdown Card -->
-            ${buildClaimBannerHtml()}
-
-            <!-- 5-Star Live Simulated Activity Card -->
-            ${buildStarActivityCardHtml()}
-
-            <div class="glass-card rounded-xl h-10 px-3 flex items-center gap-2 overflow-hidden"><span class="text-gold-light">•</span><div class="marquee-wrap flex-1 overflow-hidden"><div class="marquee-track items-center gap-8">${marquee.map((a) => `<button onclick="openAnnouncementModal('${a.id}')" class="text-[12px] text-slate-300 whitespace-nowrap"><strong class="text-white">${escapeHtml(a.title)}:</strong> ${escapeHtml(a.body)}</button>`).join("")}</div></div></div>
-
-            <section class="grid grid-cols-2 gap-2.5">${appConfig.kpis.map((k, i) => `<div class="glass-card rounded-2xl px-3.5 py-3"><p class="text-[11px] text-slate-400">${escapeHtml(k.label)}</p><p data-kpi-idx="${i}" data-kpi-format="${escapeHtml(k.format)}" class="plan-price-type text-[19px] text-white tabular-nums mt-0.5 transition-colors duration-300">0</p></div>`).join("")}</section>
-
-            <section class="glass-card rounded-2xl p-4 space-y-2.5">
-              <div class="flex items-center justify-between"><h2 class="plan-title-type font-bold text-[15px] text-white">Community</h2><span class="text-[10.5px] text-slate-500">Official</span></div>
-              ${buildSocialLinksHtml()}
-            </section>
-
-            <section class="glass-card rounded-2xl p-4"><h2 class="plan-title-type font-bold text-[16.5px] text-white mb-2">Help &amp; FAQ</h2><div class="divide-y divide-slate-800">${appConfig.faqs.map((f, i) => `<div id="faq-item-${i}" class="accordion-item" data-open="${i === 0 ? "true" : "false"}"><button onclick="toggleFaq(${i})" class="w-full py-3 flex justify-between items-center text-left gap-2"><span class="text-[13px] font-semibold text-slate-100">${escapeHtml(f.q)}</span><span class="accordion-chevron text-slate-400">▾</span></button><div class="accordion-content"><div class="accordion-inner"><p class="text-[12px] text-slate-400 pb-3 leading-relaxed">${escapeHtml(f.a)}</p></div></div></div>`).join("")}</div></section>
+            <section class="glass-card rounded-2xl p-4 lg:p-5"><h2 class="plan-title-type font-bold text-[16.5px] text-white mb-2">Help &amp; FAQ</h2><div class="divide-y divide-slate-800 lg:divide-y-0 lg:grid lg:grid-cols-2 lg:gap-x-6">${appConfig.faqs.map((f, i) => `<div id="faq-item-${i}" class="accordion-item lg:border-b lg:border-slate-800/80" data-open="${i === 0 ? "true" : "false"}"><button onclick="toggleFaq(${i})" class="w-full py-3 flex justify-between items-center text-left gap-2"><span class="text-[13px] font-semibold text-slate-100">${escapeHtml(f.q)}</span><span class="accordion-chevron text-slate-400">▾</span></button><div class="accordion-content"><div class="accordion-inner"><p class="text-[12px] text-slate-400 pb-3 leading-relaxed">${escapeHtml(f.a)}</p></div></div></div>`).join("")}</div></section>
           </div>`;
         bindHeroSwipe(); animateKpis(); startBannerTimer(); startStarTimer(); startMemberTimer(); startGlobalTimers();
       }
@@ -5794,10 +5926,12 @@
         }).join("") : `<div class="glass-card rounded-2xl p-8 text-center text-[13.5px] text-slate-400">No completed plans yet.</div>`;
 
         document.getElementById("app-content").innerHTML = `
-          <div class="view-enter space-y-4">
-            <div><h1 class="plan-title-type font-extrabold text-[24px] text-white">VIP Plans</h1><p class="text-[12.5px] text-slate-400 mt-0.5">Buy plan · Claim Day-1 right away · Next at <span data-local-target>${escapeHtml(getCurrentIstCycleInfo().localTargetLabel)}</span></p></div>
-            <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800">${["all", "active", "upcoming", "completed"].map((id) => `<button onclick="setPlanFilter('${id}')" class="min-h-[38px] rounded-lg text-[12px] font-semibold capitalize ${planFilter === id ? "bg-cyan-500 text-slate-950" : "text-slate-400"}">${id}</button>`).join("")}</div>
-            <div class="space-y-4">${cards}</div>
+          <div class="view-enter space-y-4 lg:space-y-5">
+            <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
+              <div><h1 class="plan-title-type font-extrabold text-[24px] lg:text-[28px] text-white">VIP Plans</h1><p class="text-[12.5px] text-slate-400 mt-0.5">Buy plan · Claim Day-1 right away · Next at <span data-local-target>${escapeHtml(getCurrentIstCycleInfo().localTargetLabel)}</span></p></div>
+              <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800 w-full lg:w-[400px]">${["all", "active", "upcoming", "completed"].map((id) => `<button onclick="setPlanFilter('${id}')" class="min-h-[38px] rounded-lg text-[12px] font-semibold capitalize ${planFilter === id ? "bg-cyan-500 text-slate-950" : "text-slate-400"}">${id}</button>`).join("")}</div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5">${cards}</div>
           </div>`;
         startGlobalTimers();
       }
@@ -5809,59 +5943,63 @@
         const code = getReferralCode();
         const link = getReferralLink();
         document.getElementById("app-content").innerHTML = `
-          <div class="view-enter space-y-4">
+          <div class="view-enter space-y-4 lg:space-y-5">
             <div class="flex items-end justify-between gap-2">
-              <div><h1 class="plan-title-type font-extrabold text-[24px] text-white">TEAM</h1><p class="text-[12.5px] text-slate-400">15% / 3% / 1% on first investment only</p></div>
-              <div class="text-right"><p class="text-[10.5px] text-slate-400">Total Members</p><p class="font-mono font-bold text-[18px] text-cyan-300 leading-none">${tree.total}</p></div>
+              <div><h1 class="plan-title-type font-extrabold text-[24px] lg:text-[28px] text-white">TEAM</h1><p class="text-[12.5px] text-slate-400">15% / 3% / 1% on first investment only</p></div>
+              <div class="text-right"><p class="text-[10.5px] text-slate-400">Total Members</p><p class="font-mono font-bold text-[18px] lg:text-[22px] text-cyan-300 leading-none">${tree.total}</p></div>
             </div>
-            <section class="glass-card-cyan rounded-2xl p-4 flex items-center justify-between gap-3">
-              <div>
-                <p class="text-[11px] uppercase tracking-wider text-cyan-200 font-semibold">Total Team Profit</p>
-                <p class="font-mono font-extrabold text-[26px] ${tree.totalProfit > 0 ? "text-emerald-300" : "text-white"} leading-tight mt-0.5">${formatCurrency(tree.totalProfit || 0)}</p>
-                <p class="text-[11px] text-slate-400 mt-0.5">${tree.totalProfit > 0 ? "Calculated from first approved team deposits" : "No team deposits yet · Shows $0.00 until deposit"}</p>
+            <div class="space-y-4 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0 lg:items-start">
+              <div class="space-y-4 lg:col-span-5">
+                <section class="glass-card-cyan rounded-2xl p-4 flex items-center justify-between gap-3">
+                  <div>
+                    <p class="text-[11px] uppercase tracking-wider text-cyan-200 font-semibold">Total Team Profit</p>
+                    <p class="font-mono font-extrabold text-[26px] ${tree.totalProfit > 0 ? "text-emerald-300" : "text-white"} leading-tight mt-0.5">${formatCurrency(tree.totalProfit || 0)}</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">${tree.totalProfit > 0 ? "Calculated from first approved team deposits" : "No team deposits yet · Shows $0.00 until deposit"}</p>
+                  </div>
+                  <button type="button" onclick="openTeamRulesModal()" class="px-3 min-h-[34px] rounded-xl border border-cyan-400/40 bg-cyan-500/15 text-cyan-200 text-[11.5px] font-semibold shrink-0">Rates</button>
+                </section>
+                <section class="glass-card-gold rounded-2xl p-4 space-y-3">
+                  <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-950 border border-slate-800 text-[11.5px] font-semibold">
+                    <button type="button" onclick="setRefLinkMode('username')" class="min-h-[34px] rounded-lg ${refLinkMode === "username" ? "bg-amber-400 text-slate-950 font-bold" : "text-slate-400"}">Link by Username</button>
+                    <button type="button" onclick="setRefLinkMode('id')" class="min-h-[34px] rounded-lg ${refLinkMode === "id" ? "bg-amber-400 text-slate-950 font-bold" : "text-slate-400"}">Link by ID Code</button>
+                  </div>
+                  <div class="flex justify-between items-center gap-2">
+                    <div class="min-w-0">
+                      <p class="text-[11px] text-gold-light font-semibold">${refLinkMode === "id" ? "Referral ID Code" : "Referral Username"}</p>
+                      <p class="font-mono text-[19px] font-bold text-white truncate">${escapeHtml(code)}</p>
+                    </div>
+                    <button type="button" onclick="copyInviteCode()" class="px-3.5 min-h-[36px] rounded-xl border border-gold-soft/45 text-gold-light text-[12px] font-semibold shrink-0">Copy Code</button>
+                  </div>
+                  <div class="flex gap-2"><input readonly value="${escapeHtml(link)}" class="flex-1 min-w-0 h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 font-mono text-[11px]" /><button type="button" onclick="copyReferralLink()" class="px-3.5 h-10 rounded-xl bg-cyan-500 text-slate-950 text-[12px] font-bold shrink-0">Copy Link</button></div>
+                </section>
+                <section class="glass-card-cyan rounded-2xl p-4 grid grid-cols-3 gap-2 text-center">
+                  <div class="rounded-xl bg-slate-950/70 border border-cyan-500/30 py-2.5 px-1"><p class="text-[11px] text-slate-400">L1 · 15%</p><p class="plan-price-type text-[22px] text-cyan-300">${tree[1].length}</p><p class="text-[10.5px] font-mono text-emerald-300 mt-0.5">${formatCurrency(tree.profitByLevel[1] || 0)}</p></div>
+                  <div class="rounded-xl bg-slate-950/70 border border-blue-500/30 py-2.5 px-1"><p class="text-[11px] text-slate-400">L2 · 3%</p><p class="plan-price-type text-[22px] text-blue-300">${tree[2].length}</p><p class="text-[10.5px] font-mono text-emerald-300 mt-0.5">${formatCurrency(tree.profitByLevel[2] || 0)}</p></div>
+                  <div class="rounded-xl bg-slate-950/70 border border-gold-soft/35 py-2.5 px-1"><p class="text-[11px] text-slate-400">L3 · 1%</p><p class="plan-price-type text-[22px] text-gold-light">${tree[3].length}</p><p class="text-[10.5px] font-mono text-emerald-300 mt-0.5">${formatCurrency(tree.profitByLevel[3] || 0)}</p></div>
+                </section>
               </div>
-              <button type="button" onclick="openTeamRulesModal()" class="px-3 min-h-[34px] rounded-xl border border-cyan-400/40 bg-cyan-500/15 text-cyan-200 text-[11.5px] font-semibold shrink-0">Rates</button>
-            </section>
-            <section class="glass-card-gold rounded-2xl p-4 space-y-3">
-              <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-950 border border-slate-800 text-[11.5px] font-semibold">
-                <button type="button" onclick="setRefLinkMode('username')" class="min-h-[34px] rounded-lg ${refLinkMode === "username" ? "bg-amber-400 text-slate-950 font-bold" : "text-slate-400"}">Link by Username</button>
-                <button type="button" onclick="setRefLinkMode('id')" class="min-h-[34px] rounded-lg ${refLinkMode === "id" ? "bg-amber-400 text-slate-950 font-bold" : "text-slate-400"}">Link by ID Code</button>
-              </div>
-              <div class="flex justify-between items-center gap-2">
-                <div class="min-w-0">
-                  <p class="text-[11px] text-gold-light font-semibold">${refLinkMode === "id" ? "Referral ID Code" : "Referral Username"}</p>
-                  <p class="font-mono text-[19px] font-bold text-white truncate">${escapeHtml(code)}</p>
+              <section class="glass-card rounded-2xl overflow-hidden lg:col-span-7">
+                <div class="grid grid-cols-3 gap-1 p-1.5 bg-slate-900/50 border-b border-slate-800">${[1, 2, 3].map((l) => `<button type="button" onclick="setTeamLevel(${l})" class="min-h-[36px] rounded-lg text-[12px] font-semibold ${teamLevel === l ? "bg-cyan-500 text-slate-950" : "text-slate-400"}">L${l} (${tree[l].length})</button>`).join("")}</div>
+                <div class="divide-y divide-slate-800">
+                  ${list.length
+                    ? list.map((m) => `
+                      <div class="px-4 py-3 flex justify-between items-center gap-2 text-[12.5px]">
+                        <div class="min-w-0">
+                          <p class="font-mono font-semibold text-white truncate">@${escapeHtml(m.username)} <span class="text-[10.5px] text-slate-400 font-normal">· ${escapeHtml(m.userIdCode)}</span></p>
+                          <p class="text-[11px] text-slate-400">${escapeHtml(m.joinedLabel)} · Invited by <span class="font-mono text-slate-300">${escapeHtml(m.referredBy || "—")}</span></p>
+                        </div>
+                        <div class="text-right shrink-0">
+                          <p class="font-mono text-[11.5px] font-bold ${(m.teamProfit || 0) > 0 ? "text-emerald-300" : "text-slate-400"}">${formatCurrency(m.teamProfit || 0)}</p>
+                          <p class="${m.hasActivePlan ? "text-emerald-300" : "text-amber-300"} font-semibold text-[10.5px]">${m.hasActivePlan ? "Active" : (m.firstDeposit || 0) > 0 ? "Deposited" : "No Deposit"}</p>
+                        </div>
+                      </div>`).join("")
+                    : `<div class="px-4 py-12 text-center text-[13px] text-slate-400 space-y-1">
+                         <p class="font-semibold text-slate-300">No Level ${teamLevel} referrals yet</p>
+                         <p class="text-[11.5px] text-slate-500">Share your link to see your signed-up members here.</p>
+                       </div>`}
                 </div>
-                <button type="button" onclick="copyInviteCode()" class="px-3.5 min-h-[36px] rounded-xl border border-gold-soft/45 text-gold-light text-[12px] font-semibold shrink-0">Copy Code</button>
-              </div>
-              <div class="flex gap-2"><input readonly value="${escapeHtml(link)}" class="flex-1 min-w-0 h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 font-mono text-[11px]" /><button type="button" onclick="copyReferralLink()" class="px-3.5 h-10 rounded-xl bg-cyan-500 text-slate-950 text-[12px] font-bold shrink-0">Copy Link</button></div>
-            </section>
-            <section class="glass-card-cyan rounded-2xl p-4 grid grid-cols-3 gap-2 text-center">
-              <div class="rounded-xl bg-slate-950/70 border border-cyan-500/30 py-2.5 px-1"><p class="text-[11px] text-slate-400">L1 · 15%</p><p class="plan-price-type text-[22px] text-cyan-300">${tree[1].length}</p><p class="text-[10.5px] font-mono text-emerald-300 mt-0.5">${formatCurrency(tree.profitByLevel[1] || 0)}</p></div>
-              <div class="rounded-xl bg-slate-950/70 border border-blue-500/30 py-2.5 px-1"><p class="text-[11px] text-slate-400">L2 · 3%</p><p class="plan-price-type text-[22px] text-blue-300">${tree[2].length}</p><p class="text-[10.5px] font-mono text-emerald-300 mt-0.5">${formatCurrency(tree.profitByLevel[2] || 0)}</p></div>
-              <div class="rounded-xl bg-slate-950/70 border border-gold-soft/35 py-2.5 px-1"><p class="text-[11px] text-slate-400">L3 · 1%</p><p class="plan-price-type text-[22px] text-gold-light">${tree[3].length}</p><p class="text-[10.5px] font-mono text-emerald-300 mt-0.5">${formatCurrency(tree.profitByLevel[3] || 0)}</p></div>
-            </section>
-            <section class="glass-card rounded-2xl overflow-hidden">
-              <div class="grid grid-cols-3 gap-1 p-1.5 bg-slate-900/50 border-b border-slate-800">${[1, 2, 3].map((l) => `<button type="button" onclick="setTeamLevel(${l})" class="min-h-[36px] rounded-lg text-[12px] font-semibold ${teamLevel === l ? "bg-cyan-500 text-slate-950" : "text-slate-400"}">L${l} (${tree[l].length})</button>`).join("")}</div>
-              <div class="divide-y divide-slate-800">
-                ${list.length
-                  ? list.map((m) => `
-                    <div class="px-4 py-3 flex justify-between items-center gap-2 text-[12.5px]">
-                      <div class="min-w-0">
-                        <p class="font-mono font-semibold text-white truncate">@${escapeHtml(m.username)} <span class="text-[10.5px] text-slate-400 font-normal">· ${escapeHtml(m.userIdCode)}</span></p>
-                        <p class="text-[11px] text-slate-400">${escapeHtml(m.joinedLabel)} · Invited by <span class="font-mono text-slate-300">${escapeHtml(m.referredBy || "—")}</span></p>
-                      </div>
-                      <div class="text-right shrink-0">
-                        <p class="font-mono text-[11.5px] font-bold ${(m.teamProfit || 0) > 0 ? "text-emerald-300" : "text-slate-400"}">${formatCurrency(m.teamProfit || 0)}</p>
-                        <p class="${m.hasActivePlan ? "text-emerald-300" : "text-amber-300"} font-semibold text-[10.5px]">${m.hasActivePlan ? "Active" : (m.firstDeposit || 0) > 0 ? "Deposited" : "No Deposit"}</p>
-                      </div>
-                    </div>`).join("")
-                  : `<div class="px-4 py-8 text-center text-[13px] text-slate-400 space-y-1">
-                       <p class="font-semibold text-slate-300">No Level ${teamLevel} referrals yet</p>
-                       <p class="text-[11.5px] text-slate-500">Share your link above — only real signed-up members appear here.</p>
-                     </div>`}
-              </div>
-            </section>
+              </section>
+            </div>
           </div>`;
       }
 
@@ -5888,94 +6026,98 @@
         ];
 
         document.getElementById("app-content").innerHTML = `
-          <div class="view-enter space-y-4">
-            <section class="glass-card rounded-2xl p-4 space-y-3">
-              <div class="flex items-center gap-3.5">
-                <img src="${escapeHtml(state.profile.avatar)}" alt="${escapeHtml(state.profile.displayName)}" data-fallback-label="Profile" onerror="handleImgError(this)" class="w-16 h-16 rounded-2xl object-cover border border-cyan-400/40 shrink-0" />
-                <div class="min-w-0 flex-1"><h1 class="plan-title-type font-bold text-[19px] text-white truncate">${escapeHtml(state.profile.displayName || "Member")}</h1><p class="text-[12px] text-gold-light font-semibold">${admin ? "Owner / Admin · " : ""}${escapeHtml(getCurrentTierLabel())}</p><p class="text-[11.5px] font-mono text-slate-400 truncate">@${escapeHtml(state.profile.username)}</p></div>
-                <button onclick="openEditProfileModal()" class="px-3 min-h-[36px] rounded-xl border border-slate-700 text-slate-200 text-[12px] font-semibold">Edit</button>
-              </div>
-              <div class="pt-2 border-t border-slate-800 flex justify-between items-center text-[12px]"><span class="font-mono text-slate-300">ID: ${escapeHtml(state.profile.userId)}</span><button onclick="copyUserId()" class="px-3 py-1 rounded-lg bg-slate-800 text-cyan-300 text-[11.5px] font-semibold">Copy ID</button></div>
-            </section>
+          <div class="view-enter space-y-4 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0 lg:items-start">
+            <div class="space-y-4 lg:col-span-5">
+              <section class="glass-card rounded-2xl p-4 space-y-3">
+                <div class="flex items-center gap-3.5">
+                  <img src="${escapeHtml(state.profile.avatar)}" alt="${escapeHtml(state.profile.displayName)}" data-fallback-label="Profile" onerror="handleImgError(this)" class="w-16 h-16 rounded-2xl object-cover border border-cyan-400/40 shrink-0" />
+                  <div class="min-w-0 flex-1"><h1 class="plan-title-type font-bold text-[19px] text-white truncate">${escapeHtml(state.profile.displayName || "Member")}</h1><p class="text-[12px] text-gold-light font-semibold">${admin ? "Owner / Admin · " : ""}${escapeHtml(getCurrentTierLabel())}</p><p class="text-[11.5px] font-mono text-slate-400 truncate">@${escapeHtml(state.profile.username)}</p></div>
+                  <button onclick="openEditProfileModal()" class="px-3 min-h-[36px] rounded-xl border border-slate-700 text-slate-200 text-[12px] font-semibold">Edit</button>
+                </div>
+                <div class="pt-2 border-t border-slate-800 flex justify-between items-center text-[12px]"><span class="font-mono text-slate-300">ID: ${escapeHtml(state.profile.userId)}</span><button onclick="copyUserId()" class="px-3 py-1 rounded-lg bg-slate-800 text-cyan-300 text-[11.5px] font-semibold">Copy ID</button></div>
+              </section>
 
-            ${admin ? `
-              <section class="rounded-2xl border border-gold/45 bg-gradient-to-r from-amber-950/35 to-slate-900 p-3.5 space-y-2.5">
-                <div class="flex items-center justify-between gap-2">
-                  <div>
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-gold-light">Owner Control Center</p>
-                    <p class="text-[11.5px] text-slate-300">Mgmt Fee: <strong class="font-mono text-white">${Number.isFinite(Number(appConfig.withdrawFeePct)) ? Number(appConfig.withdrawFeePct) : 1}%</strong> · Pending: <strong class="text-cyan-300">${depPend} Dep / ${wdPend} WD</strong></p>
+              ${admin ? `
+                <section class="rounded-2xl border border-gold/45 bg-gradient-to-r from-amber-950/35 to-slate-900 p-3.5 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <p class="text-[11px] font-bold uppercase tracking-wider text-gold-light">Owner Control Center</p>
+                      <p class="text-[11.5px] text-slate-300">Mgmt Fee: <strong class="font-mono text-white">${Number.isFinite(Number(appConfig.withdrawFeePct)) ? Number(appConfig.withdrawFeePct) : 1}%</strong> · Pending: <strong class="text-cyan-300">${depPend} Dep / ${wdPend} WD</strong></p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded bg-amber-500/20 text-gold-light text-[9.5px] font-bold shrink-0">ADMIN ONLY</span>
                   </div>
-                  <span class="px-2 py-0.5 rounded bg-amber-500/20 text-gold-light text-[9.5px] font-bold shrink-0">ADMIN ONLY</span>
+                  <div class="grid ${Number(appConfig.withdrawFeePct) !== 1 ? "grid-cols-3" : "grid-cols-2"} gap-1.5">
+                    <button type="button" onclick="openAdminApprovalModal('deposits')" class="min-h-[36px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[11.5px]">Admin Panel</button>
+                    <button type="button" onclick="openAdminApprovalModal('settings')" class="min-h-[36px] rounded-xl border border-cyan-400/45 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 font-semibold text-[11.5px]">Settings</button>
+                    ${Number(appConfig.withdrawFeePct) !== 1 ? `<button type="button" onclick="handleAdminQuickFee(1)" class="min-h-[36px] rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-[11px]">Set 1% Fee</button>` : ""}
+                  </div>
+                </section>` : ""}
+
+              ${getUserDepositStats().hasBanWarning ? `
+                <section class="rounded-2xl border border-rose-500/60 bg-rose-950/40 p-4 space-y-1.5 text-[12px] leading-relaxed text-rose-100">
+                  <p class="font-bold text-rose-300">Account Warning: ${getUserDepositStats().rejectedCount} Rejected Deposits</p>
+                  <p>Submitting fake or unpaid deposit requests may result in a <strong>permanent account ban</strong>. Please only submit genuine crypto transfers (BEP20 / ETH / TRC20 / BTC). Thank you.</p>
+                </section>` : ""}
+
+              ${needsOwnerVerify ? `
+                <section class="rounded-2xl border border-amber-500/45 bg-amber-950/25 p-4 space-y-2.5">
+                  <p class="text-[13px] font-bold text-amber-200">Verify Owner Email to Unlock Admin Panel</p>
+                  <p class="text-[12px] text-slate-300 leading-relaxed">For security, verify <strong>${escapeHtml(fbSnap.email || "")}</strong> once via email link to enable approving deposits, withdrawals, and live settings.</p>
+                  ${verifyStatusMsg ? `<p class="text-[11.5px] leading-relaxed rounded-xl px-3 py-2 border ${verifyStatusTone === "error" ? "border-rose-500/45 bg-rose-950/40 text-rose-200" : verifyStatusTone === "success" ? "border-emerald-500/45 bg-emerald-950/35 text-emerald-200" : "border-amber-500/40 bg-slate-900/70 text-amber-200"}">${escapeHtml(verifyStatusMsg)}</p>` : ""}
+                  <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="handleSendAdminVerification()" ${verifySending ? "disabled" : ""} class="min-h-[38px] rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-[12px] disabled:opacity-60">${verifySending ? "Sending…" : "Send Verify Email"}</button>
+                    <button type="button" onclick="handleRefreshVerification()" class="min-h-[38px] rounded-xl border border-amber-400/40 text-amber-200 font-semibold text-[12px]">I Verified · Refresh</button>
+                  </div>
+                </section>` : ""}
+
+              <section class="glass-card-gold rounded-2xl p-4 space-y-3.5">
+                <div class="flex justify-between items-start gap-2">
+                  <div>
+                    <p class="text-[12px] text-slate-300">Main Balance</p>
+                    <p class="plan-price-type text-[32px] text-white tabular-nums mt-0.5 leading-none">${formatCurrency(state.profile.balance)}</p>
+                  </div>
+                  <span class="text-[11px] font-semibold ${hasVip1() ? "text-cyan-300" : "text-amber-300"} shrink-0">${hasVip1() ? "Withdraw Ready" : "VIP 1 Required"}</span>
                 </div>
-                <div class="grid ${Number(appConfig.withdrawFeePct) !== 1 ? "grid-cols-3" : "grid-cols-2"} gap-1.5">
-                  <button type="button" onclick="openAdminApprovalModal('deposits')" class="min-h-[36px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[11.5px]">Admin Panel</button>
-                  <button type="button" onclick="openAdminApprovalModal('settings')" class="min-h-[36px] rounded-xl border border-cyan-400/45 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 font-semibold text-[11.5px]">Settings</button>
-                  ${Number(appConfig.withdrawFeePct) !== 1 ? `<button type="button" onclick="handleAdminQuickFee(1)" class="min-h-[36px] rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-[11px]">Set 1% Fee</button>` : ""}
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button onclick="openDepositModal()" class="min-h-[46px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[14px]">Deposit</button>
+                  <button onclick="openWithdrawModal()" class="min-h-[46px] rounded-xl border border-slate-600 bg-slate-900/75 hover:bg-slate-800 text-white font-semibold text-[14px]">Withdraw</button>
                 </div>
-              </section>` : ""}
+                <p class="pt-2 border-t border-slate-700/50 text-[11px] text-slate-400 text-center">
+                  Min $${appConfig.minWithdraw.toLocaleString("en-US")} · Max $${appConfig.maxWithdraw.toLocaleString("en-US")} · Fee ${Number.isFinite(Number(appConfig.withdrawFeePct)) ? Number(appConfig.withdrawFeePct) : 1}% · Payout 1–15 min
+                </p>
+              </section>
 
-            ${getUserDepositStats().hasBanWarning ? `
-              <section class="rounded-2xl border border-rose-500/60 bg-rose-950/40 p-4 space-y-1.5 text-[12px] leading-relaxed text-rose-100">
-                <p class="font-bold text-rose-300">Account Warning: ${getUserDepositStats().rejectedCount} Rejected Deposits</p>
-                <p>Submitting fake or unpaid deposit requests may result in a <strong>permanent account ban</strong>. Please only submit genuine crypto transfers (BEP20 / ETH / TRC20 / BTC). Thank you.</p>
-              </section>` : ""}
+              <!-- Single Claim + Live 13:00 UTC Countdown Card -->
+              ${buildClaimBannerHtml()}
 
-            ${needsOwnerVerify ? `
-              <section class="rounded-2xl border border-amber-500/45 bg-amber-950/25 p-4 space-y-2.5">
-                <p class="text-[13px] font-bold text-amber-200">Verify Owner Email to Unlock Admin Panel</p>
-                <p class="text-[12px] text-slate-300 leading-relaxed">For security, verify <strong>${escapeHtml(fbSnap.email || "")}</strong> once via email link to enable approving deposits, withdrawals, and live settings.</p>
-                ${verifyStatusMsg ? `<p class="text-[11.5px] leading-relaxed rounded-xl px-3 py-2 border ${verifyStatusTone === "error" ? "border-rose-500/45 bg-rose-950/40 text-rose-200" : verifyStatusTone === "success" ? "border-emerald-500/45 bg-emerald-950/35 text-emerald-200" : "border-amber-500/40 bg-slate-900/70 text-amber-200"}">${escapeHtml(verifyStatusMsg)}</p>` : ""}
-                <div class="grid grid-cols-2 gap-2">
-                  <button type="button" onclick="handleSendAdminVerification()" ${verifySending ? "disabled" : ""} class="min-h-[38px] rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-[12px] disabled:opacity-60">${verifySending ? "Sending…" : "Send Verify Email"}</button>
-                  <button type="button" onclick="handleRefreshVerification()" class="min-h-[38px] rounded-xl border border-amber-400/40 text-amber-200 font-semibold text-[12px]">I Verified · Refresh</button>
-                </div>
-              </section>` : ""}
+              ${state.profile.isSuspended ? `
+                <section class="rounded-2xl border border-rose-500/70 bg-rose-950/55 p-4 space-y-1.5 text-[12px] leading-relaxed text-rose-100">
+                  <p class="font-bold text-rose-300 text-[13.5px]">Account Suspended</p>
+                  <p>${escapeHtml(state.profile.suspendedReason || "Deposits, withdrawals, and new purchases are temporarily blocked on this account. Please contact Customer Support.")}</p>
+                </section>` : ""}
 
-            <section class="glass-card-gold rounded-2xl p-4 space-y-3.5">
-              <div class="flex justify-between items-start gap-2">
-                <div>
-                  <p class="text-[12px] text-slate-300">Main Balance</p>
-                  <p class="plan-price-type text-[32px] text-white tabular-nums mt-0.5 leading-none">${formatCurrency(state.profile.balance)}</p>
-                </div>
-                <span class="text-[11px] font-semibold ${hasVip1() ? "text-cyan-300" : "text-amber-300"} shrink-0">${hasVip1() ? "Withdraw Ready" : "VIP 1 Required"}</span>
-              </div>
-              <div class="grid grid-cols-2 gap-2.5">
-                <button onclick="openDepositModal()" class="min-h-[46px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[14px]">Deposit</button>
-                <button onclick="openWithdrawModal()" class="min-h-[46px] rounded-xl border border-slate-600 bg-slate-900/75 hover:bg-slate-800 text-white font-semibold text-[14px]">Withdraw</button>
-              </div>
-              <p class="pt-2 border-t border-slate-700/50 text-[11px] text-slate-400 text-center">
-                Min $${appConfig.minWithdraw.toLocaleString("en-US")} · Max $${appConfig.maxWithdraw.toLocaleString("en-US")} · Fee ${Number.isFinite(Number(appConfig.withdrawFeePct)) ? Number(appConfig.withdrawFeePct) : 1}% · Payout 1–15 min
-              </p>
-            </section>
+              ${!pwaInstalled ? `
+                <section class="rounded-2xl border border-cyan-500/35 bg-gradient-to-r from-cyan-950/40 to-slate-900 p-3.5 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <img src="/pwa-192x192.png" alt="App icon" class="w-10 h-10 rounded-xl border border-cyan-400/35 shrink-0" />
+                    <div class="min-w-0"><p class="text-[13px] font-bold text-white truncate">Install Dell Tech App</p><p class="text-[11px] text-slate-400 truncate">Quick Home Screen launch</p></div>
+                  </div>
+                  <button type="button" onclick="triggerPwaInstall()" class="px-3.5 min-h-[34px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[11.5px] shrink-0">Install</button>
+                </section>` : ""}
+            </div>
 
-            <!-- Single Claim + Live 13:00 UTC Countdown Card -->
-            ${buildClaimBannerHtml()}
+            <div class="space-y-4 lg:col-span-7">
+              <section class="glass-card rounded-2xl divide-y divide-slate-800 overflow-hidden">
+                ${menu.map((item) => `<button onclick="${item.action}" class="w-full px-4 min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left hover:bg-slate-800/45"><div class="min-w-0"><p class="text-[14px] font-semibold ${item.danger ? "text-rose-300" : item.highlight ? "text-amber-300" : "text-slate-100"}">${escapeHtml(item.label)}</p><p class="text-[12px] text-slate-400 truncate">${escapeHtml(item.desc)}</p></div><span class="text-slate-500">›</span></button>`).join("")}
+              </section>
 
-            ${state.profile.isSuspended ? `
-              <section class="rounded-2xl border border-rose-500/70 bg-rose-950/55 p-4 space-y-1.5 text-[12px] leading-relaxed text-rose-100">
-                <p class="font-bold text-rose-300 text-[13.5px]">Account Suspended</p>
-                <p>${escapeHtml(state.profile.suspendedReason || "Deposits, withdrawals, and new purchases are temporarily blocked on this account. Please contact Customer Support.")}</p>
-              </section>` : ""}
+              <section class="glass-card rounded-2xl p-3.5 space-y-2">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Social Community</p>
+                ${buildSocialLinksHtml()}
+              </section>
 
-            ${!pwaInstalled ? `
-              <section class="rounded-2xl border border-cyan-500/35 bg-gradient-to-r from-cyan-950/40 to-slate-900 p-3.5 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <img src="/pwa-192x192.png" alt="App icon" class="w-10 h-10 rounded-xl border border-cyan-400/35 shrink-0" />
-                  <div class="min-w-0"><p class="text-[13px] font-bold text-white truncate">Install Dell Tech App</p><p class="text-[11px] text-slate-400 truncate">Quick Home Screen launch</p></div>
-                </div>
-                <button type="button" onclick="triggerPwaInstall()" class="px-3.5 min-h-[34px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[11.5px] shrink-0">Install</button>
-              </section>` : ""}
-
-            <section class="glass-card rounded-2xl divide-y divide-slate-800 overflow-hidden">
-              ${menu.map((item) => `<button onclick="${item.action}" class="w-full px-4 min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left hover:bg-slate-800/45"><div class="min-w-0"><p class="text-[14px] font-semibold ${item.danger ? "text-rose-300" : item.highlight ? "text-amber-300" : "text-slate-100"}">${escapeHtml(item.label)}</p><p class="text-[12px] text-slate-400 truncate">${escapeHtml(item.desc)}</p></div><span class="text-slate-500">›</span></button>`).join("")}
-            </section>
-
-            <section class="glass-card rounded-2xl p-3.5 space-y-2">
-              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Social Community</p>
-              ${buildSocialLinksHtml()}
-            </section>
-
-            <p class="text-center text-[11px] text-slate-500 pb-2">Accounts, plans &amp; approval requests sync via Firebase. On-chain USDT transfers are verified &amp; sent manually by the owner.</p>
+              <p class="text-center lg:text-left text-[11px] text-slate-500 pb-2">Accounts, plans &amp; approval requests sync via Firebase. On-chain USDT transfers are verified &amp; sent manually by the owner.</p>
+            </div>
           </div>`;
         startGlobalTimers();
       }
@@ -5991,6 +6133,13 @@
           const on = el.dataset.nav === currentRoute;
           el.classList.toggle("text-cyan-300", on); el.classList.toggle("text-slate-400", !on);
           el.querySelector(".nav-indicator")?.classList.toggle("opacity-0", !on);
+        });
+        document.querySelectorAll(".desktop-nav-tab").forEach((el) => {
+          const on = el.dataset.nav === currentRoute;
+          el.classList.toggle("bg-cyan-500", on);
+          el.classList.toggle("text-slate-950", on);
+          el.classList.toggle("text-slate-400", !on);
+          el.classList.toggle("hover:text-slate-100", !on);
         });
         updateHeaderAndBadge();
         if (currentRoute === "home") renderHome();
