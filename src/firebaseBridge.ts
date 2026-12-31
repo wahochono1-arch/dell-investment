@@ -1109,7 +1109,7 @@ const bridge = {
     network?: 'BEP20' | 'ERC20' | 'TRC20' | 'BTC';
     reviewEndsAt: number;
     senderName: string;
-    txHash: string;
+    txHash?: string;
     proofImage?: string;
   }) {
     const user = requireUser();
@@ -1138,18 +1138,20 @@ const bridge = {
     if (senderName.length < 2) {
       throw new Error('Please enter your Binance / sender account name so the owner can verify your payment.');
     }
-    if (txHash.length < 12) {
-      throw new Error(`Please enter a valid ${network} Transaction Hash / TXID (at least 12 characters).`);
-    }
-    const txLower = txHash.toLowerCase();
-    const dupTx = snapState.deposits.some(
-      (d) =>
-        String(d.userId) === user.uid &&
-        String(d.status || '').toLowerCase() !== 'rejected' &&
-        String(d.txHash || '').trim().toLowerCase() === txLower,
-    );
-    if (dupTx) {
-      throw new Error('This TXID has already been submitted. Please enter a new transaction hash.');
+    if (txHash) {
+      if (txHash.length < 12) {
+        throw new Error(`Please enter a valid ${network} Transaction Hash / TXID (at least 12 characters).`);
+      }
+      const txLower = txHash.toLowerCase();
+      const dupTx = snapState.deposits.some(
+        (d) =>
+          String(d.userId) === user.uid &&
+          String(d.status || '').toLowerCase() !== 'rejected' &&
+          String(d.txHash || '').trim().toLowerCase() === txLower,
+      );
+      if (dupTx) {
+        throw new Error('This TXID has already been submitted. Please enter a new transaction hash.');
+      }
     }
     const rawProof = typeof payload.proofImage === 'string' ? payload.proofImage.trim() : '';
     const hasProof = Boolean(
@@ -1209,7 +1211,7 @@ const bridge = {
         date: dateLabel,
         status: 'Pending',
         network,
-        note: `${senderName} · TXID ${txHash.slice(0, 10)}…${hasProof ? ' · Screenshot attached' : ''} · Awaiting review`.slice(0, 240),
+        note: `${senderName}${txHash ? ` · TXID ${txHash.slice(0, 10)}…` : ''}${hasProof ? ' · Screenshot attached' : ''} · Awaiting review`.slice(0, 240),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });

@@ -394,9 +394,9 @@
 
         faqs: [
           { q: "Why do I have to claim my profit manually?", a: "Profits from Day-1 activation and each 13:00 UTC daily cycle accumulate inside Claimable Profit first. Tap the Claim Profit button in Mine or Home to move earnings into your main balance." },
-          { q: "How does the 1–10 min Deposit Approval flow work?", a: "Pick a network (BEP20, ETH, TRC20, or BTC), copy the deposit address, send funds from your wallet, and submit your TXID. Approval usually takes 1–10 minutes." },
+          { q: "How does the 1–10 min Deposit Approval flow work?", a: "Pick a network (BEP20, ETH, TRC20, or BTC), copy the deposit address, send funds from your wallet, then enter the USD amount and your sender account name (screenshot optional). Approval usually takes 1–10 minutes." },
           { q: "How do VIP tiers unlock?", a: "Tiers unlock in order starting with VIP 1 ($10). After buying, claim Day-1 profit right away, then daily at 13:00 UTC." },
-          { q: "Can I change my username or password?", a: "Yes! Open Mine → Password & Security to change your password anytime." },
+          { q: "Can I change my username or password?", a: "You can change your password anytime in Mine → Password & Security. Your username and referral link are permanent once created." },
         ],
 
         referralRates: { level1: 15, level2: 3, level3: 1 },
@@ -2620,7 +2620,7 @@
 
         openModal({
           title: plan ? `Recharge for ${plan.vip}` : "Deposit Funds",
-          subtitle: `${activeNetMeta.label} (${activeNetMeta.sub}) · Manual TXID verification`,
+          subtitle: `${activeNetMeta.label} (${activeNetMeta.sub}) · Manual payment verification`,
           bodyHtml: `
             ${shortfallNoticeHtml}
             ${banWarningHtml}
@@ -2657,11 +2657,6 @@
                        <label for="dep-sender" class="block text-[12px] font-medium text-slate-300 mb-1">Binance / Sender Account Name <span class="text-rose-400">*</span></label>
                        <input id="dep-sender" type="text" required minlength="2" maxlength="80" placeholder="Exact name on your exchange / wallet account" class="w-full h-11 px-3.5 rounded-xl bg-slate-950/85 border border-slate-700 text-slate-100 text-[13px] placeholder:text-slate-500" />
                      </div>
-                     <div>
-                       <label for="dep-txhash" class="block text-[12px] font-medium text-slate-300 mb-1">${escapeHtml(activeNetMeta.label)} Transaction Hash / TXID <span class="text-rose-400">*</span></label>
-                       <input id="dep-txhash" type="text" required minlength="12" maxlength="120" placeholder="${escapeHtml(activeNetMeta.ph)}" class="w-full h-11 px-3.5 rounded-xl bg-slate-950/85 border border-slate-700 text-cyan-200 font-mono text-[12px] placeholder:text-slate-500" />
-                       <p class="text-[10.5px] text-slate-400 mt-1">Required so owner can verify on ${escapeHtml(activeNetMeta.explorer)}. Fake submissions lead to permanent ban.</p>
-                     </div>
                      <div class="rounded-xl border border-dashed border-slate-700 bg-slate-950/60 p-3 space-y-2">
                        <label for="dep-proof" class="block text-[12px] font-medium text-slate-200">Payment Screenshot <span class="text-slate-400 font-normal">(Optional)</span></label>
                        <input id="dep-proof" type="file" accept="image/*" onchange="onDepositProofSelected(this)" class="block w-full text-[11.5px] text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-cyan-500/20 file:text-cyan-200 file:font-semibold file:cursor-pointer" />
@@ -2673,7 +2668,7 @@
                      </div>
                      <div class="rounded-xl border border-slate-800 bg-slate-900/60 px-3 py-2 text-[11.5px] text-slate-300 flex items-center gap-2">
                        <svg class="text-cyan-400 shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                       <span>Estimated verification time: <strong class="text-white">1 to 10 minutes</strong> after genuine TXID check.</span>
+                       <span>Estimated verification time: <strong class="text-white">1 to 10 minutes</strong> after payment verification.</span>
                      </div>
                      <button id="dep-submit-btn" type="submit" class="w-full min-h-[44px] rounded-xl bg-cyan-500 hover:bg-cyan-400 active:scale-[0.99] disabled:opacity-60 disabled:cursor-wait text-slate-950 font-semibold text-[13.5px]">
                        I Have Sent Payment (Submit for Approval)
@@ -2694,13 +2689,11 @@
         if (!requireCloudSignIn()) return;
         const amt = parseFloat(document.getElementById("dep-amt").value);
         const senderName = (document.getElementById("dep-sender")?.value || "").trim();
-        const txHash = (document.getElementById("dep-txhash")?.value || "").trim();
         const activeNet = DEPOSIT_NET_META[depositNetwork] ? depositNetwork : "BEP20";
         const activeAddr = getDepositWalletByNetwork(activeNet);
         if (!activeAddr) { showToast(`${DEPOSIT_NET_META[activeNet].label} address is not added yet. Pick another network.`, "error"); return; }
         if (!Number.isFinite(amt) || amt <= 0) { showToast("Enter a valid USD amount.", "error"); return; }
         if (senderName.length < 2) { showToast("Enter your Binance / sender account name.", "error"); return; }
-        if (txHash.length < 12) { showToast(`Enter a valid ${activeNet} TXID / transaction hash.`, "error"); return; }
         const btn = document.getElementById("dep-submit-btn");
         const origLabel = btn ? btn.textContent : "";
         _submittingDeposit = true;
@@ -2716,7 +2709,7 @@
             network: activeNet,
             reviewEndsAt: Date.now() + reviewMins * 60 * 1000,
             senderName,
-            txHash,
+            txHash: "",
             proofImage: pendingDepositProofData || "",
           });
           pendingDepositProofData = "";
@@ -2880,7 +2873,7 @@
 
         const depControlsHtml = admin
           ? `<div class="space-y-2">
-               <input type="search" value="${escapeHtml(adminDepSearch)}" oninput="adminDepSearch=this.value;openAdminApprovalModal('deposits')" placeholder="Search deposit ID, name, email, or TXID…" class="w-full h-9 px-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-[12px] placeholder:text-slate-500" />
+               <input type="search" value="${escapeHtml(adminDepSearch)}" oninput="adminDepSearch=this.value;openAdminApprovalModal('deposits')" placeholder="Search deposit ID, name, email, or sender…" class="w-full h-9 px-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-[12px] placeholder:text-slate-500" />
                <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-semibold">
                  ${["all", "pending", "approved", "rejected"].map((f) => `<button type="button" onclick="setAdminDepFilter('${f}')" class="min-h-[30px] rounded-lg capitalize ${adminDepFilter === f ? "bg-cyan-500 text-slate-950" : "text-slate-400"}">${f}</button>`).join("")}
                </div>
@@ -2888,10 +2881,24 @@
           : "";
 
         const txCountMap = {};
+        const userDepStatsMap = {};
         if (admin) {
           state.pendingDeposits.forEach((item) => {
             const k = String(item.txHash || "").trim().toLowerCase();
             if (k.length >= 12) txCountMap[k] = (txCountMap[k] || 0) + 1;
+            const uidKey = String(item.userId || "").trim();
+            if (uidKey) {
+              if (!userDepStatsMap[uidKey]) userDepStatsMap[uidKey] = { approved: 0, rejected: 0, pending: 0, totalApprovedAmt: 0 };
+              const st = String(item.status || "").toLowerCase();
+              if (st === "approved") {
+                userDepStatsMap[uidKey].approved += 1;
+                userDepStatsMap[uidKey].totalApprovedAmt += Number(item.amount || 0);
+              } else if (st === "rejected") {
+                userDepStatsMap[uidKey].rejected += 1;
+              } else if (st === "pending") {
+                userDepStatsMap[uidKey].pending += 1;
+              }
+            }
           });
         }
 
@@ -2901,6 +2908,7 @@
               const isDupTx = admin && safeTx.length >= 12 && (txCountMap[safeTx.toLowerCase()] || 0) > 1;
               const depNet = DEPOSIT_NET_META[String(d.network || "BEP20").toUpperCase()] || DEPOSIT_NET_META.BEP20;
               const isValidDepTx = depNet.isValidTx(safeTx);
+              const uStats = admin ? userDepStatsMap[String(d.userId || "").trim()] : null;
               return `
               <div class="p-3.5 rounded-xl border ${isDupTx ? "border-rose-500/75 bg-rose-950/25" : d.status === "pending" ? "border-amber-500/40 bg-amber-950/15" : d.status === "rejected" ? "border-rose-500/35 bg-rose-950/10" : "border-slate-800 bg-slate-900/55"} space-y-2.5">
                 <div class="flex items-start justify-between gap-2">
@@ -2909,6 +2917,7 @@
                     ${admin && d.userEmail ? `<p class="text-[11px] text-cyan-300 truncate">${escapeHtml(d.userName || "User")} (${escapeHtml(d.userEmail)})</p>` : ""}
                     <p class="text-[12px] text-slate-300 mt-0.5">${escapeHtml(d.purpose)}</p>
                     <p class="text-[11px] text-slate-400 mt-0.5">Submitted ${escapeHtml(d.createdAt)} · <span class="${statusColorClass(d.status)} font-semibold uppercase">${escapeHtml(d.status)}</span></p>
+                    ${uStats ? `<p class="text-[10.5px] mt-1 font-mono flex items-center gap-1.5 flex-wrap"><span class="text-slate-400">History:</span> <span class="text-emerald-300">${uStats.approved} approved (${formatCurrency(uStats.totalApprovedAmt)})</span> · <span class="${uStats.rejected > 0 ? "text-rose-300 font-semibold" : "text-slate-400"}">${uStats.rejected} rejected</span></p>` : ""}
                   </div>
                   ${d.status === "pending" ? `<div class="text-right shrink-0"><p data-dep-countdown="${d.reviewEndsAt}" class="font-mono text-[13px] font-bold text-cyan-300">--:--</p><p class="text-[10px] text-slate-400">Review timer</p></div>` : ""}
                 </div>
@@ -3030,20 +3039,21 @@
           ? `<div class="p-3.5 rounded-xl border ${openSecAlertsList.length > 0 ? "border-rose-500/55 bg-rose-950/20" : "border-slate-700 bg-slate-900/60"} space-y-2.5">
                <div class="flex items-center justify-between gap-2">
                  <div>
-                   <p class="text-[12.5px] font-bold ${openSecAlertsList.length > 0 ? "text-rose-200" : "text-slate-200"}">Support Security Alerts</p>
-                   <p class="text-[10.5px] text-slate-400">Flagged admin / free-money questions from AI Support</p>
+                   <p class="text-[12.5px] font-bold ${openSecAlertsList.length > 0 ? "text-rose-200" : "text-slate-200"}">Support Inbox &amp; Alerts</p>
+                   <p class="text-[10.5px] text-slate-400">Customer messages &amp; flagged AI Support alerts</p>
                  </div>
                  <span class="px-2 py-0.5 rounded-md font-mono text-[10.5px] font-bold ${openSecAlertsList.length > 0 ? "bg-rose-500/25 text-rose-200 border border-rose-500/40" : "bg-slate-800 text-slate-400"}">${openSecAlertsList.length} Open</span>
                </div>
                <div class="space-y-2 max-h-56 overflow-y-auto pr-0.5">
                  ${secAlerts.slice(0, 20).map((a) => {
                    const isOpen = String(a.status || "open") === "open";
-                   return `<div class="p-2.5 rounded-lg border ${isOpen ? "border-rose-500/40 bg-slate-950/80" : "border-slate-800 bg-slate-950/45 opacity-75"} space-y-1.5">
+                   const isCustomerMsg = String(a.reason || "") === "Customer Support Message";
+                   return `<div class="p-2.5 rounded-lg border ${isOpen ? (isCustomerMsg ? "border-cyan-500/45 bg-slate-950/80" : "border-rose-500/40 bg-slate-950/80") : "border-slate-800 bg-slate-950/45 opacity-75"} space-y-1.5">
                      <div class="flex items-center justify-between gap-2">
                        <p class="text-[11.5px] font-semibold text-white truncate">${escapeHtml(a.userName || "Member")} <span class="font-mono text-[10px] text-slate-400">${escapeHtml(a.userIdCode || "")}</span></p>
                        <span class="text-[9.5px] font-mono text-slate-400 whitespace-nowrap">${escapeHtml(a.createdAtLabel || "")}</span>
                      </div>
-                     <p class="text-[10.5px] text-amber-300 font-medium">${escapeHtml(a.reason || "Restricted inquiry")}</p>
+                     <p class="text-[10.5px] ${isCustomerMsg ? "text-cyan-300" : "text-amber-300"} font-medium">${escapeHtml(a.reason || "Restricted inquiry")}</p>
                      <p class="text-[11.5px] text-slate-200 leading-snug break-words">&ldquo;${escapeHtml(a.question || "")}&rdquo;</p>
                      <div class="flex items-center justify-between pt-1">
                        <span class="text-[10px] font-mono text-slate-400 truncate max-w-[60%]">${escapeHtml(a.userEmail || "")}</span>
@@ -3480,18 +3490,55 @@
         }
       };
 
+      window.pickRejectDepositReason = function (text) {
+        const el = document.getElementById("rej-dep-reason");
+        if (el) { el.value = text; el.focus(); }
+      };
+
       window.openRejectDepositModal = function (depId) {
         if (!isAdminUser()) return;
         const dep = state.pendingDeposits.find((d) => d.id === depId);
         if (!dep) return;
+        const userDeps = state.pendingDeposits.filter((x) => String(x.userId || "") === String(dep.userId || ""));
+        const approvedCnt = userDeps.filter((x) => x.status === "approved").length;
+        const rejectedCnt = userDeps.filter((x) => x.status === "rejected").length;
+        const pendingCnt = userDeps.filter((x) => x.status === "pending").length;
+        const recentDeps = userDeps.filter((x) => x.id !== dep.id).slice(0, 3);
+        const quickReasons = [
+          "Payment not received",
+          "Wrong amount sent",
+          "Unclear screenshot",
+          "Duplicate / fake request",
+        ];
+        const historyHtml = `
+          <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3 space-y-2">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-semibold text-slate-200">User Deposit History</span>
+              <span class="font-mono text-[10.5px] text-slate-400"><span class="text-emerald-300">${approvedCnt} ok</span> · <span class="text-rose-300">${rejectedCnt} rej</span> · <span class="text-amber-300">${pendingCnt} pen</span></span>
+            </div>
+            ${recentDeps.length
+              ? `<div class="space-y-1">${recentDeps.map((r) => `
+                  <div class="flex items-center justify-between gap-2 text-[10.5px] font-mono bg-slate-950/70 border border-slate-800/80 rounded-lg px-2 py-1.5">
+                    <span class="text-white truncate">${formatCurrency(r.amount)} · ${escapeHtml(r.senderName || r.network || "Deposit")}</span>
+                    <span class="${statusColorClass(r.status)} uppercase font-semibold shrink-0">${escapeHtml(r.status)}</span>
+                  </div>`).join("")}</div>`
+              : `<p class="text-[10.5px] text-slate-400">No previous deposits from this user.</p>`}
+          </div>`;
         openModal({
           title: "Reject Deposit Request",
           subtitle: `${formatCurrency(dep.amount)} USDT · ${dep.userName || dep.userEmail}`,
           bodyHtml: `
             <form onsubmit="submitRejectDeposit(event, '${escapeHtml(depId)}')" class="space-y-3">
+              ${historyHtml}
+              <div class="space-y-1.5">
+                <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Quick Reasons</p>
+                <div class="flex flex-wrap gap-1.5">
+                  ${quickReasons.map((r) => `<button type="button" onclick="pickRejectDepositReason('${escapeHtml(r)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-rose-500/15 border border-slate-700 hover:border-rose-500/45 text-[11px] text-slate-200 hover:text-rose-200 font-medium transition">${escapeHtml(r)}</button>`).join("")}
+                </div>
+              </div>
               <div>
                 <label class="block text-[12px] text-slate-300 mb-1">Reason for Rejection (shown to user)</label>
-                <textarea id="rej-dep-reason" rows="3" maxlength="200" required placeholder="e.g. TXID not found on BscScan / wrong amount sent" class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-[13px]"></textarea>
+                <textarea id="rej-dep-reason" rows="3" maxlength="200" required placeholder="e.g. Payment not received / wrong amount sent" class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-[13px]"></textarea>
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <button type="button" onclick="openAdminApprovalModal('deposits')" class="min-h-[40px] rounded-xl border border-slate-700 text-slate-300 text-[13px]">Cancel</button>
@@ -4153,9 +4200,9 @@
             flagged: false,
             flagReason: "",
             reply: pick(
-              "To deposit, open Home/Mine → Deposit, choose an active network (BEP20, ETH/ERC20, TRC20, or BTC), send on the exact same network, then submit the USD amount, sender account name, and TXID (screenshot optional). Verification usually takes 1–10 minutes.",
-              "Deposit ke liye Home/Mine → Deposit kholein, active network (BEP20, ETH/ERC20, TRC20 ya BTC) select karein, usi network par bhejein, aur USD amount, Binance/sender name aur TXID submit karein (screenshot optional hai). Approval 1–10 minutes mein hota hai.",
-              "ڈپازٹ کے لیے Deposit کھولیں، درست نیٹ ورک (BEP20, ERC20, TRC20 یا BTC) منتخب کریں، رقم بھیجیں اور TXID اور سینڈر نام درج کریں۔ تصدیق عام طور پر 1 سے 10 منٹ میں ہوتی ہے۔"
+              "To deposit, open Home/Mine → Deposit, choose an active network (BEP20, ETH/ERC20, TRC20, or BTC), send on the exact same network, then submit the USD amount and your sender account name (screenshot optional). Verification usually takes 1–10 minutes.",
+              "Deposit ke liye Home/Mine → Deposit kholein, active network (BEP20, ETH/ERC20, TRC20 ya BTC) select karein, usi network par bhejein, aur USD amount aur apna Binance/sender name submit karein (screenshot optional hai). Approval 1–10 minutes mein hota hai.",
+              "ڈپازٹ کے لیے Deposit کھولیں، درست نیٹ ورک (BEP20, ERC20, TRC20 یا BTC) منتخب کریں، رقم بھیجیں اور USD رقم اور سینڈر کا نام درج کریں (اسکرین شاٹ اختیاری ہے)۔ تصدیق عام طور پر 1 سے 10 منٹ میں ہوتی ہے۔"
             ),
           };
         }
@@ -6181,7 +6228,7 @@
                </div>
                <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-1">
                  <p class="font-bold text-white">3. Fair Use &amp; Suspension</p>
-                 <p>Submitting fake TXIDs, edited payment proofs, duplicate self-referral accounts, or abusive requests may result in immediate account suspension and blocked withdrawals pending review.</p>
+                 <p>Submitting fake or unpaid deposit requests, edited payment proofs, duplicate self-referral accounts, or abusive requests may result in immediate account suspension and blocked withdrawals pending review.</p>
                </div>
                <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-1">
                  <p class="font-bold text-white">4. Service Updates &amp; Risk Notice</p>
@@ -6304,9 +6351,44 @@
         });
       };
 
+      let _sendingSupportInquiry = false;
+      window.handleSupportInquirySubmit = async (e) => {
+        e.preventDefault();
+        if (_sendingSupportInquiry) return;
+        if (!requireCloudSignIn()) return;
+        const msgEl = document.getElementById("support-inquiry-msg");
+        const btn = document.getElementById("support-inquiry-btn");
+        const msg = (msgEl?.value || "").trim();
+        if (msg.length < 3) {
+          showToast("Please enter your message first.", "error");
+          return;
+        }
+        _sendingSupportInquiry = true;
+        const origLabel = btn ? btn.textContent : "";
+        if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
+        try {
+          const res = await window.fbBridge.reportSupportAlert({
+            question: msg.slice(0, 400),
+            reason: "Customer Support Message",
+          });
+          if (!res) {
+            showToast("Could not send message right now. Please try again or email support.", "error");
+            return;
+          }
+          if (msgEl) msgEl.value = "";
+          closeModal();
+          showToast("Message sent to Admin Support. We will review it shortly.", "success");
+        } catch (err) {
+          showToast(err?.message || "Could not send message right now.", "error");
+        } finally {
+          _sendingSupportInquiry = false;
+          if (btn) { btn.disabled = false; btn.textContent = origLabel; }
+        }
+      };
+
       window.openSupportModal = () => openModal({
         title: "Customer Support",
-        subtitle: "Direct email & community channels",
+        subtitle: "Direct email, channels & admin inbox",
         bodyHtml: `
           <div class="space-y-3">
             <div class="flex justify-between items-center p-3 rounded-xl bg-slate-900 border border-slate-800"><span class="text-[13px] text-white">${escapeHtml(appConfig.supportEmail)}</span><button onclick="copySupportEmail()" class="px-3 py-1 rounded bg-slate-800 text-cyan-300 text-[12px]">Copy</button></div>
@@ -6314,7 +6396,10 @@
               <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Official Social Channels</p>
               ${buildSocialLinksHtml()}
             </div>
-            <form onsubmit="event.preventDefault();closeModal();showToast('Support inquiry received. Our team will respond shortly.','success');" class="space-y-2"><textarea rows="3" required placeholder="Type your inquiry..." class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-[13px]"></textarea><button class="w-full min-h-[42px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Send Message</button></form>
+            <form onsubmit="handleSupportInquirySubmit(event)" class="space-y-2">
+              <textarea id="support-inquiry-msg" rows="3" maxlength="400" required placeholder="Type your message for Admin Support..." class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-[13px]"></textarea>
+              <button id="support-inquiry-btn" type="submit" class="w-full min-h-[42px] rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-60 text-slate-950 font-semibold text-[13px]">Send Message to Admin</button>
+            </form>
           </div>`,
       });
       window.openAnnouncementModal = (id) => { const a = appConfig.announcements.find((x) => x.id === id); if (a) openModal({ title: a.title, subtitle: a.date, bodyHtml: `<p class="text-[13.5px] text-slate-200 leading-relaxed">${escapeHtml(a.body)}</p>` }); };
