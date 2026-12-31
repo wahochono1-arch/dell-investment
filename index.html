@@ -455,7 +455,7 @@
             pendingDeposits: Array.isArray(parsed.pendingDeposits) ? parsed.pendingDeposits : [],
             pendingWithdrawals: Array.isArray(parsed.pendingWithdrawals) ? parsed.pendingWithdrawals : [],
             transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
-            notifications: Array.isArray(parsed.notifications) ? parsed.notifications : def.notifications,
+            notifications: [],
             security: { ...def.security, ...(parsed.security || {}) },
             demoMemberCount: Number.isFinite(Number(parsed.demoMemberCount)) && Number(parsed.demoMemberCount) >= appConfig.memberBaseCount
               ? Math.floor(Number(parsed.demoMemberCount))
@@ -466,12 +466,234 @@
         }
       }
 
-      function saveState() {
-        if (Array.isArray(state.notifications) && state.notifications.length > 40) {
-          state.notifications = state.notifications.slice(0, 40);
+      // Per-UID isolated notification storage & permanent seen/read/dismiss tracking
+      const APP_BOOT_MS = Date.now();
+      const NOTIF_STORE_PREFIX = "dell_notifs_v2_";
+      const NOTIF_META_PREFIX = "dell_notif_meta_v2_";
+      let activeNotifContextUid = "";
+      let activeNotifContextAdmin = false;
+
+      function createEmptyNotifMeta() {
+        return {
+          seenAdminDepIds: [],
+          seenAdminUserUids: [],
+          seenAdminAlertIds: [],
+          seenAdminWdIds: [],
+          dismissedIds: [],
+          readIds: [],
+          clearedBeforeMs: 0,
+          lastAnnSig: "",
+          lastCustomNotifId: "",
+          annSeeded: false,
+          customSeeded: false,
+          adminDepSeeded: false,
+          adminWdSeeded: false,
+          adminUsersSeeded: false,
+          adminAlertsSeeded: false,
+        };
+      }
+      let notifMeta = createEmptyNotifMeta();
+
+      function simpleNotifHash(str) {
+        let h = 2166136261;
+        const s = String(str || "");
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 16777619);
         }
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+        return (h >>> 0).toString(36);
+      }
+
+      function isAdminNotif(n) {
+        if (!n) return false;
+        if (n.adminOnly === true) return true;
+        const id = String(n.id || "");
+        if (id.startsWith("adm-")) return true;
+        const title = String(n.title || "");
+        return /^(New User Joined|New Deposit|⚠️?\s*Support Alert|New Withdraw)/i.test(title);
+      }
+
+      function notifStoreKey(uid) {
+        return `${NOTIF_STORE_PREFIX}${uid}`;
+      }
+      function notifMetaKey(uid) {
+        return `${NOTIF_META_PREFIX}${uid}`;
+      }
+
+      function loadNotifMeta(uid) {
+        const base = createEmptyNotifMeta();
+        if (!uid) return base;
+        try {
+          const raw = localStorage.getItem(notifMetaKey(uid));
+          if (!raw) return base;
+          const p = JSON.parse(raw);
+          if (!p || typeof p !== "object") return base;
+          const arr = (v, max) => (Array.isArray(v) ? v.map(String).filter(Boolean).slice(-max) : []);
+          return {
+            seenAdminDepIds: arr(p.seenAdminDepIds, 400),
+            seenAdminUserUids: arr(p.seenAdminUserUids, 1000),
+            seenAdminAlertIds: arr(p.seenAdminAlertIds, 400),
+            seenAdminWdIds: arr(p.seenAdminWdIds, 400),
+            dismissedIds: arr(p.dismissedIds, 1000),
+            readIds: arr(p.readIds, 1000),
+            clearedBeforeMs: Number.isFinite(Number(p.clearedBeforeMs)) ? Number(p.clearedBeforeMs) : 0,
+            lastAnnSig: typeof p.lastAnnSig === "string" ? p.lastAnnSig : "",
+            lastCustomNotifId: typeof p.lastCustomNotifId === "string" ? p.lastCustomNotifId : "",
+            annSeeded: Boolean(p.annSeeded),
+            customSeeded: Boolean(p.customSeeded),
+            adminDepSeeded: Boolean(p.adminDepSeeded),
+            adminWdSeeded: Boolean(p.adminWdSeeded),
+            adminUsersSeeded: Boolean(p.adminUsersSeeded),
+            adminAlertsSeeded: Boolean(p.adminAlertsSeeded),
+          };
+        } catch {
+          return base;
+        }
+      }
+
+      function saveNotifMeta(uid = activeNotifContextUid, meta = notifMeta) {
+        if (!uid) return;
+        try {
+          const clean = {
+            ...meta,
+            seenAdminDepIds: [...new Set((meta.seenAdminDepIds || []).map(String))].slice(-400),
+            seenAdminUserUids: [...new Set((meta.seenAdminUserUids || []).map(String))].slice(-1000),
+            seenAdminAlertIds: [...new Set((meta.seenAdminAlertIds || []).map(String))].slice(-400),
+            seenAdminWdIds: [...new Set((meta.seenAdminWdIds || []).map(String))].slice(-400),
+            dismissedIds: [...new Set((meta.dismissedIds || []).map(String))].slice(-1000),
+            readIds: [...new Set((meta.readIds || []).map(String))].slice(-1000),
+          };
+          localStorage.setItem(notifMetaKey(uid), JSON.stringify(clean));
+        } catch {}
+      }
+
+      function sanitizeNotifList(list, adminAllowed, meta) {
+        const dismissed = new Set((meta?.dismissedIds || []).map(String));
+        const readSet = new Set((meta?.readIds || []).map(String));
+        const seen = new Set();
+        const out = [];
+        for (const n of Array.isArray(list) ? list : []) {
+          if (!n || typeof n !== "object") continue;
+          const id = String(n.id || "").trim();
+          if (!id || seen.has(id) || dismissed.has(id)) continue;
+          if (!adminAllowed && isAdminNotif(n)) continue;
+          seen.add(id);
+          out.push({
+            id,
+            title: String(n.title || "").slice(0, 140),
+            time: String(n.time || "Just now").slice(0, 40),
+            body: String(n.body || "").slice(0, 400),
+            read: Boolean(n.read || readSet.has(id)),
+            adminOnly: Boolean(isAdminNotif(n)),
+          });
+          if (out.length >= 40) break;
+        }
+        return out;
+      }
+
+      function loadUserNotifStore(uid, adminAllowed, meta) {
+        if (!uid) return [];
+        try {
+          const raw = localStorage.getItem(notifStoreKey(uid));
+          if (raw === null) {
+            // Fresh account on this device: seed friendly non-PII welcome tips only if never cleared
+            const defaults = Number(meta?.clearedBeforeMs || 0) > 0
+              ? []
+              : appConfig.defaultNotifications.map((n) => ({ ...n, adminOnly: false }));
+            return sanitizeNotifList(defaults, adminAllowed, meta);
+          }
+          const parsed = JSON.parse(raw);
+          return sanitizeNotifList(parsed, adminAllowed, meta);
+        } catch {
+          return [];
+        }
+      }
+
+      function saveUserNotifStore(uid = activeNotifContextUid, list = state.notifications, adminAllowed = activeNotifContextAdmin) {
+        if (!uid) return;
+        const clean = sanitizeNotifList(list, adminAllowed, notifMeta);
+        state.notifications = clean;
+        try { localStorage.setItem(notifStoreKey(uid), JSON.stringify(clean)); }
         catch (e) { showToast("Browser storage limit reached.", "error"); }
+      }
+
+      function ensureNotifContext(uid, isAdminFlag) {
+        const cleanUid = String(uid || "").trim();
+        const adminFlag = Boolean(cleanUid && isAdminFlag);
+        if (cleanUid === activeNotifContextUid && adminFlag === activeNotifContextAdmin) {
+          // Even inside the same context, guarantee non-admins never retain admin alerts
+          if (!adminFlag && Array.isArray(state.notifications) && state.notifications.some(isAdminNotif)) {
+            state.notifications = sanitizeNotifList(state.notifications, false, notifMeta);
+            if (cleanUid) saveUserNotifStore(cleanUid, state.notifications, false);
+          }
+          return;
+        }
+        activeNotifContextUid = cleanUid;
+        activeNotifContextAdmin = adminFlag;
+        adminDepInitDone = false;
+        adminWdInitDone = false;
+        adminUsersInitDone = false;
+        adminSupportAlertInitDone = false;
+        annInitDone = false;
+        customNotifInitDone = false;
+        seenPendingDepIds = new Set();
+        seenPendingWdIds = new Set();
+        seenUserUids = new Set();
+        seenSupportAlertIds = new Set();
+        if (!cleanUid) {
+          notifMeta = createEmptyNotifMeta();
+          state.notifications = [];
+          return;
+        }
+        notifMeta = loadNotifMeta(cleanUid);
+        seenPendingDepIds = new Set(notifMeta.seenAdminDepIds);
+        seenPendingWdIds = new Set(notifMeta.seenAdminWdIds);
+        seenUserUids = new Set(notifMeta.seenAdminUserUids);
+        seenSupportAlertIds = new Set(notifMeta.seenAdminAlertIds);
+        state.notifications = loadUserNotifStore(cleanUid, adminFlag, notifMeta);
+        saveUserNotifStore(cleanUid, state.notifications, adminFlag);
+      }
+
+      function pushUserNotification(item, opts = {}) {
+        const uid = activeNotifContextUid || (fbSnap && fbSnap.isSignedIn && fbSnap.uid ? String(fbSnap.uid) : "");
+        if (!uid || !item || !item.id) return false;
+        const adminOnly = Boolean(opts.adminOnly || isAdminNotif(item));
+        const adminAllowed = Boolean(fbSnap && fbSnap.isAdmin && activeNotifContextAdmin);
+        if (adminOnly && !adminAllowed) return false;
+        const id = String(item.id);
+        if ((notifMeta.dismissedIds || []).includes(id)) return false;
+        if (state.notifications.some((n) => String(n.id) === id)) return false;
+        const alreadyRead = (notifMeta.readIds || []).includes(id);
+        state.notifications.unshift({
+          id,
+          title: String(item.title || "").slice(0, 140),
+          time: String(item.time || "Just now").slice(0, 40),
+          body: String(item.body || "").slice(0, 400),
+          read: Boolean(item.read || alreadyRead),
+          adminOnly,
+        });
+        saveUserNotifStore(uid, state.notifications, adminAllowed);
+        return !alreadyRead;
+      }
+
+      function getVisibleNotifications() {
+        if (!fbSnap || !fbSnap.isSignedIn || !fbSnap.uid) return [];
+        const adminAllowed = Boolean(fbSnap.isAdmin);
+        return sanitizeNotifList(state.notifications, adminAllowed, notifMeta);
+      }
+
+      function saveState() {
+        const uid = activeNotifContextUid || (fbSnap && fbSnap.isSignedIn && fbSnap.uid ? String(fbSnap.uid) : "");
+        if (uid) {
+          saveUserNotifStore(uid, state.notifications, Boolean(fbSnap && fbSnap.isAdmin));
+        } else {
+          state.notifications = [];
+        }
+        // NEVER store account notifications inside the shared STORAGE_KEY
+        try {
+          const sharedCopy = { ...state, notifications: [] };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(sharedCopy));
+        } catch (e) { showToast("Browser storage limit reached.", "error"); }
       }
 
       let state = loadState();
@@ -923,6 +1145,9 @@
       // Live real-time sync callback from /src/firebaseBridge.ts
       window.onFirebaseSync = function (snap) {
         fbSnap = snap;
+        if (snap.authReady) {
+          ensureNotifContext(snap.isSignedIn && snap.uid ? String(snap.uid) : "", Boolean(snap.isSignedIn && snap.isAdmin));
+        }
         if (snap.settings) {
           if (typeof snap.settings.walletAddress === "string") appConfig.walletAddress = snap.settings.walletAddress.trim();
           if (typeof snap.settings.walletErc20 === "string") appConfig.walletErc20 = snap.settings.walletErc20.trim();
@@ -947,66 +1172,69 @@
             appConfig.announcementBody = snap.settings.announcementBody.trim();
             if (appConfig.announcements[0]?.id === "ann-ny") appConfig.announcements[0].body = appConfig.announcementBody;
           }
-          // Notify users when Admin publishes a new or updated announcement
-          const annSig = `${appConfig.announcementEnabled ? "1" : "0"}|${appConfig.announcementTitle || ""}|${appConfig.announcementBody || ""}`;
-          if (!annInitDone) {
-            try { lastAnnSigSeen = localStorage.getItem(LAST_ANN_SIG_KEY); } catch {}
-            if (lastAnnSigSeen === null) {
-              lastAnnSigSeen = annSig;
-              try { localStorage.setItem(LAST_ANN_SIG_KEY, annSig); } catch {}
-            } else if (appConfig.announcementEnabled && annSig !== lastAnnSigSeen) {
-              lastAnnSigSeen = annSig;
-              try { localStorage.setItem(LAST_ANN_SIG_KEY, annSig); } catch {}
-              state.notifications.unshift({
-                id: `ann-live-${Date.now()}`,
+          // Per-UID announcements & custom broadcast alerts (signed-in users only)
+          if (snap.isSignedIn && snap.uid) {
+            const annSig = `${appConfig.announcementEnabled ? "1" : "0"}|${appConfig.announcementTitle || ""}|${appConfig.announcementBody || ""}`;
+            const annId = `ann-${simpleNotifHash(annSig)}`;
+            if (!annInitDone) {
+              if (!notifMeta.annSeeded) {
+                notifMeta.annSeeded = true;
+                notifMeta.lastAnnSig = annSig;
+                saveNotifMeta();
+              } else if (appConfig.announcementEnabled && annSig !== notifMeta.lastAnnSig) {
+                notifMeta.lastAnnSig = annSig;
+                saveNotifMeta();
+                if (pushUserNotification({
+                  id: annId,
+                  title: appConfig.announcementTitle || "New Announcement",
+                  time: "Just now",
+                  body: appConfig.announcementBody || "",
+                  read: false,
+                })) {
+                  sendDeviceNotification(appConfig.announcementTitle || "Dell Tech Announcement", appConfig.announcementBody || "", annId);
+                }
+              }
+              annInitDone = true;
+            } else if (appConfig.announcementEnabled && annSig !== notifMeta.lastAnnSig) {
+              notifMeta.lastAnnSig = annSig;
+              saveNotifMeta();
+              if (pushUserNotification({
+                id: annId,
                 title: appConfig.announcementTitle || "New Announcement",
                 time: "Just now",
                 body: appConfig.announcementBody || "",
                 read: false,
-              });
-              saveState();
-              sendDeviceNotification(appConfig.announcementTitle || "Dell Tech Announcement", appConfig.announcementBody || "", "dell-ann");
+              })) {
+                showToast(`Announcement: ${appConfig.announcementTitle}`, "info");
+                sendDeviceNotification(appConfig.announcementTitle || "Dell Tech Announcement", appConfig.announcementBody || "", annId);
+              }
             }
-            annInitDone = true;
-          } else if (appConfig.announcementEnabled && annSig !== lastAnnSigSeen) {
-            lastAnnSigSeen = annSig;
-            try { localStorage.setItem(LAST_ANN_SIG_KEY, annSig); } catch {}
-            state.notifications.unshift({
-              id: `ann-live-${Date.now()}`,
-              title: appConfig.announcementTitle || "New Announcement",
-              time: "Just now",
-              body: appConfig.announcementBody || "",
-              read: false,
-            });
-            saveState();
-            showToast(`Announcement: ${appConfig.announcementTitle}`, "info");
-            sendDeviceNotification(appConfig.announcementTitle || "Dell Tech Announcement", appConfig.announcementBody || "", "dell-ann");
-          }
-          // Custom broadcast notification sent by Admin from Settings
-          const cId = typeof snap.settings.customNotifId === "string" ? snap.settings.customNotifId.trim() : "";
-          const cTitle = typeof snap.settings.customNotifTitle === "string" ? snap.settings.customNotifTitle.trim() : "";
-          const cBody = typeof snap.settings.customNotifBody === "string" ? snap.settings.customNotifBody.trim() : "";
-          if (!customNotifInitDone) {
-            try { lastCustomNotifIdSeen = localStorage.getItem(LAST_CUSTOM_NOTIF_ID_KEY); } catch {}
-            if (lastCustomNotifIdSeen === null) {
-              lastCustomNotifIdSeen = cId;
-              try { localStorage.setItem(LAST_CUSTOM_NOTIF_ID_KEY, cId); } catch {}
-            } else if (cId && cTitle && cBody && cId !== lastCustomNotifIdSeen) {
-              lastCustomNotifIdSeen = cId;
-              try { localStorage.setItem(LAST_CUSTOM_NOTIF_ID_KEY, cId); } catch {}
-              state.notifications.unshift({ id: `cust-${cId}`, title: cTitle, time: "Just now", body: cBody, read: false });
-              saveState();
-              showToast(`${cTitle}: ${cBody}`.slice(0, 90), "info");
-              sendDeviceNotification(cTitle, cBody, `cust-${cId}`);
+            // Custom broadcast notification sent by Admin from Settings
+            const cId = typeof snap.settings.customNotifId === "string" ? snap.settings.customNotifId.trim() : "";
+            const cTitle = typeof snap.settings.customNotifTitle === "string" ? snap.settings.customNotifTitle.trim() : "";
+            const cBody = typeof snap.settings.customNotifBody === "string" ? snap.settings.customNotifBody.trim() : "";
+            if (!customNotifInitDone) {
+              if (!notifMeta.customSeeded) {
+                notifMeta.customSeeded = true;
+                notifMeta.lastCustomNotifId = cId;
+                saveNotifMeta();
+              } else if (cId && cTitle && cBody && cId !== notifMeta.lastCustomNotifId) {
+                notifMeta.lastCustomNotifId = cId;
+                saveNotifMeta();
+                if (pushUserNotification({ id: `cust-${cId}`, title: cTitle, time: "Just now", body: cBody, read: false })) {
+                  showToast(`${cTitle}: ${cBody}`.slice(0, 90), "info");
+                  sendDeviceNotification(cTitle, cBody, `cust-${cId}`);
+                }
+              }
+              customNotifInitDone = true;
+            } else if (cId && cTitle && cBody && cId !== notifMeta.lastCustomNotifId) {
+              notifMeta.lastCustomNotifId = cId;
+              saveNotifMeta();
+              if (pushUserNotification({ id: `cust-${cId}`, title: cTitle, time: "Just now", body: cBody, read: false })) {
+                showToast(`${cTitle}: ${cBody}`.slice(0, 90), "info");
+                sendDeviceNotification(cTitle, cBody, `cust-${cId}`);
+              }
             }
-            customNotifInitDone = true;
-          } else if (cId && cTitle && cBody && cId !== lastCustomNotifIdSeen) {
-            lastCustomNotifIdSeen = cId;
-            try { localStorage.setItem(LAST_CUSTOM_NOTIF_ID_KEY, cId); } catch {}
-            state.notifications.unshift({ id: `cust-${cId}`, title: cTitle, time: "Just now", body: cBody, read: false });
-            saveState();
-            showToast(`${cTitle}: ${cBody}`.slice(0, 90), "info");
-            sendDeviceNotification(cTitle, cBody, `cust-${cId}`);
           }
         }
         if (snap.isSignedIn) {
@@ -1050,95 +1278,189 @@
             hasProof: Boolean(d.hasProof),
             rejectReason: String(d.rejectReason || ""),
             createdAt: d.createdAtLabel || "", reviewEndsAt: Number(d.reviewEndsAt || 0),
+            createdAtMs: toMs(d.createdAt) || toMs(d.updatedAt),
             updatedAtMs: toMs(d.updatedAt),
             status: d.status || "pending",
           }));
-          // Real-time Admin notification whenever a new pending deposit arrives
-          if (snap.isAdmin) {
+          // Real-time Admin-ONLY notifications (persisted seen IDs so old records NEVER spam again)
+          if (snap.isAdmin && isAdminUser()) {
             const curPending = state.pendingDeposits.filter((d) => d.status === "pending");
-            if (!adminDepInitDone) {
-              curPending.forEach((d) => seenPendingDepIds.add(d.id));
-              adminDepInitDone = true;
+            const depSeeded = Boolean(notifMeta.adminDepSeeded);
+            const clearedMs = Number(notifMeta.clearedBeforeMs || 0);
+            if (!depSeeded) {
+              if (curPending.length > 0) {
+                curPending.forEach((d) => {
+                  const id = String(d.id);
+                  if (!seenPendingDepIds.has(id)) {
+                    seenPendingDepIds.add(id);
+                    const createdMs = Number(d.createdAtMs || d.updatedAtMs || 0);
+                    if (createdMs > Math.max(APP_BOOT_MS - 10000, clearedMs)) {
+                      if (pushUserNotification({
+                        id: `adm-dep-${id}`,
+                        title: `New Deposit: ${formatCurrency(d.amount)} USDT`,
+                        time: "Just now",
+                        body: `${d.senderName || d.userName || "Member"} (${d.userEmail || ""}) submitted a ${d.network || "BEP20"} deposit for approval.`,
+                        read: false,
+                        adminOnly: true,
+                      }, { adminOnly: true })) {
+                        showToast(`New deposit: ${formatCurrency(d.amount)} from ${d.senderName || d.userName || "Member"}!`, "info");
+                        sendDeviceNotification(`New Deposit: ${formatCurrency(d.amount)}`, `${d.senderName || d.userName || "Member"} submitted a deposit for approval.`, `adm-dep-${id}`);
+                      }
+                    }
+                  }
+                });
+                notifMeta.adminDepSeeded = true;
+                notifMeta.seenAdminDepIds = Array.from(seenPendingDepIds);
+                saveNotifMeta();
+                adminDepInitDone = true;
+              }
             } else {
-              const fresh = curPending.filter((d) => !seenPendingDepIds.has(d.id));
+              const fresh = curPending.filter((d) => !seenPendingDepIds.has(String(d.id)));
               if (fresh.length > 0) {
+                let latest = null;
                 fresh.forEach((d) => {
-                  seenPendingDepIds.add(d.id);
-                  state.notifications.unshift({
-                    id: `adm-dep-${d.id}`,
+                  const id = String(d.id);
+                  seenPendingDepIds.add(id);
+                  const createdMs = Number(d.createdAtMs || d.updatedAtMs || 0);
+                  if (createdMs > 0 && createdMs <= clearedMs) return;
+                  if (pushUserNotification({
+                    id: `adm-dep-${id}`,
                     title: `New Deposit: ${formatCurrency(d.amount)} USDT`,
                     time: "Just now",
-                    body: `${d.senderName || d.userName || "Member"} (${d.userEmail || ""}) submitted a BEP20 deposit for approval.`,
+                    body: `${d.senderName || d.userName || "Member"} (${d.userEmail || ""}) submitted a ${d.network || "BEP20"} deposit for approval.`,
                     read: false,
-                  });
+                    adminOnly: true,
+                  }, { adminOnly: true })) {
+                    latest = d;
+                  }
                 });
-                saveState();
-                const latest = fresh[0];
-                const depMsg = `New deposit: ${formatCurrency(latest.amount)} from ${latest.senderName || latest.userName || "Member"}!`;
-                showToast(depMsg, "info");
-                sendDeviceNotification(`New Deposit: ${formatCurrency(latest.amount)}`, `${latest.senderName || latest.userName || "Member"} submitted a deposit for approval.`, `adm-dep-${latest.id}`);
+                notifMeta.seenAdminDepIds = Array.from(seenPendingDepIds);
+                saveNotifMeta();
+                if (latest) {
+                  showToast(`New deposit: ${formatCurrency(latest.amount)} from ${latest.senderName || latest.userName || "Member"}!`, "info");
+                  sendDeviceNotification(`New Deposit: ${formatCurrency(latest.amount)}`, `${latest.senderName || latest.userName || "Member"} submitted a deposit for approval.`, `adm-dep-${latest.id}`);
+                }
               }
+              adminDepInitDone = true;
             }
-            // Admin-ONLY notification whenever a new user registers
+            // Admin-ONLY notification whenever a genuinely NEW user registers
             const curUsers = Array.isArray(snap.allUsers) ? snap.allUsers : [];
-            if (!adminUsersInitDone) {
-              curUsers.forEach((u) => { const k = String(u.uid || u.id || ""); if (k) seenUserUids.add(k); });
-              adminUsersInitDone = true;
+            if (!notifMeta.adminUsersSeeded) {
+              if (curUsers.length > 0) {
+                curUsers.forEach((u) => {
+                  const k = String(u.uid || u.id || "");
+                  if (!k || seenUserUids.has(k)) return;
+                  seenUserUids.add(k);
+                  const createdMs = toMs(u.createdAt) || toMs(u.updatedAt) || 0;
+                  if (createdMs > Math.max(APP_BOOT_MS - 10000, clearedMs)) {
+                    pushUserNotification({
+                      id: `adm-usr-${k}`,
+                      title: `New User Joined: @${u.username || "member"}`,
+                      time: "Just now",
+                      body: `${u.displayName || u.username || "New member"} (${u.email || u.userIdCode || ""}) just registered on Dell Tech.`,
+                      read: false,
+                      adminOnly: true,
+                    }, { adminOnly: true });
+                  }
+                });
+                notifMeta.adminUsersSeeded = true;
+                notifMeta.seenAdminUserUids = Array.from(seenUserUids);
+                saveNotifMeta();
+                adminUsersInitDone = true;
+              }
             } else {
               const freshUsers = curUsers.filter((u) => {
                 const k = String(u.uid || u.id || "");
                 return k && !seenUserUids.has(k);
               });
               if (freshUsers.length > 0) {
+                let latestU = null;
                 freshUsers.forEach((u) => {
                   const k = String(u.uid || u.id || "");
                   seenUserUids.add(k);
-                  state.notifications.unshift({
+                  const createdMs = toMs(u.createdAt) || toMs(u.updatedAt) || 0;
+                  if (createdMs > 0 && createdMs <= clearedMs) return;
+                  if (pushUserNotification({
                     id: `adm-usr-${k}`,
                     title: `New User Joined: @${u.username || "member"}`,
                     time: "Just now",
                     body: `${u.displayName || u.username || "New member"} (${u.email || u.userIdCode || ""}) just registered on Dell Tech.`,
                     read: false,
-                  });
+                    adminOnly: true,
+                  }, { adminOnly: true })) {
+                    latestU = u;
+                  }
                 });
-                saveState();
-                const latestU = freshUsers[0];
-                showToast(`New user registered: @${latestU.username || "member"}`, "info");
-                sendDeviceNotification("New User Joined!", `@${latestU.username || "member"} just registered on Dell Tech.`, `adm-usr-${String(latestU.uid || latestU.id || "")}`);
+                notifMeta.seenAdminUserUids = Array.from(seenUserUids);
+                saveNotifMeta();
+                if (latestU) {
+                  showToast(`New user registered: @${latestU.username || "member"}`, "info");
+                  sendDeviceNotification("New User Joined!", `@${latestU.username || "member"} just registered on Dell Tech.`, `adm-usr-${String(latestU.uid || latestU.id || "")}`);
+                }
               }
+              adminUsersInitDone = true;
             }
             // Admin-ONLY security alert whenever a user triggers AI Support restricted guardrail
             const curSecAlerts = Array.isArray(snap.supportAlerts) ? snap.supportAlerts : [];
             const openSecAlerts = curSecAlerts.filter((a) => String(a.status || "open") === "open");
-            if (!adminSupportAlertInitDone) {
-              curSecAlerts.forEach((a) => { const ak = String(a.id || ""); if (ak) seenSupportAlertIds.add(ak); });
-              adminSupportAlertInitDone = true;
+            if (!notifMeta.adminAlertsSeeded) {
+              if (curSecAlerts.length > 0) {
+                curSecAlerts.forEach((a) => {
+                  const ak = String(a.id || "");
+                  if (!ak || seenSupportAlertIds.has(ak)) return;
+                  seenSupportAlertIds.add(ak);
+                  const createdMs = toMs(a.createdAt) || toMs(a.updatedAt) || 0;
+                  if (String(a.status || "open") === "open" && createdMs > Math.max(APP_BOOT_MS - 10000, clearedMs)) {
+                    pushUserNotification({
+                      id: `adm-sec-${ak}`,
+                      title: `⚠️ Support Alert: ${a.userName || "Member"}`,
+                      time: "Just now",
+                      body: `Reason: ${a.reason || "Restricted inquiry"} — "${String(a.question || "").slice(0, 140)}"`,
+                      read: false,
+                      adminOnly: true,
+                    }, { adminOnly: true });
+                  }
+                });
+                notifMeta.adminAlertsSeeded = true;
+                notifMeta.seenAdminAlertIds = Array.from(seenSupportAlertIds);
+                saveNotifMeta();
+                adminSupportAlertInitDone = true;
+              }
             } else {
               const freshAlerts = openSecAlerts.filter((a) => {
                 const ak = String(a.id || "");
                 return ak && !seenSupportAlertIds.has(ak);
               });
               if (freshAlerts.length > 0) {
+                let latestA = null;
                 freshAlerts.forEach((a) => {
                   const ak = String(a.id || "");
                   seenSupportAlertIds.add(ak);
-                  state.notifications.unshift({
+                  const createdMs = toMs(a.createdAt) || toMs(a.updatedAt) || 0;
+                  if (createdMs > 0 && createdMs <= clearedMs) return;
+                  if (pushUserNotification({
                     id: `adm-sec-${ak}`,
                     title: `⚠️ Support Alert: ${a.userName || "Member"}`,
                     time: "Just now",
                     body: `Reason: ${a.reason || "Restricted inquiry"} — "${String(a.question || "").slice(0, 140)}"`,
                     read: false,
-                  });
+                    adminOnly: true,
+                  }, { adminOnly: true })) {
+                    latestA = a;
+                  }
                 });
-                saveState();
-                const latestA = freshAlerts[0];
-                showToast(`⚠️ Security alert from ${latestA.userName || "Member"}! Check Admin Panel → Settings.`, "warning");
-                sendDeviceNotification(
-                  "Support Security Alert!",
-                  `${latestA.userName || "Member"}: ${String(latestA.reason || "Restricted question").slice(0, 90)}`,
-                  `adm-sec-${String(latestA.id || "")}`
-                );
+                notifMeta.seenAdminAlertIds = Array.from(seenSupportAlertIds);
+                saveNotifMeta();
+                if (latestA) {
+                  showToast(`⚠️ Security alert from ${latestA.userName || "Member"}! Check Admin Panel → Settings.`, "warning");
+                  sendDeviceNotification(
+                    "Support Security Alert!",
+                    `${latestA.userName || "Member"}: ${String(latestA.reason || "Restricted question").slice(0, 90)}`,
+                    `adm-sec-${String(latestA.id || "")}`
+                  );
+                }
               }
+              adminSupportAlertInitDone = true;
             }
           }
           // Light-green Deposit Successfully popup for the depositor when admin approves
@@ -1226,32 +1548,66 @@
             rejectReason: String(w.rejectReason || ""),
             destinationWallet: w.destinationWallet || "",
             network: w.network === "TRC20" ? "TRC20" : w.network === "ERC20" ? "ERC20" : w.network === "BTC" ? "BTC" : "BEP20",
-            note: w.note || "", createdAt: w.createdAtLabel || "", status: w.status || "pending",
+            note: w.note || "", createdAt: w.createdAtLabel || "",
+            createdAtMs: toMs(w.createdAt) || toMs(w.updatedAt),
+            status: w.status || "pending",
           }));
-          // Real-time Admin notification whenever a new pending withdrawal arrives
-          if (snap.isAdmin) {
+          // Real-time Admin-ONLY notification whenever a new pending withdrawal arrives
+          if (snap.isAdmin && isAdminUser()) {
             const curPendingWd = state.pendingWithdrawals.filter((w) => w.status === "pending");
-            if (!adminWdInitDone) {
-              curPendingWd.forEach((w) => seenPendingWdIds.add(w.id));
-              adminWdInitDone = true;
+            const clearedMsWd = Number(notifMeta.clearedBeforeMs || 0);
+            if (!notifMeta.adminWdSeeded) {
+              if (curPendingWd.length > 0) {
+                curPendingWd.forEach((w) => {
+                  const id = String(w.id);
+                  if (!seenPendingWdIds.has(id)) {
+                    seenPendingWdIds.add(id);
+                    const createdMs = Number(w.createdAtMs || 0);
+                    if (createdMs > Math.max(APP_BOOT_MS - 10000, clearedMsWd)) {
+                      pushUserNotification({
+                        id: `adm-wd-${id}`,
+                        title: `New Withdraw: ${formatCurrency(w.amount)} (${w.network})`,
+                        time: "Just now",
+                        body: `${w.userName || "Member"} (${w.userEmail || ""}) requested ${formatCurrency(w.amount)} via ${w.network} to ${w.destinationWallet ? w.destinationWallet.slice(0, 12) + "..." : "wallet"}. Open Admin Panel → WD to copy address & send.`,
+                        read: false,
+                        adminOnly: true,
+                      }, { adminOnly: true });
+                    }
+                  }
+                });
+                notifMeta.adminWdSeeded = true;
+                notifMeta.seenAdminWdIds = Array.from(seenPendingWdIds);
+                saveNotifMeta();
+                adminWdInitDone = true;
+              }
             } else {
-              const freshWd = curPendingWd.filter((w) => !seenPendingWdIds.has(w.id));
+              const freshWd = curPendingWd.filter((w) => !seenPendingWdIds.has(String(w.id)));
               if (freshWd.length > 0) {
+                let latestWd = null;
                 freshWd.forEach((w) => {
-                  seenPendingWdIds.add(w.id);
-                  state.notifications.unshift({
-                    id: `adm-wd-${w.id}`,
+                  const id = String(w.id);
+                  seenPendingWdIds.add(id);
+                  const createdMs = Number(w.createdAtMs || 0);
+                  if (createdMs > 0 && createdMs <= clearedMsWd) return;
+                  if (pushUserNotification({
+                    id: `adm-wd-${id}`,
                     title: `New Withdraw: ${formatCurrency(w.amount)} (${w.network})`,
                     time: "Just now",
                     body: `${w.userName || "Member"} (${w.userEmail || ""}) requested ${formatCurrency(w.amount)} via ${w.network} to ${w.destinationWallet ? w.destinationWallet.slice(0, 12) + "..." : "wallet"}. Open Admin Panel → WD to copy address & send.`,
                     read: false,
-                  });
+                    adminOnly: true,
+                  }, { adminOnly: true })) {
+                    latestWd = w;
+                  }
                 });
-                saveState();
-                const latestWd = freshWd[0];
-                showToast(`New ${latestWd.network} withdraw: ${formatCurrency(latestWd.amount)} from ${latestWd.userName || "Member"}!`, "warning");
-                sendDeviceNotification(`New Withdraw: ${formatCurrency(latestWd.amount)} (${latestWd.network})`, `${latestWd.userName || "Member"} requested a withdrawal.`, `adm-wd-${latestWd.id}`);
+                notifMeta.seenAdminWdIds = Array.from(seenPendingWdIds);
+                saveNotifMeta();
+                if (latestWd) {
+                  showToast(`New ${latestWd.network} withdraw: ${formatCurrency(latestWd.amount)} from ${latestWd.userName || "Member"}!`, "warning");
+                  sendDeviceNotification(`New Withdraw: ${formatCurrency(latestWd.amount)} (${latestWd.network})`, `${latestWd.userName || "Member"} requested a withdrawal.`, `adm-wd-${latestWd.id}`);
+                }
               }
+              adminWdInitDone = true;
             }
           }
           checkIdleLock();
@@ -1269,6 +1625,10 @@
           state.transactions = [];
           state.pendingDeposits = [];
           state.pendingWithdrawals = [];
+          state.notifications = [];
+          activeNotifContextUid = "";
+          activeNotifContextAdmin = false;
+          notifMeta = createEmptyNotifMeta();
           seenPendingDepIds = new Set();
           adminDepInitDone = false;
           seenPendingWdIds = new Set();
@@ -1277,6 +1637,8 @@
           adminUsersInitDone = false;
           seenSupportAlertIds = new Set();
           adminSupportAlertInitDone = false;
+          annInitDone = false;
+          customNotifInitDone = false;
           supportChatMessages = [];
           supportChatBusy = false;
           userDepInitDone = false;
@@ -1483,15 +1845,16 @@
             lastObservedCycleKey = info.cycleKey;
             if (state.auth.isLoggedIn && state.activeInstances.some((i) => i.status !== "completed" && i.daysPaid < i.totalDays)) {
               showToast(`Daily profit unlocked (${info.localTargetLabel})! Ready to claim.`, "info");
-              sendDeviceNotification("Daily Profit Ready!", `Your daily profit cycle completed (${info.localTargetLabel}). Open Dell Tech to claim.`, `daily-profit-${info.cycleKey}`);
-              state.notifications.unshift({
+              if (pushUserNotification({
                 id: `daily-cyc-${info.cycleKey}`,
                 title: "Daily Profit Ready!",
                 time: "Just now",
                 body: `Daily profit cycle completed at ${info.localTargetLabel} (13:00 UTC). Tap Claim inside Daily Profit to add earnings to your balance.`,
                 read: false,
-              });
-              saveState();
+              })) {
+                sendDeviceNotification("Daily Profit Ready!", `Your daily profit cycle completed (${info.localTargetLabel}). Open Dell Tech to claim.`, `daily-profit-${info.cycleKey}`);
+              }
+              updateHeaderAndBadge();
               renderCurrentRoute();
             }
           }
@@ -1791,14 +2154,14 @@
       function queueDepositSuccessPopup(dep) {
         if (!dep) return;
         const amtText = formatCurrency(dep.amount);
-        state.notifications.unshift({
+        pushUserNotification({
           id: `usr-dep-ok-${dep.id}`,
           title: `${amtText} Deposit Successfully!`,
           time: "Just now",
-          body: `Your BEP20 deposit of ${amtText} USDT has been approved.${dep.purpose ? ` (${dep.purpose})` : ""}`,
+          body: `Your ${dep.network || "BEP20"} deposit of ${amtText} USDT has been approved.${dep.purpose ? ` (${dep.purpose})` : ""}`,
           read: false,
         });
-        saveState();
+        updateHeaderAndBadge();
         showToast(`${amtText} Deposit Successfully!`, "deposit_green");
         sendDeviceNotification("Deposit Approved!", `${amtText} USDT has been credited to your Dell Tech balance.`, `dep-ok-${dep.id}`);
         depositPopupQueue.push(dep);
@@ -1821,14 +2184,14 @@
         if (!tx) return;
         const amtLabel = String(tx.amount || "+$0.00").startsWith("+") ? String(tx.amount) : `+${tx.amount || "$0.00"}`;
         const parts = parseBonusNoteParts(tx.note);
-        state.notifications.unshift({
+        pushUserNotification({
           id: `usr-bon-${tx.id}`,
           title: `${parts.title} (${amtLabel})`,
           time: "Just now",
           body: parts.message,
           read: false,
         });
-        saveState();
+        updateHeaderAndBadge();
         showToast(`${parts.title} ${amtLabel}`, "success");
         sendDeviceNotification(parts.title, `${amtLabel} — ${parts.message}`, `bon-${tx.id}`);
         bonusPopupQueue.push(tx);
@@ -1920,7 +2283,7 @@
       window.copyAppUrl = () => copyText(getBaseSiteUrl(), "Website link copied!");
 
       function updateHeaderAndBadge() {
-        const unread = state.notifications.filter((n) => !n.read).length;
+        const unread = getVisibleNotifications().filter((n) => !n.read).length;
         const badge = document.getElementById("notif-count-badge");
         if (badge) { badge.textContent = unread > 9 ? "9+" : String(unread); badge.classList.toggle("hidden", unread === 0); }
         const btn = document.getElementById("btn-header-auth");
@@ -2464,6 +2827,7 @@
 
         const depQuery = adminDepSearch.trim().toLowerCase();
         const filteredDeps = state.pendingDeposits.filter((d) => {
+          if (!admin && fbSnap.uid && String(d.userId || "") !== String(fbSnap.uid)) return false;
           if (admin && adminDepFilter !== "all" && d.status !== adminDepFilter) return false;
           if (!depQuery) return true;
           return [d.id, d.userName, d.userEmail, d.senderName, d.txHash, d.purpose].some((v) => String(v || "").toLowerCase().includes(depQuery));
@@ -2535,6 +2899,7 @@
 
         const wdQuery = adminWdSearch.trim().toLowerCase();
         const filteredWds = state.pendingWithdrawals.filter((w) => {
+          if (!admin && fbSnap.uid && String(w.userId || "") !== String(fbSnap.uid)) return false;
           if (admin && adminWdFilter !== "all" && w.status !== adminWdFilter) return false;
           if (!wdQuery) return true;
           return [w.id, w.userName, w.userEmail, w.userIdCode, w.destinationWallet, w.payoutTxHash].some((v) => String(v || "").toLowerCase().includes(wdQuery));
@@ -5403,7 +5768,17 @@
 
       window.handleLogout = async () => {
         try {
+          closeModal();
           clearSessionLockKeys();
+          state.notifications = [];
+          state.pendingDeposits = [];
+          state.pendingWithdrawals = [];
+          state.transactions = [];
+          state.activeInstances = [];
+          state.planCounts = {};
+          activeNotifContextUid = "";
+          activeNotifContextAdmin = false;
+          notifMeta = createEmptyNotifMeta();
           authMode = "login";
           authErrorMsg = "";
           if (window.fbBridge) await window.fbBridge.logOut();
@@ -5454,13 +5829,49 @@
       };
 
       window.markAllNotificationsRead = function () {
+        const visible = getVisibleNotifications();
+        const readSet = new Set(notifMeta.readIds || []);
+        visible.forEach((n) => { readSet.add(String(n.id)); });
+        notifMeta.readIds = Array.from(readSet);
         state.notifications.forEach((n) => { n.read = true; });
+        saveNotifMeta();
         saveState();
         updateHeaderAndBadge();
         renderNotificationsDrawerInner();
         showToast("All alerts marked as read.", "info");
       };
       window.clearAllNotifications = function () {
+        const disSet = new Set(notifMeta.dismissedIds || []);
+        state.notifications.forEach((n) => { if (n && n.id) disSet.add(String(n.id)); });
+        if (isAdminUser()) {
+          (Array.isArray(fbSnap.allUsers) ? fbSnap.allUsers : []).forEach((u) => {
+            const k = String(u.uid || u.id || "");
+            if (k) { seenUserUids.add(k); disSet.add(`adm-usr-${k}`); }
+          });
+          (state.pendingDeposits || []).forEach((d) => {
+            const k = String(d.id || "");
+            if (k) { seenPendingDepIds.add(k); disSet.add(`adm-dep-${k}`); }
+          });
+          (state.pendingWithdrawals || []).forEach((w) => {
+            const k = String(w.id || "");
+            if (k) { seenPendingWdIds.add(k); disSet.add(`adm-wd-${k}`); }
+          });
+          (Array.isArray(fbSnap.supportAlerts) ? fbSnap.supportAlerts : []).forEach((a) => {
+            const k = String(a.id || "");
+            if (k) { seenSupportAlertIds.add(k); disSet.add(`adm-sec-${k}`); }
+          });
+          notifMeta.seenAdminUserUids = Array.from(seenUserUids);
+          notifMeta.seenAdminDepIds = Array.from(seenPendingDepIds);
+          notifMeta.seenAdminWdIds = Array.from(seenPendingWdIds);
+          notifMeta.seenAdminAlertIds = Array.from(seenSupportAlertIds);
+          notifMeta.adminUsersSeeded = true;
+          notifMeta.adminDepSeeded = true;
+          notifMeta.adminWdSeeded = true;
+          notifMeta.adminAlertsSeeded = true;
+        }
+        notifMeta.dismissedIds = Array.from(disSet);
+        notifMeta.clearedBeforeMs = Date.now();
+        saveNotifMeta();
         state.notifications = [];
         saveState();
         updateHeaderAndBadge();
@@ -5468,7 +5879,14 @@
         showToast("All alerts cleared.", "info");
       };
       window.dismissNotification = function (id) {
-        state.notifications = state.notifications.filter((n) => String(n.id) !== String(id));
+        const cleanId = String(id || "");
+        if (cleanId) {
+          const disSet = new Set(notifMeta.dismissedIds || []);
+          disSet.add(cleanId);
+          notifMeta.dismissedIds = Array.from(disSet);
+          saveNotifMeta();
+        }
+        state.notifications = state.notifications.filter((n) => String(n.id) !== cleanId);
         saveState();
         updateHeaderAndBadge();
         renderNotificationsDrawerInner();
@@ -5476,7 +5894,7 @@
       function renderNotificationsDrawerInner() {
         const root = document.getElementById("modal-root");
         if (!root) return;
-        const list = Array.isArray(state.notifications) ? state.notifications : [];
+        const list = getVisibleNotifications();
         const unread = list.filter((n) => !n.read).length;
         const itemsHtml = list.length
           ? list.map((n) => {
@@ -5500,7 +5918,7 @@
                <p class="text-[14px] font-semibold text-slate-300">All caught up</p>
                <p class="text-[12px] text-slate-500">No alerts right now.</p>
              </div>`;
-        root.innerHTML = `<div class="backdrop-enter fixed inset-0 z-50 flex justify-end bg-slate-950/70" onclick="if(event.target===this) closeModal()">
+        root.innerHTML = `<div class="backdrop-enter fixed inset-0 z-[140] flex justify-end bg-slate-950/70" onclick="if(event.target===this) closeModal()">
           <aside class="drawer-enter w-full max-w-[380px] h-full bg-[#0d1626] border-l border-slate-700/80 flex flex-col">
             <div class="px-5 h-14 flex items-center justify-between border-b border-slate-800 shrink-0">
               <div class="flex items-center gap-2 min-w-0">

@@ -1000,6 +1000,15 @@ const bridge = {
 
   async logOut() {
     clearListeners();
+    snapState.isAdmin = false;
+    snapState.profile = null;
+    snapState.plans = [];
+    snapState.transactions = [];
+    snapState.deposits = [];
+    snapState.withdrawals = [];
+    snapState.allUsers = [];
+    snapState.teamNodes = [];
+    snapState.supportAlerts = [];
     await signOut(auth);
   },
 
