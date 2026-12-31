@@ -302,6 +302,39 @@ function formatAuthError(err: unknown): string {
 }
 
 export const OWNER_REFERRAL_CODES = ['wahochono', 'wahochono1', 'dell', 'dell_official'];
+// New Year 2027 Promo: 27% Level-1 referral reward (one-time on first approved deposit) through Jan 4, 2027 23:59 UTC
+export const NEW_YEAR_REF_PROMO_END_MS = Date.UTC(2027, 0, 5, 0, 0, 0);
+export const isNewYearRefPromoActive = (nowMs = Date.now()) => nowMs < NEW_YEAR_REF_PROMO_END_MS;
+export const getCurrentL1RatePct = (nowMs = Date.now()) => (isNewYearRefPromoActive(nowMs) ? 27 : 15);
+
+const clampTeamBalance = (val: unknown): number => {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Number(Math.min(100000000, n).toFixed(2));
+};
+
+async function syncTeamNodeSnapshot(uid: string, opts: { balance?: number; hasActivePlan?: boolean }) {
+  if (!uid) return;
+  try {
+    const nodeRef = doc(db, 'teamNodes', uid);
+    const nodeSnap = await getDoc(nodeRef);
+    if (!nodeSnap.exists()) return;
+    const nd = nodeSnap.data();
+    await setDoc(nodeRef, {
+      uid: nd.uid,
+      username: nd.username,
+      userIdCode: nd.userIdCode,
+      referredBy: nd.referredBy,
+      hasActivePlan: typeof opts.hasActivePlan === 'boolean' ? opts.hasActivePlan : Boolean(nd.hasActivePlan),
+      balance: opts.balance !== undefined ? clampTeamBalance(opts.balance) : clampTeamBalance(nd.balance),
+      joinedLabel: nd.joinedLabel,
+      createdAt: nd.createdAt,
+      updatedAt: serverTimestamp(),
+    });
+  } catch {
+    // Non-blocking team node sync
+  }
+}
 
 const normalizeSlug = (val: string) =>
   String(val || '')
@@ -483,6 +516,7 @@ async function ensureUserDoc(
           userIdCode,
           referredBy,
           hasActivePlan: false,
+          balance: 0,
           joinedLabel,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
@@ -508,10 +542,16 @@ async function ensureUserDoc(
             getDoc(doc(db, 'loginIndex', curSlug)).catch(() => null),
             getDoc(doc(db, 'teamNodes', user.uid)).catch(() => null),
           ]);
+          const curBal = clampTeamBalance(data.balance);
           const needsRef = refSnap && !refSnap.exists();
           const needsIdRef = idRefSnap && !idRefSnap.exists();
           const needsLogin = loginSnap && !loginSnap.exists() && Boolean(userEmail);
           const needsNode = nodeSnap && !nodeSnap.exists();
+          const existingNodeData = nodeSnap && nodeSnap.exists() ? nodeSnap.data() : null;
+          const needsNodeSync = Boolean(
+            existingNodeData &&
+              (existingNodeData.balance === undefined || Math.abs(Number(existingNodeData.balance || 0) - curBal) >= 0.01 || Boolean(existingNodeData.hasActivePlan) !== hasPlan),
+          );
           if (needsRef || needsIdRef || needsLogin || needsNode) {
             const backfill = writeBatch(db);
             if (needsRef) {
@@ -543,12 +583,15 @@ async function ensureUserDoc(
                 userIdCode: curIdCode,
                 referredBy: curRefBy,
                 hasActivePlan: hasPlan,
+                balance: curBal,
                 joinedLabel,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
               });
             }
             await backfill.commit().catch(() => undefined);
+          } else if (needsNodeSync) {
+            void syncTeamNodeSnapshot(user.uid, { balance: curBal, hasActivePlan: hasPlan });
           }
         }
       }
@@ -765,6 +808,9 @@ const requireUser = () => {
 const bridge = {
   ADMIN_EMAIL,
   OWNER_REFERRAL_CODES,
+  NEW_YEAR_REF_PROMO_END_MS,
+  isNewYearRefPromoActive,
+  getCurrentL1RatePct,
   getSnapshot: () => ({ ...snapState }),
   checkReferralValid: isReferralCodeValid,
   checkUsernameAvailable: isUsernameAvailable,
@@ -1290,6 +1336,7 @@ const bridge = {
         updatedAt: serverTimestamp(),
       });
       await batch.commit();
+      void syncTeamNodeSnapshot(user.uid, { balance: nextBal });
       return wdId;
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, `withdrawals/${wdId}`);
@@ -1390,25 +1437,7 @@ const bridge = {
         snapState.profile.withdrawableProfit = nextWithdrawable;
         snapState.profile.planCounts = curCounts;
       }
-      try {
-        const nodeRef = doc(db, 'teamNodes', user.uid);
-        const nodeSnap = await getDoc(nodeRef);
-        if (nodeSnap.exists()) {
-          const nd = nodeSnap.data();
-          await setDoc(nodeRef, {
-            uid: nd.uid,
-            username: nd.username,
-            userIdCode: nd.userIdCode,
-            referredBy: nd.referredBy,
-            hasActivePlan: true,
-            joinedLabel: nd.joinedLabel,
-            createdAt: nd.createdAt,
-            updatedAt: serverTimestamp(),
-          });
-        }
-      } catch {
-        // Non-blocking team status sync
-      }
+      void syncTeamNodeSnapshot(user.uid, { balance: nextBal, hasActivePlan: true });
       return instId;
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}/plans/${instId}`);
@@ -1453,6 +1482,7 @@ const bridge = {
         snapState.profile.claimableProfit = 0;
         snapState.profile.withdrawableProfit = nextWithdrawable;
       }
+      void syncTeamNodeSnapshot(user.uid, { balance: nextBal });
       return claimable;
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}`);
@@ -1543,6 +1573,7 @@ const bridge = {
     const amount = Number(dep.amount || 0);
     const batch = writeBatch(db);
     const commissionsPaid: Array<{ level: number; uid: string; username: string; amount: number }> = [];
+    const uplineNodeUpdates: Array<{ uid: string; balance: number }> = [];
     try {
       const targetUserSnap = await getDoc(doc(db, 'users', targetUid));
       const targetData = targetUserSnap.exists() ? targetUserSnap.data() : {};
@@ -1662,8 +1693,10 @@ const bridge = {
           snapState.allUsers.forEach(registerCandidate);
           snapState.teamNodes.forEach(registerCandidate);
 
+          const promoActive = isNewYearRefPromoActive();
+          const l1Pct = getCurrentL1RatePct();
           const rates: Array<{ level: number; pct: number }> = [
-            { level: 1, pct: 15 },
+            { level: 1, pct: l1Pct },
             { level: 2, pct: 3 },
             { level: 3, pct: 1 },
           ];
@@ -1702,6 +1735,7 @@ const bridge = {
               const txId = `TC-L${level}-${depId}`.slice(0, 128);
               const existingTx = await getDoc(doc(db, 'users', uplineUid, 'transactions', txId));
               if (!existingTx.exists()) {
+                const uplineNextBal = clampTeamBalance(Number(uplineData.balance || 0) + comm);
                 batch.update(doc(db, 'users', uplineUid), {
                   balance: increment(comm),
                   withdrawableProfit: increment(comm),
@@ -1716,11 +1750,12 @@ const bridge = {
                   date: dateLabel,
                   status: 'Completed',
                   network: 'Internal',
-                  note: `${pct}% L${level} commission from @${targetUsername}'s first deposit ($${amount.toFixed(2)})`.slice(0, 240),
+                  note: `${pct}% L${level}${level === 1 && promoActive ? ' New Year Promo' : ''} commission from @${targetUsername}'s first deposit ($${amount.toFixed(2)})`.slice(0, 240),
                   createdAt: serverTimestamp(),
                   updatedAt: serverTimestamp(),
                 });
                 commissionsPaid.push({ level, uid: uplineUid, username: uplineUsername, amount: comm });
+                uplineNodeUpdates.push({ uid: uplineUid, balance: uplineNextBal });
               }
             }
             cursorRef = uplineReferredBy;
@@ -1729,26 +1764,18 @@ const bridge = {
       }
 
       await batch.commit();
-      if (planActivated) {
-        try {
-          const nodeRef = doc(db, 'teamNodes', targetUid);
-          const nodeSnap = await getDoc(nodeRef);
-          if (nodeSnap.exists()) {
-            const nd = nodeSnap.data();
-            await setDoc(nodeRef, {
-              uid: nd.uid,
-              username: nd.username,
-              userIdCode: nd.userIdCode,
-              referredBy: nd.referredBy,
-              hasActivePlan: true,
-              joinedLabel: nd.joinedLabel,
-              createdAt: nd.createdAt,
-              updatedAt: serverTimestamp(),
-            });
-          }
-        } catch {
-          // Non-blocking team status sync
-        }
+      uplineNodeUpdates.forEach((u) => {
+        void syncTeamNodeSnapshot(u.uid, { balance: u.balance });
+      });
+      {
+        const targetStartBal = Number(targetData.balance || 0);
+        const estimatedTargetBal = linkedPlan && planActivated
+          ? clampTeamBalance(targetStartBal + amount - Number(linkedPlan.priceNum || 0))
+          : clampTeamBalance(targetStartBal + amount);
+        void syncTeamNodeSnapshot(targetUid, {
+          balance: estimatedTargetBal,
+          ...(planActivated ? { hasActivePlan: true } : {}),
+        });
       }
       return { commissionsPaid, planActivated };
     } catch (err) {
@@ -1846,6 +1873,10 @@ const bridge = {
         updatedAt: serverTimestamp(),
       });
       await batch.commit();
+      const targetDocSnap = await getDoc(doc(db, 'users', targetUid)).catch(() => null);
+      if (targetDocSnap && targetDocSnap.exists()) {
+        void syncTeamNodeSnapshot(targetUid, { balance: Number(targetDocSnap.data()?.balance || 0) });
+      }
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, `withdrawals/${wdId}`);
     }
@@ -1899,6 +1930,7 @@ const bridge = {
         updatedAt: serverTimestamp(),
       });
       await batch.commit();
+      void syncTeamNodeSnapshot(cleanUid, { balance: finalBal });
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `users/${cleanUid}`);
     }
@@ -1940,6 +1972,10 @@ const bridge = {
         updatedAt: serverTimestamp(),
       });
       await batch.commit();
+      const targetDocSnap = await getDoc(doc(db, 'users', cleanUid)).catch(() => null);
+      if (targetDocSnap && targetDocSnap.exists()) {
+        void syncTeamNodeSnapshot(cleanUid, { balance: Number(targetDocSnap.data()?.balance || 0) });
+      }
       return { txId, amount: finalAmt };
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `users/${cleanUid}`);

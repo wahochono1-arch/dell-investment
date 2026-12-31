@@ -211,6 +211,7 @@
     <div id="modal-root"></div>
     <div id="deposit-popup-root"></div>
     <div id="bonus-popup-root"></div>
+    <div id="ny-promo-root"></div>
     <div id="support-chat-root"></div>
     <div id="lock-screen-root"></div>
     <button id="support-fab" type="button" aria-label="AI Support — Tessa (Drag to move)" title="Tessa — AI Support (Drag to move)" class="fixed bottom-[82px] right-4 lg:bottom-7 lg:right-7 z-[130] group focus:outline-none touch-none select-none cursor-grab active:cursor-grabbing">
@@ -483,6 +484,7 @@
           readIds: [],
           clearedBeforeMs: 0,
           lastAnnSig: "",
+          lastAnnDayKey: "",
           lastCustomNotifId: "",
           annSeeded: false,
           customSeeded: false,
@@ -493,6 +495,39 @@
         };
       }
       let notifMeta = createEmptyNotifMeta();
+
+      // New Year 2027 Limited-Time Referral Promo (active through Jan 4, 2027 23:59 UTC)
+      const NEW_YEAR_REF_PROMO_END_MS = Date.UTC(2027, 0, 5, 0, 0, 0);
+      const isNewYearPromoActive = () => Date.now() < NEW_YEAR_REF_PROMO_END_MS;
+      const getActiveL1RatePct = () => (isNewYearPromoActive() ? 27 : Number(appConfig.referralRates?.level1 || 15));
+      let nyPromoSlideIdx = 0;
+      let nyPromoShownUid = "";
+
+      function getLocalDayKey(now = new Date()) {
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function maskUsername(raw) {
+        const s = String(raw || "").trim().replace(/^@+/, "");
+        if (!s) return "me***";
+        if (s.length <= 2) return `${s.charAt(0)}***`;
+        if (s.length <= 4) return `${s.slice(0, 2)}***`;
+        return `${s.slice(0, 3)}***`;
+      }
+
+      function formatPromoCountdown(endMs) {
+        const ms = Math.max(0, Number(endMs || 0) - Date.now());
+        const totalSec = Math.floor(ms / 1000);
+        const d = Math.floor(totalSec / 86400);
+        const h = Math.floor((totalSec % 86400) / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        const pad = (n) => String(n).padStart(2, "0");
+        return ms <= 0 ? "Ended" : `${d}d ${pad(h)}:${pad(m)}:${pad(s)}`;
+      }
 
       function simpleNotifHash(str) {
         let h = 2166136261;
@@ -538,6 +573,7 @@
             readIds: arr(p.readIds, 1000),
             clearedBeforeMs: Number.isFinite(Number(p.clearedBeforeMs)) ? Number(p.clearedBeforeMs) : 0,
             lastAnnSig: typeof p.lastAnnSig === "string" ? p.lastAnnSig : "",
+            lastAnnDayKey: typeof p.lastAnnDayKey === "string" ? p.lastAnnDayKey : "",
             lastCustomNotifId: typeof p.lastCustomNotifId === "string" ? p.lastCustomNotifId : "",
             annSeeded: Boolean(p.annSeeded),
             customSeeded: Boolean(p.customSeeded),
@@ -784,7 +820,7 @@
         }
         if (isNotifActive()) {
           try { localStorage.setItem(NOTIF_PREF_KEY, "0"); } catch {}
-          showToast("Device alerts paused.", "info");
+          showToast("Device notifications paused.", "info");
           renderCurrentRoute();
           return;
         }
@@ -796,7 +832,7 @@
           const perm = await Notification.requestPermission();
           if (perm === "granted") {
             localStorage.setItem(NOTIF_PREF_KEY, "1");
-            sendDeviceNotification("Dell Tech Alerts Active", "You will receive profit, bonus & announcement notifications.", "dell-test");
+            sendDeviceNotification("Dell Tech Notifications Active", "You will receive profit, bonus & daily announcement notifications.", "dell-test");
             showToast("Notifications enabled!", "success");
           } else {
             showToast("Notification permission was not granted.", "warning");
@@ -1172,43 +1208,45 @@
             appConfig.announcementBody = snap.settings.announcementBody.trim();
             if (appConfig.announcements[0]?.id === "ann-ny") appConfig.announcements[0].body = appConfig.announcementBody;
           }
-          // Per-UID announcements & custom broadcast alerts (signed-in users only)
+          // Per-UID announcements (delivered cleanly once per day + on newly updated announcement)
           if (snap.isSignedIn && snap.uid) {
             const annSig = `${appConfig.announcementEnabled ? "1" : "0"}|${appConfig.announcementTitle || ""}|${appConfig.announcementBody || ""}`;
-            const annId = `ann-${simpleNotifHash(annSig)}`;
-            if (!annInitDone) {
-              if (!notifMeta.annSeeded) {
-                notifMeta.annSeeded = true;
+            const todayKey = getLocalDayKey();
+            const annDailyId = `ann-day-${todayKey}`;
+            const annUpdateId = `ann-${simpleNotifHash(annSig)}`;
+            const annTitle = appConfig.announcementTitle || "New Announcement";
+            const annBody = appConfig.announcementBody || "";
+            if (appConfig.announcementEnabled) {
+              if (notifMeta.lastAnnDayKey !== todayKey) {
+                notifMeta.lastAnnDayKey = todayKey;
                 notifMeta.lastAnnSig = annSig;
+                notifMeta.annSeeded = true;
                 saveNotifMeta();
-              } else if (appConfig.announcementEnabled && annSig !== notifMeta.lastAnnSig) {
+                if (pushUserNotification({
+                  id: annDailyId,
+                  title: annTitle,
+                  time: "Today",
+                  body: annBody,
+                  read: false,
+                })) {
+                  sendDeviceNotification(annTitle, annBody, annDailyId);
+                }
+              } else if (notifMeta.annSeeded && annSig !== notifMeta.lastAnnSig) {
                 notifMeta.lastAnnSig = annSig;
                 saveNotifMeta();
                 if (pushUserNotification({
-                  id: annId,
-                  title: appConfig.announcementTitle || "New Announcement",
+                  id: annUpdateId,
+                  title: annTitle,
                   time: "Just now",
-                  body: appConfig.announcementBody || "",
+                  body: annBody,
                   read: false,
                 })) {
-                  sendDeviceNotification(appConfig.announcementTitle || "Dell Tech Announcement", appConfig.announcementBody || "", annId);
+                  showToast(`Announcement: ${annTitle}`, "info");
+                  sendDeviceNotification(annTitle, annBody, annUpdateId);
                 }
               }
-              annInitDone = true;
-            } else if (appConfig.announcementEnabled && annSig !== notifMeta.lastAnnSig) {
-              notifMeta.lastAnnSig = annSig;
-              saveNotifMeta();
-              if (pushUserNotification({
-                id: annId,
-                title: appConfig.announcementTitle || "New Announcement",
-                time: "Just now",
-                body: appConfig.announcementBody || "",
-                read: false,
-              })) {
-                showToast(`Announcement: ${appConfig.announcementTitle}`, "info");
-                sendDeviceNotification(appConfig.announcementTitle || "Dell Tech Announcement", appConfig.announcementBody || "", annId);
-              }
             }
+            annInitDone = true;
             // Custom broadcast notification sent by Admin from Settings
             const cId = typeof snap.settings.customNotifId === "string" ? snap.settings.customNotifId.trim() : "";
             const cTitle = typeof snap.settings.customNotifTitle === "string" ? snap.settings.customNotifTitle.trim() : "";
@@ -1655,6 +1693,9 @@
           if (dpRoot) dpRoot.innerHTML = "";
           const bpRoot = document.getElementById("bonus-popup-root");
           if (bpRoot) bpRoot.innerHTML = "";
+          const nyRoot = document.getElementById("ny-promo-root");
+          if (nyRoot) nyRoot.innerHTML = "";
+          nyPromoShownUid = "";
           clearSessionLockKeys();
         }
         syncAuthShellVisibility();
@@ -1662,6 +1703,7 @@
         if (fbSnap.isSignedIn) {
           if (sessionLocked) renderLockScreen();
           renderCurrentRoute();
+          maybeShowNewYearPromoSlide(fbSnap.uid);
           const modalRoot = document.getElementById("modal-root");
           const modalTag = document.activeElement?.tagName;
           const isEditingSettings = adminTab === "settings" && modalRoot && modalRoot.innerHTML.includes("adm-wdfee");
@@ -1883,6 +1925,9 @@
           if (anyPlanUnlocked && (location.hash === "#/plans" || location.hash === "#/")) {
             renderCurrentRoute();
           }
+          document.querySelectorAll("[data-ny-promo-countdown]").forEach((el) => {
+            el.textContent = formatPromoCountdown(NEW_YEAR_REF_PROMO_END_MS);
+          });
         };
         tick();
         tickTimer = setInterval(tick, 1000);
@@ -1987,7 +2032,7 @@
             username: String(u.username || prev?.username || "member"),
             userIdCode: String(u.userIdCode || prev?.userIdCode || ""),
             email: isFull ? String(u.email || "") : String(prev?.email || ""),
-            balance: isFull ? Number(u.balance || 0) : Number(prev?.balance || 0),
+            balance: isFull ? Number(u.balance ?? prev?.balance ?? 0) : Number(u.balance ?? prev?.balance ?? 0),
             referredBy: normRef(u.referredBy || prev?.referredBy || ""),
             hasActivePlan: Boolean(hasPlan || prev?.hasActivePlan),
             joinedLabel: joined || prev?.joinedLabel || "Recent",
@@ -2029,7 +2074,7 @@
         });
 
         const rates = {
-          1: Number(appConfig.referralRates?.level1 || 15) / 100,
+          1: getActiveL1RatePct() / 100,
           2: Number(appConfig.referralRates?.level2 || 3) / 100,
           3: Number(appConfig.referralRates?.level3 || 1) / 100,
         };
@@ -5779,6 +5824,9 @@
           activeNotifContextUid = "";
           activeNotifContextAdmin = false;
           notifMeta = createEmptyNotifMeta();
+          nyPromoShownUid = "";
+          const nyEl = document.getElementById("ny-promo-root");
+          if (nyEl) nyEl.innerHTML = "";
           authMode = "login";
           authErrorMsg = "";
           if (window.fbBridge) await window.fbBridge.logOut();
@@ -5828,6 +5876,20 @@
         });
       };
 
+      window.markNotificationRead = function (id) {
+        const cleanId = String(id || "");
+        if (!cleanId) return;
+        const target = state.notifications.find((n) => String(n.id) === cleanId);
+        if (!target || target.read) return;
+        target.read = true;
+        const readSet = new Set(notifMeta.readIds || []);
+        readSet.add(cleanId);
+        notifMeta.readIds = Array.from(readSet);
+        saveNotifMeta();
+        saveState();
+        updateHeaderAndBadge();
+        renderNotificationsDrawerInner();
+      };
       window.markAllNotificationsRead = function () {
         const visible = getVisibleNotifications();
         const readSet = new Set(notifMeta.readIds || []);
@@ -5838,7 +5900,7 @@
         saveState();
         updateHeaderAndBadge();
         renderNotificationsDrawerInner();
-        showToast("All alerts marked as read.", "info");
+        showToast("All notifications marked as read.", "info");
       };
       window.clearAllNotifications = function () {
         const disSet = new Set(notifMeta.dismissedIds || []);
@@ -5876,9 +5938,10 @@
         saveState();
         updateHeaderAndBadge();
         renderNotificationsDrawerInner();
-        showToast("All alerts cleared.", "info");
+        showToast("All notifications cleared.", "info");
       };
-      window.dismissNotification = function (id) {
+      window.dismissNotification = function (id, evt) {
+        if (evt && typeof evt.stopPropagation === "function") evt.stopPropagation();
         const cleanId = String(id || "");
         if (cleanId) {
           const disSet = new Set(notifMeta.dismissedIds || []);
@@ -5900,37 +5963,37 @@
           ? list.map((n) => {
               const isRead = Boolean(n.read);
               const safeId = escapeHtml(String(n.id || "")).replace(/'/g, "\\'");
-              return `<div class="p-3 rounded-xl border transition-colors ${isRead ? "border-slate-800/80 bg-slate-900/30 opacity-75" : "border-cyan-500/40 bg-cyan-950/20"}">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="flex items-start gap-2 min-w-0">
-                    ${isRead ? `<span class="mt-1.5 w-2 h-2 rounded-full bg-slate-600 shrink-0"></span>` : `<span class="mt-1.5 w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.85)] shrink-0"></span>`}
-                    <div class="min-w-0">
-                      <p class="text-[13px] font-semibold ${isRead ? "text-slate-300" : "text-white"} break-words">${escapeHtml(n.title)}</p>
-                      <p class="text-[12px] ${isRead ? "text-slate-500" : "text-slate-300"} mt-0.5 leading-relaxed break-words">${escapeHtml(n.body)}</p>
-                      <p class="text-[10.5px] text-slate-500 mt-1">${escapeHtml(n.time || "")}${isRead ? " · Read" : " · Unread"}</p>
+              return `<div role="button" tabindex="0" onclick="markNotificationRead('${safeId}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();markNotificationRead('${safeId}');}" class="p-3.5 rounded-xl border transition-all duration-200 cursor-pointer select-none ${isRead ? "bg-slate-100 border-slate-300/90 text-slate-800 shadow-sm hover:bg-slate-50" : "bg-[#071525] border-cyan-400/55 text-white shadow-[0_4px_16px_rgba(34,211,238,0.12)] hover:border-cyan-300/80"}">
+                <div class="flex items-start justify-between gap-2.5">
+                  <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                    ${isRead ? `<span class="mt-1.5 w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>` : `<span class="mt-1.5 w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)] shrink-0"></span>`}
+                    <div class="min-w-0 flex-1">
+                      <p class="text-[13px] font-bold ${isRead ? "text-slate-900" : "text-white"} break-words leading-snug">${escapeHtml(n.title)}</p>
+                      <p class="text-[12px] ${isRead ? "text-slate-600" : "text-slate-200"} mt-1 leading-relaxed break-words">${escapeHtml(n.body)}</p>
+                      <p class="text-[10.5px] font-medium ${isRead ? "text-slate-500" : "text-cyan-300"} mt-1.5">${escapeHtml(n.time || "")}${isRead ? " · Read" : " · New · Tap to read"}</p>
                     </div>
                   </div>
-                  <button type="button" aria-label="Dismiss alert" onclick="dismissNotification('${safeId}')" class="w-6 h-6 rounded-lg text-slate-500 hover:text-rose-300 hover:bg-slate-800 flex items-center justify-center shrink-0 text-[13px]">×</button>
+                  <button type="button" aria-label="Dismiss notification" onclick="dismissNotification('${safeId}', event)" class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 text-[14px] transition-colors ${isRead ? "text-slate-500 hover:text-rose-600 hover:bg-slate-200" : "text-slate-400 hover:text-rose-300 hover:bg-slate-800"}">×</button>
                 </div>
               </div>`;
             }).join("")
           : `<div class="py-14 text-center space-y-1.5">
                <p class="text-[14px] font-semibold text-slate-300">All caught up</p>
-               <p class="text-[12px] text-slate-500">No alerts right now.</p>
+               <p class="text-[12px] text-slate-500">No notifications right now.</p>
              </div>`;
         root.innerHTML = `<div class="backdrop-enter fixed inset-0 z-[140] flex justify-end bg-slate-950/70" onclick="if(event.target===this) closeModal()">
           <aside class="drawer-enter w-full max-w-[380px] h-full bg-[#0d1626] border-l border-slate-700/80 flex flex-col">
             <div class="px-5 h-14 flex items-center justify-between border-b border-slate-800 shrink-0">
               <div class="flex items-center gap-2 min-w-0">
-                <h2 class="font-display font-bold text-white">Alerts</h2>
-                <span class="px-2 py-0.5 rounded-md text-[10.5px] font-semibold ${unread > 0 ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/35" : "bg-slate-800 text-slate-400"}">${unread > 0 ? `${unread} unread` : "All read"}</span>
+                <h2 class="font-display font-bold text-white">Notifications</h2>
+                <span class="px-2 py-0.5 rounded-md text-[10.5px] font-semibold ${unread > 0 ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/35" : "bg-slate-800 text-slate-400"}">${unread > 0 ? `${unread} new` : "All read"}</span>
               </div>
-              <button type="button" onclick="closeModal()" aria-label="Close alerts" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+              <button type="button" onclick="closeModal()" aria-label="Close notifications" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
             </div>
-            <div class="p-4 flex-1 overflow-y-auto space-y-2">${itemsHtml}</div>
+            <div class="p-4 flex-1 overflow-y-auto space-y-2.5">${itemsHtml}</div>
             <div class="p-4 border-t border-slate-800 grid grid-cols-2 gap-2 shrink-0">
-              <button type="button" onclick="markAllNotificationsRead()" ${unread === 0 ? "disabled" : ""} class="min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-[12.5px] font-semibold disabled:opacity-45">Mark all read</button>
-              <button type="button" onclick="clearAllNotifications()" ${list.length === 0 ? "disabled" : ""} class="min-h-[40px] rounded-xl border border-rose-500/40 bg-rose-950/25 hover:bg-rose-950/45 text-rose-200 text-[12.5px] font-semibold disabled:opacity-40">Clear all</button>
+              <button type="button" onclick="markAllNotificationsRead()" ${unread === 0 ? "disabled" : ""} class="min-h-[40px] rounded-xl bg-slate-100 hover:bg-white text-slate-900 text-[12.5px] font-semibold disabled:opacity-40 transition-colors">Mark all read</button>
+              <button type="button" onclick="clearAllNotifications()" ${list.length === 0 ? "disabled" : ""} class="min-h-[40px] rounded-xl border border-rose-500/40 bg-rose-950/25 hover:bg-rose-950/45 text-rose-200 text-[12.5px] font-semibold disabled:opacity-40 transition-colors">Clear all</button>
             </div>
           </aside>
         </div>`;
@@ -5940,7 +6003,136 @@
         renderNotificationsDrawerInner();
       }
       window.openInfoModal = () => openModal({ title: appConfig.brandName, subtitle: "Simple 3-Step Guide", bodyHtml: `<div class="text-[12.5px] text-slate-300 space-y-2 leading-relaxed"><p><strong>1. Deposit:</strong> Pick BEP20, ETH, TRC20, or BTC inside Deposit and send funds (1–10 min review).</p><p><strong>2. Buy VIP:</strong> Tap Buy Now on any unlocked VIP plan.</p><p><strong>3. Claim Daily:</strong> Claim Day-1 right away, then tap Claim every day at 13:00 UTC (${escapeHtml(getCurrentIstCycleInfo().localTargetLabel)}).</p></div>`, footerHtml: `<button onclick="copyAppUrl()" class="px-4 min-h-[40px] rounded-xl border border-cyan-500/40 text-cyan-300 text-[12.5px] font-semibold">Copy Link</button><button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Close</button>` });
-      window.openTeamRulesModal = () => openModal({ title: "Team Rules", subtitle: "First Investment Only", bodyHtml: `<div class="space-y-3"><div class="grid grid-cols-3 gap-2 text-center"><div class="rounded-xl bg-cyan-950/30 border border-cyan-500/30 p-3"><p class="text-[11px] text-slate-300">Level 1</p><p class="font-display font-bold text-[24px] text-cyan-300">15%</p></div><div class="rounded-xl bg-blue-950/30 border border-blue-500/30 p-3"><p class="text-[11px] text-slate-300">Level 2</p><p class="font-display font-bold text-[24px] text-blue-300">3%</p></div><div class="rounded-xl bg-amber-950/20 border border-gold-soft/40 p-3"><p class="text-[11px] text-slate-300">Level 3</p><p class="font-display font-bold text-[24px] text-gold-light">1%</p></div></div><p class="text-[12px] text-slate-300 leading-relaxed">When a new member's <strong>first deposit</strong> is approved, all 3 upline levels automatically receive their commission directly in <strong>Balance</strong>.</p></div>`, footerHtml: `<button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Got it</button>` });
+      window.openTeamRulesModal = () => {
+        const promo = isNewYearPromoActive();
+        const l1 = getActiveL1RatePct();
+        openModal({
+          title: "Team Rules",
+          subtitle: promo ? "New Year 27% Special · Until Jan 4, 2027" : "First Investment Only",
+          bodyHtml: `<div class="space-y-3">
+            ${promo ? `<div class="rounded-xl border border-amber-400/50 bg-gradient-to-r from-amber-500/15 to-cyan-500/10 p-3 text-[12px] text-amber-100 leading-relaxed"><p class="font-bold text-amber-300">Happy New Year 2027 Offer — One-Time 27% Bonus</p><p class="mt-0.5 text-slate-200">Until <strong>January 4, 2027</strong>, every new Level 1 referral earns you <strong class="text-amber-300">27% USDT</strong> (normally 15%) on their first approved deposit! <span class="font-mono text-cyan-300" data-ny-promo-countdown>${formatPromoCountdown(NEW_YEAR_REF_PROMO_END_MS)}</span></p></div>` : ""}
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-xl ${promo ? "bg-amber-950/35 border border-amber-400/50" : "bg-cyan-950/30 border border-cyan-500/30"} p-3"><p class="text-[11px] text-slate-300">Level 1${promo ? " · Promo" : ""}</p><p class="font-display font-bold text-[24px] ${promo ? "text-amber-300" : "text-cyan-300"}">${l1}%</p>${promo ? `<p class="text-[10px] text-slate-400 line-through">Normally 15%</p>` : ""}</div>
+              <div class="rounded-xl bg-blue-950/30 border border-blue-500/30 p-3"><p class="text-[11px] text-slate-300">Level 2</p><p class="font-display font-bold text-[24px] text-blue-300">3%</p></div>
+              <div class="rounded-xl bg-amber-950/20 border border-gold-soft/40 p-3"><p class="text-[11px] text-slate-300">Level 3</p><p class="font-display font-bold text-[24px] text-gold-light">1%</p></div>
+            </div>
+            <p class="text-[12px] text-slate-300 leading-relaxed">When a new member's <strong>first deposit</strong> is approved, all 3 upline levels automatically receive their one-time commission directly in <strong>Balance</strong>. Member privacy is protected — only masked usernames and balances appear in your Team list.</p>
+          </div>`,
+          footerHtml: `<button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Got it</button>`,
+        });
+      };
+
+      // Happy New Year 2027 Welcome & 27% Referral Promo Slide (shows on login until Jan 4, 2027)
+      window.setNewYearPromoSlide = function (idx) {
+        nyPromoSlideIdx = idx === 1 ? 1 : 0;
+        renderNewYearPromoSlide();
+      };
+      window.closeNewYearPromoSlide = function () {
+        const root = document.getElementById("ny-promo-root");
+        if (root) root.innerHTML = "";
+        if (!document.getElementById("modal-root")?.innerHTML?.trim()) {
+          document.body.style.overflow = "";
+        }
+      };
+      function renderNewYearPromoSlide() {
+        const root = document.getElementById("ny-promo-root");
+        if (!root) return;
+        const countdown = formatPromoCountdown(NEW_YEAR_REF_PROMO_END_MS);
+        const slideBody = nyPromoSlideIdx === 0
+          ? `<div class="space-y-4 text-center">
+               <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 text-slate-950 flex items-center justify-center shadow-[0_10px_30px_rgba(251,191,36,0.35)]">
+                 <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 5 5.6.8-4 3.9.9 5.5L12 14.6l-4.9 2.6.9-5.5-4-3.9 5.6-.8z"/></svg>
+               </div>
+               <div class="space-y-1.5">
+                 <p class="text-[10.5px] font-bold uppercase tracking-[0.22em] text-amber-300">Season's Greetings · Until Jan 4, 2027</p>
+                 <h2 class="font-display font-extrabold text-[26px] leading-tight text-white">Happy New Year 2027!</h2>
+                 <p class="text-[13px] text-slate-200 leading-relaxed">Warmest wishes from the entire <strong class="text-white">Dell Tech Team</strong>! May 2027 bring you steady growth, exciting milestones, and rewarding progress every single day.</p>
+               </div>
+               <div class="grid grid-cols-3 gap-2 text-center pt-1">
+                 <div class="rounded-xl border border-slate-700/80 bg-slate-900/75 p-2.5">
+                   <p class="text-[11px] font-bold text-cyan-300">13:00 UTC</p>
+                   <p class="text-[10px] text-slate-400 mt-0.5">Daily Claims</p>
+                 </div>
+                 <div class="rounded-xl border border-slate-700/80 bg-slate-900/75 p-2.5">
+                   <p class="text-[11px] font-bold text-amber-300">VIP 1 → 6</p>
+                   <p class="text-[10px] text-slate-400 mt-0.5">Fleet Plans</p>
+                 </div>
+                 <div class="rounded-xl border border-slate-700/80 bg-slate-900/75 p-2.5">
+                   <p class="text-[11px] font-bold text-emerald-300">24/7 Care</p>
+                   <p class="text-[10px] text-slate-400 mt-0.5">Tessa Support</p>
+                 </div>
+               </div>
+               <div class="rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-[11.5px] text-amber-100">
+                 Tap <strong>Next</strong> to unlock your limited-time <strong>27% New Year Referral Reward</strong>!
+               </div>
+               <div class="flex items-center gap-2 pt-1">
+                 <button type="button" onclick="closeNewYearPromoSlide()" class="px-4 min-h-[42px] rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-[12.5px] font-semibold">Close</button>
+                 <button type="button" onclick="setNewYearPromoSlide(1)" class="flex-1 min-h-[42px] rounded-xl bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-slate-950 text-[13px] font-extrabold shadow-lg shadow-amber-500/20">Next: 27% Gift →</button>
+               </div>
+             </div>`
+          : `<div class="space-y-4 text-center">
+               <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-amber-400/50 bg-amber-500/15 text-[10.5px] font-bold uppercase tracking-wider text-amber-200">
+                 <span>New Year Offer · Ends Jan 4, 2027</span>
+               </div>
+               <div class="space-y-1">
+                 <p class="text-[12px] text-slate-300">One-Time Level 1 Referral Reward</p>
+                 <div class="flex items-center justify-center gap-3">
+                   <span class="font-display font-bold text-[22px] text-slate-400 line-through">15%</span>
+                   <span class="text-amber-300 font-bold text-[20px]">→</span>
+                   <span class="font-display font-extrabold text-[44px] leading-none bg-gradient-to-b from-amber-100 via-yellow-300 to-amber-500 bg-clip-text text-transparent">27%</span>
+                 </div>
+                 <p class="text-[12.5px] font-semibold text-emerald-300">Instant USDT Credit · One-Time Bonus</p>
+               </div>
+               <p class="text-[12.5px] text-slate-200 leading-relaxed">Invite new members using your referral link before <strong class="text-white">January 4, 2027</strong> and earn <strong class="text-amber-300">27% USDT</strong> (normally 15%) on their first approved deposit. One-time reward per new referral! Level 2 (3%) &amp; Level 3 (1%) remain active too.</p>
+               <div class="rounded-xl border border-cyan-500/35 bg-slate-950/70 px-3 py-2 flex items-center justify-between text-[11.5px]">
+                 <span class="text-slate-400">Offer ends in</span>
+                 <span class="font-mono font-bold text-cyan-300 tabular-nums" data-ny-promo-countdown>${countdown}</span>
+               </div>
+               <div class="grid grid-cols-2 gap-2">
+                 <button type="button" onclick="copyReferralLink()" class="min-h-[40px] rounded-xl border border-cyan-400/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 text-[12px] font-bold">Copy Ref Link</button>
+                 <button type="button" onclick="closeNewYearPromoSlide();location.hash='#/team'" class="min-h-[40px] rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 text-[12px] font-extrabold">Invite Team →</button>
+               </div>
+               <div class="flex items-center justify-between pt-0.5">
+                 <button type="button" onclick="setNewYearPromoSlide(0)" class="text-[12px] font-semibold text-slate-400 hover:text-white px-2 py-1">← Back</button>
+                 <button type="button" onclick="closeNewYearPromoSlide()" class="text-[12px] font-semibold text-amber-300 hover:text-amber-200 px-2 py-1">Got It</button>
+               </div>
+             </div>`;
+        root.innerHTML = `<div class="backdrop-enter fixed inset-0 z-[145] bg-slate-950/80 backdrop-blur-[4px] flex items-center justify-center px-4" onclick="if(event.target===this) closeNewYearPromoSlide()">
+          <div role="dialog" aria-modal="true" aria-label="Happy New Year 2027 Offer" class="toast-enter relative w-full max-w-[390px] overflow-hidden rounded-3xl border border-amber-400/55 bg-gradient-to-b from-[#211808] via-[#0e1729] to-[#080f1d] p-5 sm:p-6 shadow-[0_24px_70px_rgba(0,0,0,0.65)]">
+            <div class="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-56 h-32 rounded-full bg-amber-400/20 blur-3xl"></div>
+            <button type="button" onclick="closeNewYearPromoSlide()" aria-label="Close greeting" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-lg bg-slate-900/60 hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center z-10">✕</button>
+            <div class="relative pt-1">${slideBody}</div>
+            <div class="relative flex items-center justify-center gap-2 mt-4">
+              <button type="button" onclick="setNewYearPromoSlide(0)" aria-label="Slide 1" class="h-1.5 rounded-full transition-all ${nyPromoSlideIdx === 0 ? "w-6 bg-amber-400" : "w-1.5 bg-slate-600"}"></button>
+              <button type="button" onclick="setNewYearPromoSlide(1)" aria-label="Slide 2" class="h-1.5 rounded-full transition-all ${nyPromoSlideIdx === 1 ? "w-6 bg-amber-400" : "w-1.5 bg-slate-600"}"></button>
+            </div>
+          </div>
+        </div>`;
+        document.body.style.overflow = "hidden";
+      }
+      window.openNewYearPromoSlide = function (slideIdx = 0) {
+        if (!isNewYearPromoActive()) return;
+        nyPromoSlideIdx = slideIdx === 1 ? 1 : 0;
+        renderNewYearPromoSlide();
+      };
+      function maybeShowNewYearPromoSlide(uid) {
+        if (!uid || !isNewYearPromoActive()) return;
+        if (sessionLocked) return;
+        const cleanUid = String(uid);
+        if (nyPromoShownUid === cleanUid) return;
+        const sKey = `dell_ny27_slide_${cleanUid}`;
+        try {
+          if (sessionStorage.getItem(sKey) === "1") { nyPromoShownUid = cleanUid; return; }
+          sessionStorage.setItem(sKey, "1");
+        } catch {}
+        nyPromoShownUid = cleanUid;
+        nyPromoSlideIdx = 0;
+        setTimeout(() => {
+          if (fbSnap.isSignedIn && !sessionLocked && !document.getElementById("modal-root")?.innerHTML?.trim()) {
+            renderNewYearPromoSlide();
+          }
+        }, 450);
+      }
       window.openTermsPrivacyModal = function (tab = "terms") {
         const feePct = Number.isFinite(Number(appConfig.withdrawFeePct)) ? Number(appConfig.withdrawFeePct) : 1;
         const t = tab === "privacy" ? "privacy" : tab === "rules" ? "rules" : "terms";
@@ -6072,6 +6264,7 @@
         if (appConfig.announcementEnabled === false) return "";
         const title = appConfig.announcementTitle || "Happy New Year 2027!";
         const body = appConfig.announcementBody || "Wishing our entire Dell Tech community a prosperous New Year 2027!";
+        const promo = isNewYearPromoActive();
         return `
           <section class="relative overflow-hidden rounded-2xl border border-amber-400/45 bg-gradient-to-br from-[#231907] via-[#131d31] to-[#0b1526] p-4 shadow-lg">
             <div class="flex items-start gap-3">
@@ -6082,6 +6275,7 @@
                 <p class="text-[10px] font-bold uppercase tracking-widest text-amber-300">Official Announcement</p>
                 <h2 class="font-display font-bold text-[15.5px] text-white mt-0.5 leading-snug">${escapeHtml(title)}</h2>
                 <p class="text-[11.5px] text-slate-200/90 mt-1 leading-relaxed">${escapeHtml(body)}</p>
+                ${promo ? `<div class="mt-2.5 flex flex-wrap items-center gap-2"><button type="button" onclick="openNewYearPromoSlide(1)" class="px-3 min-h-[30px] rounded-lg bg-amber-400/90 hover:bg-amber-300 text-slate-950 text-[11px] font-bold">27% Referral Offer →</button><span class="text-[10.5px] font-mono text-cyan-300" data-ny-promo-countdown>${formatPromoCountdown(NEW_YEAR_REF_PROMO_END_MS)}</span></div>` : ""}
               </div>
             </div>
           </section>`;
@@ -6356,6 +6550,9 @@
 
       window.setTeamLevel = (l) => { teamLevel = l; renderTeam(); };
       function renderTeam() {
+        const admin = isAdminUser();
+        const promo = isNewYearPromoActive();
+        const l1Pct = getActiveL1RatePct();
         const tree = buildRealTeamTree();
         const list = tree[teamLevel] || [];
         const code = getReferralCode();
@@ -6363,9 +6560,17 @@
         document.getElementById("app-content").innerHTML = `
           <div class="view-enter space-y-4 lg:space-y-5">
             <div class="flex items-end justify-between gap-2">
-              <div><h1 class="plan-title-type font-extrabold text-[24px] lg:text-[28px] text-white">TEAM</h1><p class="text-[12.5px] text-slate-400">15% / 3% / 1% on first investment only</p></div>
+              <div><h1 class="plan-title-type font-extrabold text-[24px] lg:text-[28px] text-white">TEAM</h1><p class="text-[12.5px] text-slate-400">${l1Pct}%${promo ? " New Year Promo (was 15%)" : ""} / 3% / 1% on first investment only</p></div>
               <div class="text-right"><p class="text-[10.5px] text-slate-400">Total Members</p><p class="font-mono font-bold text-[18px] lg:text-[22px] text-cyan-300 leading-none">${tree.total}</p></div>
             </div>
+            ${promo ? `
+              <button type="button" onclick="openNewYearPromoSlide(1)" class="w-full text-left rounded-2xl border border-amber-400/50 bg-gradient-to-r from-[#261a06] via-[#121e33] to-[#0a1829] px-4 py-3 flex items-center justify-between gap-3 hover:border-amber-300 transition-colors">
+                <div class="min-w-0">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300">New Year 2027 Special · Until Jan 4</p>
+                  <p class="text-[12.5px] text-slate-100 mt-0.5">Earn <strong class="text-amber-300">27% USDT</strong> (normally 15%) one-time on each new referral's first approved deposit!</p>
+                </div>
+                <span class="font-mono text-[11px] font-bold text-cyan-300 shrink-0" data-ny-promo-countdown>${formatPromoCountdown(NEW_YEAR_REF_PROMO_END_MS)}</span>
+              </button>` : ""}
             <div class="space-y-4 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0 lg:items-start">
               <div class="space-y-4 lg:col-span-5">
                 <section class="glass-card-cyan rounded-2xl p-4 flex items-center justify-between gap-3">
@@ -6391,7 +6596,7 @@
                   <div class="flex gap-2"><input readonly value="${escapeHtml(link)}" class="flex-1 min-w-0 h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 font-mono text-[11px]" /><button type="button" onclick="copyReferralLink()" class="px-3.5 h-10 rounded-xl bg-cyan-500 text-slate-950 text-[12px] font-bold shrink-0">Copy Link</button></div>
                 </section>
                 <section class="glass-card-cyan rounded-2xl p-4 grid grid-cols-3 gap-2 text-center">
-                  <div class="rounded-xl bg-slate-950/70 border border-cyan-500/30 py-2.5 px-1"><p class="text-[11px] text-slate-400">L1 · 15%</p><p class="plan-price-type text-[22px] text-cyan-300">${tree[1].length}</p><p class="text-[10.5px] font-mono text-emerald-300 mt-0.5">${formatCurrency(tree.profitByLevel[1] || 0)}</p></div>
+                  <div class="rounded-xl bg-slate-950/70 border ${promo ? "border-amber-400/45" : "border-cyan-500/30"} py-2.5 px-1"><p class="text-[11px] ${promo ? "text-amber-300 font-semibold" : "text-slate-400"}">L1 · ${l1Pct}%</p><p class="plan-price-type text-[22px] ${promo ? "text-amber-300" : "text-cyan-300"}">${tree[1].length}</p><p class="text-[10.5px] font-mono text-emerald-300 mt-0.5">${formatCurrency(tree.profitByLevel[1] || 0)}</p></div>
                   <div class="rounded-xl bg-slate-950/70 border border-blue-500/30 py-2.5 px-1"><p class="text-[11px] text-slate-400">L2 · 3%</p><p class="plan-price-type text-[22px] text-blue-300">${tree[2].length}</p><p class="text-[10.5px] font-mono text-emerald-300 mt-0.5">${formatCurrency(tree.profitByLevel[2] || 0)}</p></div>
                   <div class="rounded-xl bg-slate-950/70 border border-gold-soft/35 py-2.5 px-1"><p class="text-[11px] text-slate-400">L3 · 1%</p><p class="plan-price-type text-[22px] text-gold-light">${tree[3].length}</p><p class="text-[10.5px] font-mono text-emerald-300 mt-0.5">${formatCurrency(tree.profitByLevel[3] || 0)}</p></div>
                 </section>
@@ -6400,17 +6605,30 @@
                 <div class="grid grid-cols-3 gap-1 p-1.5 bg-slate-900/50 border-b border-slate-800">${[1, 2, 3].map((l) => `<button type="button" onclick="setTeamLevel(${l})" class="min-h-[36px] rounded-lg text-[12px] font-semibold ${teamLevel === l ? "bg-cyan-500 text-slate-950" : "text-slate-400"}">L${l} (${tree[l].length})</button>`).join("")}</div>
                 <div class="divide-y divide-slate-800">
                   ${list.length
-                    ? list.map((m) => `
-                      <div class="px-4 py-3 flex justify-between items-center gap-2 text-[12.5px]">
-                        <div class="min-w-0">
-                          <p class="font-mono font-semibold text-white truncate">@${escapeHtml(m.username)} <span class="text-[10.5px] text-slate-400 font-normal">· ${escapeHtml(m.userIdCode)}</span></p>
-                          <p class="text-[11px] text-slate-400">${escapeHtml(m.joinedLabel)} · Invited by <span class="font-mono text-slate-300">${escapeHtml(m.referredBy || "—")}</span></p>
-                        </div>
-                        <div class="text-right shrink-0">
-                          <p class="font-mono text-[11.5px] font-bold ${(m.teamProfit || 0) > 0 ? "text-emerald-300" : "text-slate-400"}">${formatCurrency(m.teamProfit || 0)}</p>
-                          <p class="${m.hasActivePlan ? "text-emerald-300" : "text-amber-300"} font-semibold text-[10.5px]">${m.hasActivePlan ? "Active" : (m.firstDeposit || 0) > 0 ? "Deposited" : "No Deposit"}</p>
-                        </div>
-                      </div>`).join("")
+                    ? list.map((m) => admin
+                        ? `<div class="px-4 py-3 flex justify-between items-center gap-2 text-[12.5px]">
+                             <div class="min-w-0">
+                               <p class="font-mono font-semibold text-white truncate">@${escapeHtml(m.username)} <span class="text-[10.5px] text-slate-400 font-normal">· ${escapeHtml(m.userIdCode)}</span></p>
+                               <p class="text-[11px] text-slate-400">${escapeHtml(m.joinedLabel)} · Invited by <span class="font-mono text-slate-300">${escapeHtml(m.referredBy || "—")}</span> · Bal: <span class="font-mono text-cyan-300">${formatCurrency(m.balance || 0)}</span></p>
+                             </div>
+                             <div class="text-right shrink-0">
+                               <p class="font-mono text-[11.5px] font-bold ${(m.teamProfit || 0) > 0 ? "text-emerald-300" : "text-slate-400"}">${formatCurrency(m.teamProfit || 0)}</p>
+                               <p class="${m.hasActivePlan ? "text-emerald-300" : "text-amber-300"} font-semibold text-[10.5px]">${m.hasActivePlan ? "Active" : (m.firstDeposit || 0) > 0 ? "Deposited" : "No Deposit"}</p>
+                             </div>
+                           </div>`
+                        : `<div class="px-4 py-3 flex justify-between items-center gap-3 text-[12.5px]">
+                             <div class="flex items-center gap-2.5 min-w-0">
+                               <div class="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[11px] font-mono font-bold flex items-center justify-center shrink-0">L${teamLevel}</div>
+                               <div class="min-w-0">
+                                 <p class="font-mono font-semibold text-white truncate">${escapeHtml(maskUsername(m.username))}</p>
+                                 <p class="text-[10.5px] text-slate-500">Level ${teamLevel} Referral</p>
+                               </div>
+                             </div>
+                             <div class="text-right shrink-0">
+                               <p class="text-[10px] uppercase tracking-wider text-slate-400">Balance</p>
+                               <p class="font-mono text-[13.5px] font-bold text-emerald-300">${formatCurrency(m.balance || 0)}</p>
+                             </div>
+                           </div>`).join("")
                     : `<div class="px-4 py-12 text-center text-[13px] text-slate-400 space-y-1">
                          <p class="font-semibold text-slate-300">No Level ${teamLevel} referrals yet</p>
                          <p class="text-[11.5px] text-slate-500">Share your link to see your signed-up members here.</p>
@@ -6435,9 +6653,9 @@
           { label: "History", desc: `${state.transactions.length} entries`, action: "openTransactionsModal()" },
           { label: "Withdraw Wallets", desc: `${[state.profile.walletAddress, state.profile.walletTrc20, state.profile.walletErc20].filter(Boolean).length}/3 saved (BEP20 · TRC20 · ERC20)`, action: "openEditProfileModal('wallet')" },
           { label: "Password & Security", desc: "Password, Fingerprint / PIN & 15m lock", action: "openSecurityModal()" },
-          { label: "Notifications", desc: isNotifActive() ? "Alerts ON · Profit, bonus & news" : "Tap to enable profit & news alerts", action: "toggleDeviceNotifications()", highlight: isNotifActive() },
+          { label: "Notifications", desc: isNotifActive() ? "Notifications ON · Profit, bonus & news" : "Tap to enable profit & news notifications", action: "toggleDeviceNotifications()", highlight: isNotifActive() },
           { label: "Share App", desc: "Copy link", action: "copyAppUrl()" },
-          { label: "Team Rules", desc: "15% / 3% / 1% bonus", action: "openTeamRulesModal()" },
+          { label: "Team Rules", desc: isNewYearPromoActive() ? "27% Promo / 3% / 1% (Jan 4)" : "15% / 3% / 1% bonus", action: "openTeamRulesModal()" },
           { label: "Terms & Privacy", desc: "Rules & policy", action: "openTermsPrivacyModal('terms')" },
           { label: "Support", desc: "Need help?", action: "openSupportModal()" },
           { label: "Log Out", desc: `${state.profile.email || fbSnap.email || "Member"}`, action: "handleLogout()", danger: true },
