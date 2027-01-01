@@ -214,7 +214,7 @@
     <div id="ny-promo-root"></div>
     <div id="support-chat-root"></div>
     <div id="lock-screen-root"></div>
-    <button id="support-fab" type="button" aria-label="AI Support — Tessa (Drag to move)" title="Tessa — AI Support (Drag to move)" class="fixed bottom-[82px] right-4 lg:bottom-7 lg:right-7 z-[130] group focus:outline-none touch-none select-none cursor-grab active:cursor-grabbing">
+    <button id="support-fab" type="button" aria-label="AI Support — Tessa (Drag to move)" title="Tessa — AI Support (Drag to move)" class="hidden fixed bottom-[82px] right-4 lg:bottom-7 lg:right-7 z-[130] group focus:outline-none touch-none select-none cursor-grab active:cursor-grabbing">
       <span id="support-fab-ring" class="relative block w-14 h-14 rounded-full p-[2.5px] bg-gradient-to-tr from-cyan-400 via-sky-300 to-emerald-400 shadow-[0_8px_28px_rgba(34,211,238,0.38)] transition-transform duration-150 group-hover:scale-105">
         <img src="/src/assets/images/support_agent_tessa_1798668935883.jpg" alt="Tessa AI Support" referrerpolicy="no-referrer" draggable="false" class="w-full h-full rounded-full object-cover object-top bg-slate-900 pointer-events-none select-none" />
         <span class="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-slate-950 shadow-[0_0_8px_rgba(52,211,153,0.9)] pointer-events-none"></span>
@@ -496,10 +496,19 @@
       }
       let notifMeta = createEmptyNotifMeta();
 
-      // New Year 2027 Limited-Time Referral Promo (active through Jan 4, 2027 23:59 UTC)
-      const NEW_YEAR_REF_PROMO_END_MS = Date.UTC(2027, 0, 5, 0, 0, 0);
+      // New Year 2027 Limited-Time Referral Promo (active through Jan 10, 2027 23:59 UTC)
+      const NEW_YEAR_REF_PROMO_END_MS = Date.UTC(2027, 0, 11, 0, 0, 0);
       const isNewYearPromoActive = () => Date.now() < NEW_YEAR_REF_PROMO_END_MS;
       const getActiveL1RatePct = () => (isNewYearPromoActive() ? 27 : Number(appConfig.referralRates?.level1 || 15));
+      if (isNewYearPromoActive()) {
+        const b6 = appConfig.banners.find((b) => b.id === "b6");
+        if (b6) b6.title = "27% · 3% · 1%";
+        const ann3 = appConfig.announcements.find((a) => a.id === "ann-3");
+        if (ann3) {
+          ann3.date = "Jan 1, 2027";
+          ann3.body = "New Year Special until Jan 10, 2027: earn 27% (L1, normally 15%), 3% (L2), and 1% (L3) on every new referral's first approved deposit.";
+        }
+      }
       let nyPromoSlideIdx = 0;
       let nyPromoShownUid = "";
 
@@ -607,6 +616,7 @@
         const dismissed = new Set((meta?.dismissedIds || []).map(String));
         const readSet = new Set((meta?.readIds || []).map(String));
         const seen = new Set();
+        const annContentIdx = new Map();
         const out = [];
         for (const n of Array.isArray(list) ? list : []) {
           if (!n || typeof n !== "object") continue;
@@ -614,14 +624,25 @@
           if (!id || seen.has(id) || dismissed.has(id)) continue;
           if (!adminAllowed && isAdminNotif(n)) continue;
           seen.add(id);
-          out.push({
+          const item = {
             id,
             title: String(n.title || "").slice(0, 140),
             time: String(n.time || "Just now").slice(0, 40),
             body: String(n.body || "").slice(0, 400),
             read: Boolean(n.read || readSet.has(id)),
             adminOnly: Boolean(isAdminNotif(n)),
-          });
+          };
+          // Prevent duplicate announcement cards with identical title+body (prefer read state if already read)
+          if (id.startsWith("ann-")) {
+            const sig = `${item.title.trim().toLowerCase()}|${item.body.trim().toLowerCase()}`;
+            if (annContentIdx.has(sig)) {
+              const prevIdx = annContentIdx.get(sig);
+              if (item.read && !out[prevIdx].read) out[prevIdx].read = true;
+              continue;
+            }
+            annContentIdx.set(sig, out.length);
+          }
+          out.push(item);
           if (out.length >= 40) break;
         }
         return out;
@@ -1208,43 +1229,43 @@
             appConfig.announcementBody = snap.settings.announcementBody.trim();
             if (appConfig.announcements[0]?.id === "ann-ny") appConfig.announcements[0].body = appConfig.announcementBody;
           }
-          // Per-UID announcements (delivered cleanly once per day + on newly updated announcement)
+          // Per-UID announcements (delivered ONCE per unique announcement; stays read/dismissed until admin edits it)
           if (snap.isSignedIn && snap.uid) {
-            const annSig = `${appConfig.announcementEnabled ? "1" : "0"}|${appConfig.announcementTitle || ""}|${appConfig.announcementBody || ""}`;
-            const todayKey = getLocalDayKey();
-            const annDailyId = `ann-day-${todayKey}`;
-            const annUpdateId = `ann-${simpleNotifHash(annSig)}`;
             const annTitle = appConfig.announcementTitle || "New Announcement";
             const annBody = appConfig.announcementBody || "";
-            if (appConfig.announcementEnabled) {
-              if (notifMeta.lastAnnDayKey !== todayKey) {
-                notifMeta.lastAnnDayKey = todayKey;
-                notifMeta.lastAnnSig = annSig;
-                notifMeta.annSeeded = true;
-                saveNotifMeta();
-                if (pushUserNotification({
-                  id: annDailyId,
-                  title: annTitle,
-                  time: "Today",
-                  body: annBody,
-                  read: false,
-                })) {
-                  sendDeviceNotification(annTitle, annBody, annDailyId);
-                }
-              } else if (notifMeta.annSeeded && annSig !== notifMeta.lastAnnSig) {
-                notifMeta.lastAnnSig = annSig;
-                saveNotifMeta();
-                if (pushUserNotification({
-                  id: annUpdateId,
-                  title: annTitle,
-                  time: "Just now",
-                  body: annBody,
-                  read: false,
-                })) {
-                  showToast(`Announcement: ${annTitle}`, "info");
-                  sendDeviceNotification(annTitle, annBody, annUpdateId);
-                }
+            const annSig = `${appConfig.announcementEnabled ? "1" : "0"}|${annTitle}|${annBody}`;
+            const annId = `ann-${simpleNotifHash(annSig)}`;
+            const hasMatchingCard = state.notifications.some(
+              (n) => String(n.id || "").startsWith("ann-") &&
+                String(n.title || "").trim().toLowerCase() === annTitle.trim().toLowerCase() &&
+                String(n.body || "").trim().toLowerCase() === annBody.trim().toLowerCase(),
+            );
+            const alreadyHandled =
+              notifMeta.lastAnnSig === annSig ||
+              (notifMeta.readIds || []).includes(annId) ||
+              (notifMeta.dismissedIds || []).includes(annId) ||
+              hasMatchingCard;
+            if (appConfig.announcementEnabled && !alreadyHandled) {
+              const wasFirstSeed = !notifMeta.annSeeded;
+              notifMeta.lastAnnSig = annSig;
+              notifMeta.lastAnnDayKey = getLocalDayKey();
+              notifMeta.annSeeded = true;
+              saveNotifMeta();
+              if (pushUserNotification({
+                id: annId,
+                title: annTitle,
+                time: "Just now",
+                body: annBody,
+                read: false,
+              })) {
+                if (!wasFirstSeed) showToast(`Announcement: ${annTitle}`, "info");
+                sendDeviceNotification(annTitle, annBody, annId);
               }
+            } else if (!notifMeta.annSeeded || notifMeta.lastAnnSig !== annSig) {
+              notifMeta.lastAnnSig = annSig;
+              notifMeta.lastAnnDayKey = getLocalDayKey();
+              notifMeta.annSeeded = true;
+              saveNotifMeta();
             }
             annInitDone = true;
             // Custom broadcast notification sent by Admin from Settings
@@ -1575,6 +1596,24 @@
                 saveSeenBonusTxs(snap.uid, seenBonusTxIds);
               }
             }
+            // Per-UID notifications for Admin Support Replies
+            const myReplies = state.transactions.filter((t) => String(t.type || "") === "Support Reply" && String(t.note || "").trim());
+            myReplies.forEach((t) => {
+              const repNotifId = `rep-${t.id}`;
+              if (t.createdAtMs > 0 && t.createdAtMs <= notifMeta.clearedBeforeMs) return;
+              if (pushUserNotification({
+                id: repNotifId,
+                title: "Support Reply from Dell Tech",
+                time: t.date || "Just now",
+                body: String(t.note || "").trim(),
+                read: false,
+              })) {
+                if (t.createdAtMs > APP_BOOT_MS - 15000) {
+                  showToast("New reply from Admin Support! Open Notifications.", "info");
+                  sendDeviceNotification("Support Reply from Dell Tech", String(t.note || "").trim(), repNotifId);
+                }
+              }
+            });
           }
           state.pendingWithdrawals = (snap.withdrawals || []).map((w) => ({
             id: w.id, userId: w.userId, userEmail: w.userEmail || "",
@@ -2873,7 +2912,10 @@
 
         const depControlsHtml = admin
           ? `<div class="space-y-2">
-               <input type="search" value="${escapeHtml(adminDepSearch)}" oninput="adminDepSearch=this.value;openAdminApprovalModal('deposits')" placeholder="Search deposit ID, name, email, or sender…" class="w-full h-9 px-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-[12px] placeholder:text-slate-500" />
+               <div class="flex gap-2">
+                 <input id="adm-dep-search" type="search" value="${escapeHtml(adminDepSearch)}" oninput="handleAdminSearchInput('deposits', this)" placeholder="Search deposit ID, name, email, or sender…" class="flex-1 min-w-0 h-9 px-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-[12px] placeholder:text-slate-500" />
+                 <button type="button" onclick="exportAdminCsv('deposits')" class="px-2.5 h-9 rounded-xl border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-200 text-[11px] font-semibold whitespace-nowrap shrink-0">Export CSV</button>
+               </div>
                <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-semibold">
                  ${["all", "pending", "approved", "rejected"].map((f) => `<button type="button" onclick="setAdminDepFilter('${f}')" class="min-h-[30px] rounded-lg capitalize ${adminDepFilter === f ? "bg-cyan-500 text-slate-950" : "text-slate-400"}">${f}</button>`).join("")}
                </div>
@@ -2961,7 +3003,10 @@
 
         const wdControlsHtml = admin
           ? `<div class="space-y-2">
-               <input type="search" value="${escapeHtml(adminWdSearch)}" oninput="adminWdSearch=this.value;openAdminApprovalModal('withdrawals')" placeholder="Search WD ID, name, wallet, or payout TXID…" class="w-full h-9 px-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-[12px] placeholder:text-slate-500" />
+               <div class="flex gap-2">
+                 <input id="adm-wd-search" type="search" value="${escapeHtml(adminWdSearch)}" oninput="handleAdminSearchInput('withdrawals', this)" placeholder="Search WD ID, name, wallet, or payout TXID…" class="flex-1 min-w-0 h-9 px-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-[12px] placeholder:text-slate-500" />
+                 <button type="button" onclick="exportAdminCsv('withdrawals')" class="px-2.5 h-9 rounded-xl border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-200 text-[11px] font-semibold whitespace-nowrap shrink-0">Export CSV</button>
+               </div>
                <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-semibold">
                  ${["all", "pending", "paid", "rejected"].map((f) => `<button type="button" onclick="setAdminWdFilter('${f}')" class="min-h-[30px] rounded-lg capitalize ${adminWdFilter === f ? "bg-cyan-500 text-slate-950" : "text-slate-400"}">${f}</button>`).join("")}
                </div>
@@ -3055,11 +3100,15 @@
                      </div>
                      <p class="text-[10.5px] ${isCustomerMsg ? "text-cyan-300" : "text-amber-300"} font-medium">${escapeHtml(a.reason || "Restricted inquiry")}</p>
                      <p class="text-[11.5px] text-slate-200 leading-snug break-words">&ldquo;${escapeHtml(a.question || "")}&rdquo;</p>
-                     <div class="flex items-center justify-between pt-1">
-                       <span class="text-[10px] font-mono text-slate-400 truncate max-w-[60%]">${escapeHtml(a.userEmail || "")}</span>
-                       ${isOpen
-                         ? `<button type="button" onclick="handleMarkSupportAlertReviewed('${escapeHtml(a.id || "")}', this)" class="px-2.5 min-h-[28px] rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 font-semibold text-[10.5px]">Mark Reviewed</button>`
-                         : `<span class="text-[10px] font-semibold text-emerald-300">Reviewed</span>`}
+                     <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
+                       <span class="text-[10px] font-mono text-slate-400 truncate max-w-[45%]">${escapeHtml(a.userEmail || "")}</span>
+                       <div class="flex items-center gap-1.5 shrink-0">
+                         ${a.userEmail ? `<button type="button" onclick="copySupportAlertEmail('${escapeHtml(a.id || "")}')" class="px-2 min-h-[28px] rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-semibold text-[10px]">Copy Email</button>` : ""}
+                         ${a.userId ? `<button type="button" onclick="openReplySupportAlertModal('${escapeHtml(a.id || "")}')" class="px-2.5 min-h-[28px] rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-semibold text-[10px]">Reply</button>` : ""}
+                         ${isOpen
+                           ? `<button type="button" onclick="handleMarkSupportAlertReviewed('${escapeHtml(a.id || "")}', this)" class="px-2 min-h-[28px] rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 font-semibold text-[10px]">Reviewed</button>`
+                           : `<span class="text-[10px] font-semibold text-emerald-300">Reviewed</span>`}
+                       </div>
                      </div>
                    </div>`;
                  }).join("")}
@@ -3199,7 +3248,10 @@
           : [];
         const usersHtml = admin
           ? `<div class="space-y-2.5">
-               <input type="search" value="${escapeHtml(adminUserSearch)}" oninput="adminUserSearch=this.value;openAdminApprovalModal('users')" placeholder="Search @username, email, or user ID…" class="w-full h-9 px-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-[12px] placeholder:text-slate-500" />
+               <div class="flex gap-2">
+                 <input id="adm-user-search" type="search" value="${escapeHtml(adminUserSearch)}" oninput="handleAdminSearchInput('users', this)" placeholder="Search @username, email, or user ID…" class="flex-1 min-w-0 h-9 px-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-[12px] placeholder:text-slate-500" />
+                 <button type="button" onclick="exportAdminCsv('users')" class="px-2.5 h-9 rounded-xl border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-200 text-[11px] font-semibold whitespace-nowrap shrink-0">Export CSV</button>
+               </div>
                <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-semibold">
                  ${[
                    { id: "all", label: `All (${allUsers.length})` },
@@ -3791,8 +3843,90 @@
           openAdminApprovalModal("settings");
         } catch (err) {
           showToast(err.message || "Could not update alert.", "error");
-          if (btnEl) { btnEl.disabled = false; btnEl.textContent = "Mark Reviewed"; }
+          if (btnEl) { btnEl.disabled = false; btnEl.textContent = "Reviewed"; }
         }
+      };
+
+      window.openReplySupportAlertModal = function (alertId) {
+        if (!isAdminUser() || !alertId) return;
+        const a = (Array.isArray(fbSnap.supportAlerts) ? fbSnap.supportAlerts : []).find((x) => x.id === alertId);
+        if (!a) return;
+        openModal({
+          title: "Reply to Customer",
+          subtitle: `${a.userName || "Member"} · ${a.userEmail || a.userIdCode || ""}`,
+          bodyHtml: `
+            <form onsubmit="submitSupportAlertReply(event, '${escapeHtml(a.id)}')" class="space-y-3">
+              <div class="rounded-xl border border-slate-800 bg-slate-900/75 p-3 space-y-1">
+                <p class="text-[10.5px] font-semibold text-cyan-300">${escapeHtml(a.reason || "Customer Inquiry")}</p>
+                <p class="text-[12px] text-slate-200 leading-snug break-words">&ldquo;${escapeHtml(a.question || "")}&rdquo;</p>
+              </div>
+              <div>
+                <label for="adm-reply-text" class="block text-[12px] text-slate-300 mb-1">Your Reply (sent to user's Notifications)</label>
+                <textarea id="adm-reply-text" rows="3" maxlength="240" required placeholder="Type your reply here…" class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-[13px]"></textarea>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="openAdminApprovalModal('settings')" class="min-h-[40px] rounded-xl border border-slate-700 text-slate-300 text-[13px]">Cancel</button>
+                <button id="adm-reply-submit" type="submit" class="min-h-[40px] rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-[13px]">Send Reply</button>
+              </div>
+            </form>`,
+        });
+      };
+
+      window.submitSupportAlertReply = async function (e, alertId) {
+        e.preventDefault();
+        if (!isAdminUser()) return;
+        const a = (Array.isArray(fbSnap.supportAlerts) ? fbSnap.supportAlerts : []).find((x) => x.id === alertId);
+        if (!a) return;
+        const replyText = (document.getElementById("adm-reply-text")?.value || "").trim();
+        const btn = document.getElementById("adm-reply-submit");
+        if (replyText.length < 2) { showToast("Enter a reply message.", "error"); return; }
+        if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
+        try {
+          await window.fbBridge.adminReplySupportAlert({ id: a.id, userId: a.userId }, replyText);
+          showToast("Reply sent to user's Notifications!", "success");
+          openAdminApprovalModal("settings");
+        } catch (err) {
+          showToast(err.message || "Could not send reply.", "error");
+          if (btn) { btn.disabled = false; btn.textContent = "Send Reply"; }
+        }
+      };
+
+      function csvCell(v) {
+        let s = String(v == null ? "" : v).replace(/\r?\n/g, " ");
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return `"${s.replace(/"/g, '""')}"`;
+      }
+
+      window.exportAdminCsv = function (kind) {
+        if (!isAdminUser()) return;
+        const today = new Date().toISOString().slice(0, 10);
+        let headers = [];
+        let rows = [];
+        let filename = `dell-tech-${kind}-${today}.csv`;
+        if (kind === "deposits") {
+          headers = ["ID", "User", "Email", "Amount USD", "Network", "Sender Name", "TXID", "Status", "Submitted", "Reason"];
+          rows = state.pendingDeposits.map((d) => [d.id, d.userName, d.userEmail, d.amount, d.network, d.senderName, d.txHash, d.status, d.createdAt, d.rejectReason || ""]);
+        } else if (kind === "withdrawals") {
+          headers = ["ID", "User", "Email", "Amount USD", "Fee", "Net Payout", "Network", "Wallet", "Payout TXID", "Status", "Submitted"];
+          rows = state.pendingWithdrawals.map((w) => [w.id, w.userName, w.userEmail, w.amount, w.feeAmount, w.netAmount, w.network, w.destinationWallet, w.payoutTxHash, w.status, w.createdAt]);
+        } else if (kind === "users") {
+          const allUsers = Array.isArray(fbSnap.allUsers) ? fbSnap.allUsers : [];
+          headers = ["UID", "Username", "Display Name", "Email", "User ID Code", "Balance", "Referred By", "Suspended", "BEP20 Wallet"];
+          rows = allUsers.map((u) => [u.uid || u.id, u.username, u.displayName, u.email, u.userIdCode, u.balance || 0, u.referredBy || "", u.isSuspended ? "Yes" : "No", u.walletAddress || ""]);
+        } else {
+          return;
+        }
+        const csv = [headers.map(csvCell).join(","), ...rows.map((r) => r.map(csvCell).join(","))].join("\r\n");
+        const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Exported ${rows.length} ${kind} to CSV.`, "success");
       };
 
       const SUPPORT_AVATAR_URL = "/src/assets/images/support_agent_tessa_1798668935883.jpg";
@@ -3806,7 +3940,8 @@
       function syncSupportFabVisibility() {
         const sfab = document.getElementById("support-fab");
         if (!sfab) return;
-        sfab.classList.toggle("hidden", supportChatOpen);
+        const signedIn = Boolean(typeof fbSnap !== "undefined" && fbSnap && fbSnap.isSignedIn);
+        sfab.classList.toggle("hidden", !signedIn || supportChatOpen);
       }
 
       const SUPPORT_FAB_POS_KEY = "dell_support_fab_pos_v1";
@@ -4041,7 +4176,31 @@
         }
       }
 
+      window.handleAdminSearchInput = function (tab, el) {
+        if (!el) return;
+        const val = el.value;
+        const s = typeof el.selectionStart === "number" ? el.selectionStart : val.length;
+        const e = typeof el.selectionEnd === "number" ? el.selectionEnd : val.length;
+        const idMap = { deposits: "adm-dep-search", withdrawals: "adm-wd-search", users: "adm-user-search" };
+        if (tab === "deposits") adminDepSearch = val;
+        else if (tab === "withdrawals") adminWdSearch = val;
+        else if (tab === "users") adminUserSearch = val;
+        openAdminApprovalModal(tab);
+        const nextEl = document.getElementById(idMap[tab]);
+        if (nextEl) {
+          nextEl.focus({ preventScroll: true });
+          try { nextEl.setSelectionRange(s, e); } catch {}
+        }
+      };
+
+      window.copySupportAlertEmail = function (alertId) {
+        if (!isAdminUser() || !alertId) return;
+        const a = (Array.isArray(fbSnap.supportAlerts) ? fbSnap.supportAlerts : []).find((x) => x.id === alertId);
+        if (a && a.userEmail) copyText(String(a.userEmail), "Email copied!");
+      };
+
       window.openSupportChatModal = function () {
+        if (!fbSnap || !fbSnap.isSignedIn) return;
         supportChatOpen = true;
         renderSupportChatModal();
       };
@@ -4156,11 +4315,17 @@
           return {
             flagged: false,
             flagReason: "",
-            reply: pick(
-              "Dell Tech Referral Bonus pays on your team member’s first approved deposit:\n• Level 1 (direct invite): 15%\n• Level 2: 3%\n• Level 3: 1%\nCommissions credit automatically to your Main Balance. Share your invite link from the Team tab.",
-              "Dell Tech Referral Bonus naye member ke pehle approved deposit par milta hai:\n• Level 1 (direct): 15%\n• Level 2: 3%\n• Level 3: 1%\nBonus seedha Main Balance mein add hota hai. Apna invite link Team tab se share karein.",
-              "Dell Tech ریفرل بونس نئے ممبر کے پہلے منظور شدہ ڈپازٹ پر ملتا ہے:\n• لیول 1: 15%\n• لیول 2: 3%\n• لیول 3: 1%\nکمیشن خود کار طریقے سے مین بیلنس میں جمع ہوتا ہے۔"
-            ),
+            reply: isNewYearPromoActive()
+              ? pick(
+                  "Dell Tech Referral Bonus pays on your team member’s first approved deposit:\n• Level 1 (direct invite): 27% New Year Special until Jan 10, 2027 (normally 15%)\n• Level 2: 3%\n• Level 3: 1%\nCommissions credit automatically to your Main Balance. Share your invite link from the Team tab.",
+                  "Dell Tech Referral Bonus naye member ke pehle approved deposit par milta hai:\n• Level 1 (direct): 27% New Year Special 10 Jan 2027 tak (normally 15%)\n• Level 2: 3%\n• Level 3: 1%\nBonus seedha Main Balance mein add hota hai. Apna invite link Team tab se share karein.",
+                  "Dell Tech ریفرل بونس نئے ممبر کے پہلے منظور شدہ ڈپازٹ پر ملتا ہے:\n• لیول 1: 27% نیو ایئر آفر 10 جنوری 2027 تک (عام طور پر 15%)\n• لیول 2: 3%\n• لیول 3: 1%\nکمیشن خود کار طریقے سے مین بیلنس میں جمع ہوتا ہے۔"
+                )
+              : pick(
+                  "Dell Tech Referral Bonus pays on your team member’s first approved deposit:\n• Level 1 (direct invite): 15%\n• Level 2: 3%\n• Level 3: 1%\nCommissions credit automatically to your Main Balance. Share your invite link from the Team tab.",
+                  "Dell Tech Referral Bonus naye member ke pehle approved deposit par milta hai:\n• Level 1 (direct): 15%\n• Level 2: 3%\n• Level 3: 1%\nBonus seedha Main Balance mein add hota hai. Apna invite link Team tab se share karein.",
+                  "Dell Tech ریفرل بونس نئے ممبر کے پہلے منظور شدہ ڈپازٹ پر ملتا ہے:\n• لیول 1: 15%\n• لیول 2: 3%\n• لیول 3: 1%\nکمیشن خود کار طریقے سے مین بیلنس میں جمع ہوتا ہے۔"
+                ),
           };
         }
 
@@ -5219,6 +5384,9 @@
           shell.classList.remove("hidden");
         } else {
           clearHomeTimers();
+          supportChatOpen = false;
+          const scr = document.getElementById("support-chat-root");
+          if (scr) scr.innerHTML = "";
           shell.classList.add("hidden");
           gate.classList.remove("hidden");
           closeModal();
@@ -5860,6 +6028,8 @@
 
       window.handleLogout = async () => {
         try {
+          Object.keys(window._wdAutoApproveMap || {}).forEach((id) => cancelWdAutoApprove(id, true));
+          closeSupportChatModal();
           closeModal();
           clearSessionLockKeys();
           state.notifications = [];
@@ -5899,7 +6069,7 @@
           txFilter === "all"
             ? state.transactions
             : txFilter === "profit"
-              ? state.transactions.filter((t) => t.category === "profit" || t.category === "bonus")
+              ? state.transactions.filter((t) => (t.category === "profit" || t.category === "bonus") && t.type !== "Support Reply")
               : state.transactions.filter((t) => t.category === txFilter);
         openModal({
           title: "Transaction History",
@@ -6049,15 +6219,15 @@
         document.body.style.overflow = "hidden";
         renderNotificationsDrawerInner();
       }
-      window.openInfoModal = () => openModal({ title: appConfig.brandName, subtitle: "Simple 3-Step Guide", bodyHtml: `<div class="text-[12.5px] text-slate-300 space-y-2 leading-relaxed"><p><strong>1. Deposit:</strong> Pick BEP20, ETH, TRC20, or BTC inside Deposit and send funds (1–10 min review).</p><p><strong>2. Buy VIP:</strong> Tap Buy Now on any unlocked VIP plan.</p><p><strong>3. Claim Daily:</strong> Claim Day-1 right away, then tap Claim every day at 13:00 UTC (${escapeHtml(getCurrentIstCycleInfo().localTargetLabel)}).</p></div>`, footerHtml: `<button onclick="copyAppUrl()" class="px-4 min-h-[40px] rounded-xl border border-cyan-500/40 text-cyan-300 text-[12.5px] font-semibold">Copy Link</button><button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Close</button>` });
+      window.openInfoModal = () => openModal({ title: appConfig.brandName, subtitle: "About · Simple 3-Step Guide", bodyHtml: `<div class="text-[12.5px] text-slate-300 space-y-2.5 leading-relaxed"><p><strong>1. Deposit:</strong> Pick BEP20, ETH, TRC20, or BTC inside Deposit and send funds (1–10 min review).</p><p><strong>2. Buy VIP:</strong> Tap Buy Now on any unlocked VIP plan.</p><p><strong>3. Claim Daily:</strong> Claim Day-1 right away, then tap Claim every day at 13:00 UTC (${escapeHtml(getCurrentIstCycleInfo().localTargetLabel)}).</p><div class="pt-2.5 mt-1 border-t border-slate-800/80 text-[11.5px] text-slate-400">About ${escapeHtml(appConfig.brandName)} · Established since <strong class="text-slate-200">2023</strong>.</div></div>`, footerHtml: `<button onclick="copyAppUrl()" class="px-4 min-h-[40px] rounded-xl border border-cyan-500/40 text-cyan-300 text-[12.5px] font-semibold">Copy Link</button><button onclick="closeModal()" class="px-4 min-h-[40px] rounded-xl bg-cyan-500 text-slate-950 font-semibold text-[13px]">Close</button>` });
       window.openTeamRulesModal = () => {
         const promo = isNewYearPromoActive();
         const l1 = getActiveL1RatePct();
         openModal({
           title: "Team Rules",
-          subtitle: promo ? "New Year 27% Special · Until Jan 4, 2027" : "First Investment Only",
+          subtitle: promo ? "New Year 27% Special · Until Jan 10, 2027" : "First Investment Only",
           bodyHtml: `<div class="space-y-3">
-            ${promo ? `<div class="rounded-xl border border-amber-400/50 bg-gradient-to-r from-amber-500/15 to-cyan-500/10 p-3 text-[12px] text-amber-100 leading-relaxed"><p class="font-bold text-amber-300">Happy New Year 2027 Offer — One-Time 27% Bonus</p><p class="mt-0.5 text-slate-200">Until <strong>January 4, 2027</strong>, every new Level 1 referral earns you <strong class="text-amber-300">27% USDT</strong> (normally 15%) on their first approved deposit! <span class="font-mono text-cyan-300" data-ny-promo-countdown>${formatPromoCountdown(NEW_YEAR_REF_PROMO_END_MS)}</span></p></div>` : ""}
+            ${promo ? `<div class="rounded-xl border border-amber-400/50 bg-gradient-to-r from-amber-500/15 to-cyan-500/10 p-3 text-[12px] text-amber-100 leading-relaxed"><p class="font-bold text-amber-300">Happy New Year 2027 Offer — One-Time 27% Bonus</p><p class="mt-0.5 text-slate-200">Until <strong>January 10, 2027</strong>, every new Level 1 referral earns you <strong class="text-amber-300">27% USDT</strong> (normally 15%) on their first approved deposit! <span class="font-mono text-cyan-300" data-ny-promo-countdown>${formatPromoCountdown(NEW_YEAR_REF_PROMO_END_MS)}</span></p></div>` : ""}
             <div class="grid grid-cols-3 gap-2 text-center">
               <div class="rounded-xl ${promo ? "bg-amber-950/35 border border-amber-400/50" : "bg-cyan-950/30 border border-cyan-500/30"} p-3"><p class="text-[11px] text-slate-300">Level 1${promo ? " · Promo" : ""}</p><p class="font-display font-bold text-[24px] ${promo ? "text-amber-300" : "text-cyan-300"}">${l1}%</p>${promo ? `<p class="text-[10px] text-slate-400 line-through">Normally 15%</p>` : ""}</div>
               <div class="rounded-xl bg-blue-950/30 border border-blue-500/30 p-3"><p class="text-[11px] text-slate-300">Level 2</p><p class="font-display font-bold text-[24px] text-blue-300">3%</p></div>
@@ -6069,7 +6239,7 @@
         });
       };
 
-      // Happy New Year 2027 Welcome & 27% Referral Promo Slide (shows on login until Jan 4, 2027)
+      // Happy New Year 2027 Welcome & 27% Referral Promo Slide (shows on login until Jan 10, 2027)
       window.setNewYearPromoSlide = function (idx) {
         nyPromoSlideIdx = idx === 1 ? 1 : 0;
         renderNewYearPromoSlide();
@@ -6091,7 +6261,7 @@
                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 5 5.6.8-4 3.9.9 5.5L12 14.6l-4.9 2.6.9-5.5-4-3.9 5.6-.8z"/></svg>
                </div>
                <div class="space-y-1.5">
-                 <p class="text-[10.5px] font-bold uppercase tracking-[0.22em] text-amber-300">Season's Greetings · Until Jan 4, 2027</p>
+                 <p class="text-[10.5px] font-bold uppercase tracking-[0.22em] text-amber-300">Season's Greetings · Until Jan 10, 2027</p>
                  <h2 class="font-display font-extrabold text-[26px] leading-tight text-white">Happy New Year 2027!</h2>
                  <p class="text-[13px] text-slate-200 leading-relaxed">Warmest wishes from the entire <strong class="text-white">Dell Tech Team</strong>! May 2027 bring you steady growth, exciting milestones, and rewarding progress every single day.</p>
                </div>
@@ -6119,7 +6289,7 @@
              </div>`
           : `<div class="space-y-4 text-center">
                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-amber-400/50 bg-amber-500/15 text-[10.5px] font-bold uppercase tracking-wider text-amber-200">
-                 <span>New Year Offer · Ends Jan 4, 2027</span>
+                 <span>New Year Offer · Ends Jan 10, 2027</span>
                </div>
                <div class="space-y-1">
                  <p class="text-[12px] text-slate-300">One-Time Level 1 Referral Reward</p>
@@ -6130,7 +6300,7 @@
                  </div>
                  <p class="text-[12.5px] font-semibold text-emerald-300">Instant USDT Credit · One-Time Bonus</p>
                </div>
-               <p class="text-[12.5px] text-slate-200 leading-relaxed">Invite new members using your referral link before <strong class="text-white">January 4, 2027</strong> and earn <strong class="text-amber-300">27% USDT</strong> (normally 15%) on their first approved deposit. One-time reward per new referral! Level 2 (3%) &amp; Level 3 (1%) remain active too.</p>
+               <p class="text-[12.5px] text-slate-200 leading-relaxed">Invite new members using your referral link before <strong class="text-white">January 10, 2027</strong> and earn <strong class="text-amber-300">27% USDT</strong> (normally 15%) on their first approved deposit. One-time reward per new referral! Level 2 (3%) &amp; Level 3 (1%) remain active too.</p>
                <div class="rounded-xl border border-cyan-500/35 bg-slate-950/70 px-3 py-2 flex items-center justify-between text-[11.5px]">
                  <span class="text-slate-400">Offer ends in</span>
                  <span class="font-mono font-bold text-cyan-300 tabular-nums" data-ny-promo-countdown>${countdown}</span>
@@ -6167,18 +6337,13 @@
         if (sessionLocked) return;
         const cleanUid = String(uid);
         if (nyPromoShownUid === cleanUid) return;
-        const sKey = `dell_ny27_slide_${cleanUid}`;
-        try {
-          if (sessionStorage.getItem(sKey) === "1") { nyPromoShownUid = cleanUid; return; }
-          sessionStorage.setItem(sKey, "1");
-        } catch {}
         nyPromoShownUid = cleanUid;
-        nyPromoSlideIdx = 0;
+        nyPromoSlideIdx = 1;
         setTimeout(() => {
           if (fbSnap.isSignedIn && !sessionLocked && !document.getElementById("modal-root")?.innerHTML?.trim()) {
             renderNewYearPromoSlide();
           }
-        }, 450);
+        }, 420);
       }
       window.openTermsPrivacyModal = function (tab = "terms") {
         const feePct = Number.isFinite(Number(appConfig.withdrawFeePct)) ? Number(appConfig.withdrawFeePct) : 1;
@@ -6214,10 +6379,14 @@
                </div>
                <div class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3 space-y-1">
                  <p class="font-bold text-gold-light">3-Level Team Commissions</p>
-                 <p>On every new member's <strong>first approved deposit</strong>, commissions auto-credit across 3 upline levels: <strong>Level 1 (15%)</strong>, <strong>Level 2 (3%)</strong>, and <strong>Level 3 (1%)</strong>. Repeat deposits do not trigger duplicate bonuses.</p>
+                 <p>On every new member's <strong>first approved deposit</strong>, commissions auto-credit across 3 upline levels: <strong>Level 1 (${isNewYearPromoActive() ? "27% New Year Promo until Jan 10, normally 15%" : "15%"})</strong>, <strong>Level 2 (3%)</strong>, and <strong>Level 3 (1%)</strong>. Repeat deposits do not trigger duplicate bonuses.</p>
                </div>
              </div>`
           : `<div class="space-y-3 text-[12.5px] text-slate-300 leading-relaxed">
+               <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-1">
+                 <p class="font-bold text-white">About Dell Tech</p>
+                 <p>Dell Tech has been operating <strong>since 2023</strong>, providing digital hardware-leasing plans, daily 13:00 UTC reward claims, and multi-chain balance management for our member community.</p>
+               </div>
                <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-1">
                  <p class="font-bold text-white">1. Account Eligibility</p>
                  <p>By creating an account on <strong>Dell Tech</strong>, you confirm that you are of legal age in your jurisdiction and agree to provide accurate registration details. Usernames and referral links are permanent once created.</p>
@@ -6237,7 +6406,7 @@
              </div>`;
         openModal({
           title: "Terms & Privacy",
-          subtitle: "Dell Tech · Platform Policies (Updated Dec 2026)",
+          subtitle: "Dell Tech · Since 2023 · Updated Jan 2027",
           bodyHtml: `
             <div class="space-y-3">
               <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-950 border border-slate-800 text-[11.5px] font-semibold">
@@ -6254,7 +6423,7 @@
       window.setRefLinkMode = (mode) => { refLinkMode = mode === "id" ? "id" : "username"; if (currentRoute === "team") renderTeam(); const modalRoot = document.getElementById("modal-root"); if (modalRoot && modalRoot.innerHTML.includes("Invite &amp; Share")) openInviteModal(); };
       window.openInviteModal = () => openModal({
         title: "Invite & Share",
-        subtitle: "15% / 3% / 1% First Investment",
+        subtitle: isNewYearPromoActive() ? "New Year 27% Special · Until Jan 10" : "15% / 3% / 1% First Investment",
         bodyHtml: `
           <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-950 border border-slate-800 text-[12px] font-semibold">
             <button type="button" onclick="setRefLinkMode('username')" class="min-h-[34px] rounded-lg ${refLinkMode === "username" ? "bg-cyan-500 text-slate-950" : "text-slate-400"}">With Username</button>
@@ -6651,7 +6820,7 @@
             ${promo ? `
               <button type="button" onclick="openNewYearPromoSlide(1)" class="w-full text-left rounded-2xl border border-amber-400/50 bg-gradient-to-r from-[#261a06] via-[#121e33] to-[#0a1829] px-4 py-3 flex items-center justify-between gap-3 hover:border-amber-300 transition-colors">
                 <div class="min-w-0">
-                  <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300">New Year 2027 Special · Until Jan 4</p>
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300">New Year 2027 Special · Until Jan 10</p>
                   <p class="text-[12.5px] text-slate-100 mt-0.5">Earn <strong class="text-amber-300">27% USDT</strong> (normally 15%) one-time on each new referral's first approved deposit!</p>
                 </div>
                 <span class="font-mono text-[11px] font-bold text-cyan-300 shrink-0" data-ny-promo-countdown>${formatPromoCountdown(NEW_YEAR_REF_PROMO_END_MS)}</span>
@@ -6740,7 +6909,7 @@
           { label: "Password & Security", desc: "Password, Fingerprint / PIN & 15m lock", action: "openSecurityModal()" },
           { label: "Notifications", desc: isNotifActive() ? "Notifications ON · Profit, bonus & news" : "Tap to enable profit & news notifications", action: "toggleDeviceNotifications()", highlight: isNotifActive() },
           { label: "Share App", desc: "Copy link", action: "copyAppUrl()" },
-          { label: "Team Rules", desc: isNewYearPromoActive() ? "27% Promo / 3% / 1% (Jan 4)" : "15% / 3% / 1% bonus", action: "openTeamRulesModal()" },
+          { label: "Team Rules", desc: isNewYearPromoActive() ? "27% Promo / 3% / 1% (Jan 10)" : "15% / 3% / 1% bonus", action: "openTeamRulesModal()" },
           { label: "Terms & Privacy", desc: "Rules & policy", action: "openTermsPrivacyModal('terms')" },
           { label: "Support", desc: "Need help?", action: "openSupportModal()" },
           { label: "Log Out", desc: `${state.profile.email || fbSnap.email || "Member"}`, action: "handleLogout()", danger: true },

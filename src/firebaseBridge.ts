@@ -302,8 +302,8 @@ function formatAuthError(err: unknown): string {
 }
 
 export const OWNER_REFERRAL_CODES = ['wahochono', 'wahochono1', 'dell', 'dell_official'];
-// New Year 2027 Promo: 27% Level-1 referral reward (one-time on first approved deposit) through Jan 4, 2027 23:59 UTC
-export const NEW_YEAR_REF_PROMO_END_MS = Date.UTC(2027, 0, 5, 0, 0, 0);
+// New Year 2027 Promo: 27% Level-1 referral reward (one-time on first approved deposit) through Jan 10, 2027 23:59 UTC
+export const NEW_YEAR_REF_PROMO_END_MS = Date.UTC(2027, 0, 11, 0, 0, 0);
 export const isNewYearRefPromoActive = (nowMs = Date.now()) => nowMs < NEW_YEAR_REF_PROMO_END_MS;
 export const getCurrentL1RatePct = (nowMs = Date.now()) => (isNewYearRefPromoActive(nowMs) ? 27 : 15);
 
@@ -2190,6 +2190,47 @@ const bridge = {
       });
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `supportAlerts/${cleanId}`);
+    }
+  },
+
+  async adminReplySupportAlert(alert: { id: string; userId: string }, replyText: string) {
+    if (!snapState.isAdmin) throw new Error('Admin access required.');
+    const cleanId = String(alert?.id || '').trim();
+    const cleanUid = String(alert?.userId || '').trim();
+    const cleanReply = String(replyText || '').replace(/\r?\n/g, ' ').trim().slice(0, 240);
+    if (!cleanId || !/^[a-zA-Z0-9_-]{1,128}$/.test(cleanId)) {
+      throw new Error('Invalid support alert ID.');
+    }
+    if (!cleanUid || !/^[a-zA-Z0-9_-]{1,128}$/.test(cleanUid)) {
+      throw new Error('Invalid user ID.');
+    }
+    if (cleanReply.length < 2) {
+      throw new Error('Please enter a reply message.');
+    }
+    const txId = safeId('REP');
+    const batch = writeBatch(db);
+    try {
+      batch.set(doc(db, 'users', cleanUid, 'transactions', txId), {
+        id: txId,
+        userId: cleanUid,
+        type: 'Support Reply',
+        category: 'bonus',
+        amount: 'Reply',
+        date: formatDateLabel(),
+        status: 'Completed',
+        network: 'Support',
+        note: cleanReply,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      batch.update(doc(db, 'supportAlerts', cleanId), {
+        status: 'reviewed',
+        updatedAt: serverTimestamp(),
+      });
+      await batch.commit();
+      return { txId };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `supportAlerts/${cleanId}`);
     }
   },
 };
